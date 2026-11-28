@@ -183,6 +183,10 @@ export class Conductor implements vscode.Disposable {
     existingTabs: Set<vscode.Tab>;
     openedTabs?: vscode.Tab[];
     layout: unknown;
+    /** True when the demo takes over the view (autoRecord returnToDeck style):
+     *  the action opens in the presentation's place and the demo returns to
+     *  the deck afterwards. False: the result opens beside the deck. */
+    takeover: boolean;
   } | undefined;
   private slideRenderVersion = 0;
   private pendingVideoNarrationCues = new Map<
@@ -1245,11 +1249,12 @@ export class Conductor implements vscode.Disposable {
     }
   }
 
-  private async beginEditorDemo(): Promise<void> {
+  private async beginEditorDemo(takeover = false): Promise<void> {
     await this.restoreEditorDemo();
     this.editorDemo = {
       existingTabs: new Set(vscode.window.tabGroups.all.flatMap(group => group.tabs)),
       layout: await vscode.commands.executeCommand('vscode.getEditorLayout'),
+      takeover,
     };
   }
 
@@ -1350,9 +1355,13 @@ export class Conductor implements vscode.Disposable {
 
       case 'trigger-action':
         if (step.actionId) {
-          if (step.restoreEditors) {
-            await this.beginEditorDemo();
-          }
+          // Track tabs opened by the action for EVERY demo-producing action so
+          // the return step can close exactly what the action opened —
+          // regardless of window layout (e.g. a file already open in the
+          // presentation's group, where closeEditorsInOtherGroups misses it).
+          // takeover mirrors autoRecord's returnToDeck: the demo replaces the
+          // view; otherwise the result opens beside the deck.
+          await this.beginEditorDemo(step.restoreEditors === true);
           try {
             await this.handleExecuteAction(step.actionId);
           } catch (e) {
@@ -1360,9 +1369,7 @@ export class Conductor implements vscode.Disposable {
           }
           // Give the UI time to settle after the action
           await this.delay(this.autoPilotConfig.postActionMs);
-          if (step.restoreEditors) {
-            this.captureEditorDemoTabs();
-          }
+          this.captureEditorDemoTabs();
         }
         break;
 
@@ -1375,9 +1382,12 @@ export class Conductor implements vscode.Disposable {
         break;
 
       case 'refocus':
-        // Files are open beside the webview. Wait, then close them.
+        // View the demo result, then return to the deck: close ONLY the tabs
+        // the action opened, restore the editor layout, and reveal the
+        // presentation. (The old closeEditorsInOtherGroups assumed files open
+        // beside the webview and broke for files already open elsewhere.)
         await this.delay(step.durationMs);
-        await vscode.commands.executeCommand('workbench.action.closeEditorsInOtherGroups');
+        await this.restoreEditorDemo();
         await this.delay(500);
         break;
 
@@ -1398,6 +1408,7 @@ export class Conductor implements vscode.Disposable {
 
       case 'close-panel':
         await vscode.commands.executeCommand('workbench.action.closePanel');
+        await this.restoreEditorDemo();
         await this.delay(500);
         break;
     }
@@ -2092,7 +2103,7 @@ export class Conductor implements vscode.Disposable {
         isWorkspaceTrusted: isTrusted(),
         cancellationToken: this.cancellationTokenSource.token,
         outputChannel: this.outputChannel,
-        autoPilotMode: this.autoPilotRunning && !this.editorDemo,
+        autoPilotMode: this.autoPilotRunning && !this.editorDemo?.takeover,
       };
 
       const result = await executor.execute(executionAction, context);

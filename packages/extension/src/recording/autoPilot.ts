@@ -192,10 +192,17 @@ export function buildAutoPilotPlan(
       }
     } else if (!sequenceCuesAfterReveals) {
       const slideCue = findCue(unassignedCues, si, undefined);
-      const slideWait = calculateDisplayTime(
-        slideCue?.text,
-        cfg,
-        slideCue ? measuredDurations.get(slideCue) : undefined,
+      // Fall back to the slide's OWN visible text when there is no cue, so
+      // cue-less slides get reading-pace display time instead of a flat
+      // minimum that flashes by before any action demo.
+      const slideText = slideCue?.text ?? extractSlideText(slides[si].content ?? '');
+      const slideWait = Math.min(
+        calculateDisplayTime(
+          slideText,
+          cfg,
+          slideCue ? measuredDurations.get(slideCue) : undefined,
+        ),
+        MAX_SLIDE_DISPLAY_MS,
       );
       steps.push({
         type: 'wait',
@@ -470,6 +477,28 @@ function addActionSteps(
     });
   }
 }
+
+/**
+ * Extract the visible reading text from raw slide markdown — used as the
+ * reading-pace fallback when a slide has no narration cue. Strips markup,
+ * code fences, comments and media, keeps link labels (visible text).
+ */
+export function extractSlideText(content: string): string {
+  return content
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/^#{1,6}\s+/gm, ' ')
+    .replace(/^\s*[-*+>]\s+/gm, ' ')
+    .replace(/[*_`~]+/g, ' ')
+    .replace(/\|/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Upper bound for a cue-less slide's reading-pace display time. */
+const MAX_SLIDE_DISPLAY_MS = 30_000;
 
 /**
  * Calculate display time for a text based on word count and WPM.
