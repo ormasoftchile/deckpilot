@@ -40,6 +40,12 @@ import {
     captureActiveRecordingWindow,
     getRecorderConfig,
 } from './recording/recorderOrchestrator';
+import {
+    enforceRecordingPreflight,
+    formatChecklist,
+    gatherRecordingChecklist,
+    hasBlockingGap,
+} from './recording/recordingPreflight';
 import { recordingDeckName } from './recording/outputLayout';
 import { isExplicitDeckPath } from './deckRecognition';
 import {
@@ -48,6 +54,9 @@ import {
     runAutoRecordPreflight,
     selectAutoRecordDeckPath,
 } from './recording/autoRecordPrerequisite';
+
+/** Auto-pipeline mode: paced walkthrough (narration optional) vs narrated video. */
+type AutoRecordMode = 'walkthrough' | 'narrated';
 
 let conductor: Conductor | undefined;
 let previewProvider: PreviewProvider | undefined;
@@ -358,6 +367,17 @@ export function activate(context: vscode.ExtensionContext): DeckpilotDiagramAPI 
     context.subscriptions.push(vscode.commands.registerCommand('deckPilot.chooseAppearance', (filePath?: string) => conductor?.getAppearanceService().showMenu(typeof filePath === 'string' ? filePath : undefined)));
     context.subscriptions.push(conductor);
 
+    // Keep enablement/when context keys in sync with conductor state so the
+    // palette only offers commands that can actually run (audit fix: six
+    // commands used to silently no-op at the wrong time).
+    const updateRecordingContexts = (): void => {
+        void vscode.commands.executeCommand('setContext', 'deckPilot.presentationActive', conductor?.isActive() ?? false);
+        void vscode.commands.executeCommand('setContext', 'deckPilot.recording', conductor?.isRecording() ?? false);
+        void vscode.commands.executeCommand('setContext', 'deckPilot.autoRecording', conductor?.isAutoPilotActive() ?? false);
+    };
+    context.subscriptions.push(conductor.onDidChangeStatus(updateRecordingContexts));
+    updateRecordingContexts();
+
     // Keep menu `when`-clause context keys in sync with the active editor, so
     // the editor-title icon and context-menu entries show on deck files and on
     // markdown files a deck imports. The deck→content index is built once and
@@ -454,7 +474,14 @@ export function activate(context: vscode.ExtensionContext): DeckpilotDiagramAPI 
         'deckPilot.resetPresentation',
         async () => {
             if (conductor?.isActive()) {
-                await conductor.reset();
+                // "Restart Presentation": reload the deck from disk (picking up
+                // edits) and return to the first slide.
+                try {
+                    await conductor.refreshDeckFromDisk();
+                } catch (error) {
+                    const message = error instanceof Error ? error.message : String(error);
+                    void vscode.window.showErrorMessage(`Cannot restart presentation: ${message}`);
+                }
             }
         }
     );
@@ -611,6 +638,7 @@ export function activate(context: vscode.ExtensionContext): DeckpilotDiagramAPI 
         'deckPilot.toggleRecordingPause',
         async () => {
             if (!conductor?.isRecording()) {
+                void vscode.window.showWarningMessage('No active recording.');
                 return;
             }
             if (conductor.isRecordingPaused()) {
@@ -623,9 +651,8 @@ export function activate(context: vscode.ExtensionContext): DeckpilotDiagramAPI 
         }
     );
 
-    const autoRecordDisposable = vscode.commands.registerCommand(
-        'deckPilot.autoRecord',
-        async () => {
+    const runAutoRecordPipeline = async (mode: AutoRecordMode): Promise<void> => {
+            const pipelineTitle = mode === 'walkthrough' ? 'Walkthrough recording' : 'Narrated video';
             if (conductor?.isRecording() || conductor?.isAutoPilotActive() || narrationWorkflowRunning) {
                 await vscode.window.showErrorMessage('A recording or narration workflow is already running.', { modal: true });
                 return;
@@ -656,6 +683,20 @@ export function activate(context: vscode.ExtensionContext): DeckpilotDiagramAPI 
                 }
 
                 const targetDeckUri = deckUri;
+
+                // Fail BEFORE the show runs when capture prerequisites are
+                // missing — the full checklist, one modal, one-click fixes.
+                let deckContent: string | undefined;
+                try {
+                    deckContent = fs.readFileSync(targetDeckUri.fsPath, 'utf-8');
+                } catch {
+                    deckContent = undefined;
+                }
+                if (!await enforceRecordingPreflight(targetDeckUri.fsPath, deckContent)) {
+                    narrationWorkflowRunning = false;
+                    return;
+                }
+
                 const redirectToNarration = async (): Promise<void> => {
                     narrationWorkflowRunning = false;
                     await offerNarrationPreparation({
@@ -666,22 +707,30 @@ export function activate(context: vscode.ExtensionContext): DeckpilotDiagramAPI 
                 };
                 const prepared = await runAutoRecordPreflight({
                     loadNarration: async () => {
-                        const document = await vscode.workspace.openTextDocument(targetDeckUri);
-                        const narrationSetup = await loadDeckNarrationSetup(
-                            targetDeckUri.fsPath,
-                            document.getText(),
-                            getRecorderConfig().outputDir,
-                        );
-                        const project = await createNarrationProject(
-                            narrationSetup.cues,
-                            narrationSetup.narrationDirectory,
-                        );
-                        if (!project.hadExistingProject) {
-                            await redirectToNarration();
-                            return undefined;
-                        }
-
+                        // Narrated-video mode requires measured takes. Walkthrough
+                        // mode treats narration as OPTIONAL: any narration problem
+                        // (no cues, no project, stale takes) degrades to paced
+                        // timing instead of bouncing to Record Narration.
+                        const noNarration = { project: undefined, timings: [] };
                         try {
+                            const document = await vscode.workspace.openTextDocument(targetDeckUri);
+                            const narrationSetup = await loadDeckNarrationSetup(
+                                targetDeckUri.fsPath,
+                                document.getText(),
+                                getRecorderConfig().outputDir,
+                            );
+                            const project = await createNarrationProject(
+                                narrationSetup.cues,
+                                narrationSetup.narrationDirectory,
+                            );
+                            if (!project.hadExistingProject) {
+                                if (mode === 'walkthrough') {
+                                    return noNarration;
+                                }
+                                await redirectToNarration();
+                                return undefined;
+                            }
+
                             await resyncNarrationProject(
                                 project.srtPath,
                                 path.dirname(narrationSetup.deckPath),
@@ -699,8 +748,25 @@ export function activate(context: vscode.ExtensionContext): DeckpilotDiagramAPI 
                                     return loadNarrationTimings(project, narrationSetup.cues);
                                 },
                             );
+                            if (mode === 'walkthrough') {
+                                const choice = await vscode.window.showInformationMessage(
+                                    'Narration takes found for this deck.',
+                                    {
+                                        modal: true,
+                                        detail: 'Walkthrough recording can pace the video by your measured narration timing, or run without narration.',
+                                    },
+                                    'Use Narration Timing',
+                                    'Record Without Narration',
+                                );
+                                if (choice !== 'Use Narration Timing') {
+                                    return noNarration;
+                                }
+                            }
                             return { project, timings };
                         } catch (error) {
+                            if (mode === 'walkthrough') {
+                                return noNarration;
+                            }
                             if (!requiresNarrationUpdate(error)) {
                                 throw error;
                             }
@@ -710,7 +776,9 @@ export function activate(context: vscode.ExtensionContext): DeckpilotDiagramAPI 
                     },
                     confirmStart: async () => {
                         const choice = await vscode.window.showWarningMessage(
-                            'Auto-Record will drive and capture the presentation using your prepared narration timings.',
+                            mode === 'walkthrough'
+                                ? 'Walkthrough recording will drive and capture the presentation automatically.'
+                                : 'Narrated video will drive and capture the presentation using your prepared narration timings.',
                             { modal: true },
                             'Start',
                         );
@@ -743,7 +811,11 @@ export function activate(context: vscode.ExtensionContext): DeckpilotDiagramAPI 
                 const { project, timings } = prepared;
                 const maxDurationMs = parseMaxDuration(conductor.getDeck()?.metadata.recording?.maxDuration);
 
-                void vscode.window.showInformationMessage('Auto-pilot started using measured narration timing.');
+                void vscode.window.showInformationMessage(
+                    timings.length > 0
+                        ? `${pipelineTitle} started using measured narration timing.`
+                        : `${pipelineTitle} started using paced timing.`,
+                );
                 const session = await conductor.autoRecord(timings, setup.outputDirectory, windowTarget);
                 if (!session) {
                     return;
@@ -765,6 +837,30 @@ export function activate(context: vscode.ExtensionContext): DeckpilotDiagramAPI 
                     throw new Error(
                         'Presentation capture completed without a video. Configure deckPilot.recording.startCommand.',
                     );
+                }
+
+                if (!project) {
+                    // Walkthrough without narration: hand over the raw capture —
+                    // no caption/dub assembly.
+                    try {
+                        await fs.promises.access(recordedVideo);
+                    } catch {
+                        const errorDetail = session.compositionError ?? session.recorder?.error;
+                        const reason = errorDetail ? ` (${errorDetail.trim()})` : '';
+                        throw new Error(
+                            `Presentation capture did not produce a video file at ${recordedVideo}.${reason} Check your screen recording configuration (deckPilot.recording.startCommand and deckPilot.recording.screenDevice).`,
+                        );
+                    }
+                    const allFiles = [...sessionFiles, ...scriptFiles, recordedVideo];
+                    await showRecordingComplete(
+                        `Walkthrough recording complete: ${allFiles.length} files exported`,
+                        allFiles,
+                        '',
+                        path.dirname(session.deckPath),
+                        recordedVideo,
+                        false,
+                    );
+                    return;
                 }
 
                 const videoBasename = recordingDeckName(setup.deckPath);
@@ -814,7 +910,7 @@ export function activate(context: vscode.ExtensionContext): DeckpilotDiagramAPI 
                     ...(durationReport ? [durationReport] : []),
                 ];
                 await showRecordingComplete(
-                    durationReport ? `Auto-record complete: final video verified within ${maxDurationMs! / 1000}s` : `Auto-record complete: ${allFiles.length} files exported`,
+                    durationReport ? `${pipelineTitle} complete: final video verified within ${maxDurationMs! / 1000}s` : `${pipelineTitle} complete: ${allFiles.length} files exported`,
                     allFiles,
                     captionFile,
                     path.dirname(session.deckPath),
@@ -823,11 +919,61 @@ export function activate(context: vscode.ExtensionContext): DeckpilotDiagramAPI 
                 );
             } catch (error) {
                 const message = error instanceof Error ? error.message : String(error);
-                await vscode.window.showErrorMessage(`Auto-record failed: ${message}`, { modal: true });
+                await vscode.window.showErrorMessage(`${pipelineTitle} failed: ${message}`, { modal: true });
             } finally {
                 narrationWorkflowRunning = false;
             }
-        }
+    };
+
+    const recordWalkthroughDisposable = vscode.commands.registerCommand(
+        'deckPilot.recordWalkthrough',
+        () => runAutoRecordPipeline('walkthrough'),
+    );
+
+    const renderNarratedVideoDisposable = vscode.commands.registerCommand(
+        'deckPilot.renderNarratedVideo',
+        () => runAutoRecordPipeline('narrated'),
+    );
+
+    // Legacy command ID kept for muscle memory and external callers.
+    const autoRecordDisposable = vscode.commands.registerCommand(
+        'deckPilot.autoRecord',
+        () => runAutoRecordPipeline('narrated'),
+    );
+
+    const checkRecordingSetupDisposable = vscode.commands.registerCommand(
+        'deckPilot.checkRecordingSetup',
+        async () => {
+            const presentedDeckPath = conductor?.isActive() &&
+                fs.existsSync(conductor.getDeck()?.filePath ?? '')
+                ? conductor.getDeck()?.filePath
+                : undefined;
+            const editorDeckUri = presentedDeckPath
+                ? undefined
+                : await resolveDeckUri(vscode.window.activeTextEditor);
+            const deckPath = presentedDeckPath ?? editorDeckUri?.fsPath;
+            let content: string | undefined;
+            if (deckPath && fs.existsSync(deckPath)) {
+                content = fs.readFileSync(deckPath, 'utf-8');
+            }
+            const items = await gatherRecordingChecklist(deckPath, content);
+            const actions = ['Open Recording Settings'];
+            if (items.find(i => i.id === 'cues')?.ok) {
+                actions.push('Record Narration');
+            }
+            const choice = await vscode.window.showInformationMessage(
+                hasBlockingGap(items)
+                    ? 'Recording setup is not ready — fix the ❌ items below.'
+                    : 'Recording setup is ready.',
+                { modal: true, detail: formatChecklist(items) },
+                ...actions,
+            );
+            if (choice === 'Open Recording Settings') {
+                await vscode.commands.executeCommand('workbench.action.openSettings', 'deckPilot.recording');
+            } else if (choice === 'Record Narration') {
+                await vscode.commands.executeCommand('deckPilot.recordNarration');
+            }
+        },
     );
 
     const recordNarrationDisposable = vscode.commands.registerCommand(
@@ -940,9 +1086,15 @@ export function activate(context: vscode.ExtensionContext): DeckpilotDiagramAPI 
     );
 
     // DA-23: Extract Metadata to Sidecar — scaffold .deck.yaml from active .deck.md
+    const extractMetadataToSidecarHandler = (): Promise<void> => extractMetadataToSidecar();
     const extractMetadataToSidecarDisposable = vscode.commands.registerCommand(
+        'deckPilot.extractMetadataToSidecar',
+        extractMetadataToSidecarHandler,
+    );
+    // Legacy misspelled ID kept as an alias for external callers.
+    const extractMetadataLegacyAlias = vscode.commands.registerCommand(
         'deckpilot.extractMetadataToSidecar',
-        () => extractMetadataToSidecar()
+        extractMetadataToSidecarHandler,
     );
 
     // Install authoring skills (SKILL.md bundle) into the workspace
@@ -958,9 +1110,15 @@ export function activate(context: vscode.ExtensionContext): DeckpilotDiagramAPI 
         deckModelProvider
     );
 
+    const showResolvedDeckModelHandler = (): Promise<void> => showResolvedDeckModel(deckModelProvider);
     const showResolvedDeckModelDisposable = vscode.commands.registerCommand(
+        'deckPilot.showResolvedDeckModel',
+        showResolvedDeckModelHandler,
+    );
+    // Legacy misspelled ID kept as an alias for external callers.
+    const showResolvedDeckModelLegacyAlias = vscode.commands.registerCommand(
         'deckpilot.showResolvedDeckModel',
-        () => showResolvedDeckModel(deckModelProvider)
+        showResolvedDeckModelHandler,
     );
 
     // Register authoring assistance providers (US4)
@@ -1126,13 +1284,18 @@ export function activate(context: vscode.ExtensionContext): DeckpilotDiagramAPI 
         stopRecordingDisposable,
         markRetakeDisposable,
         toggleRecordingPauseDisposable,
+        recordWalkthroughDisposable,
+        renderNarratedVideoDisposable,
         autoRecordDisposable,
+        checkRecordingSetupDisposable,
         recordNarrationDisposable,
         cancelAutoRecordDisposable,
         extractMetadataToSidecarDisposable,
+        extractMetadataLegacyAlias,
         installAuthoringSkillsDisposable,
         deckModelProviderDisposable,
         showResolvedDeckModelDisposable,
+        showResolvedDeckModelLegacyAlias,
         completionDisposable,
         hoverDisposable,
         codeActionDisposable,

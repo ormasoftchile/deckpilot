@@ -86,15 +86,22 @@ describe('RecorderOrchestrator — metadata model', () => {
       expect(applyWindowScopeToCommand(config.startCommand, 'win32', config.windowScope)).to.equal(windowsCommand);
     });
 
-    for (const platform of ['darwin', 'linux']) {
-      it(`does not apply the Windows default on ${platform}`, () => {
-        Object.defineProperty(process, 'platform', { value: platform });
+    it('uses the built-in avfoundation capture on macOS', () => {
+      Object.defineProperty(process, 'platform', { value: 'darwin' });
 
-        expect(getRecorderConfig().startCommand).to.equal('');
-        settings.startCommand = 'platform-recorder start';
-        expect(getRecorderConfig().startCommand).to.equal(settings.startCommand);
-      });
-    }
+      expect(getRecorderConfig().startCommand).to.contain('avfoundation');
+      expect(getRecorderConfig().startCommand).to.contain('"{{screenDevice}}"');
+      settings.startCommand = 'platform-recorder start';
+      expect(getRecorderConfig().startCommand).to.equal(settings.startCommand);
+    });
+
+    it('does not apply a capture default on linux', () => {
+      Object.defineProperty(process, 'platform', { value: 'linux' });
+
+      expect(getRecorderConfig().startCommand).to.equal('');
+      settings.startCommand = 'platform-recorder start';
+      expect(getRecorderConfig().startCommand).to.equal(settings.startCommand);
+    });
   });
 
   describe('recorder readiness', () => {

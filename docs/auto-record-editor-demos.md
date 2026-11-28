@@ -1,6 +1,8 @@
 # Auto-Record Editor Demos
 
-An action can opt into a timed editor demonstration during Auto-Record:
+An action can opt into a timed editor demonstration during auto-driven
+recording (**Deckpilot: Record Walkthrough** and **Deckpilot: Render Narrated
+Video**):
 
 ```yaml
 deck:

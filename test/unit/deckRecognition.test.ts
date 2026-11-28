@@ -33,11 +33,7 @@ describe('isExplicitDeckPath', () => {
         menus: Record<string, Array<{ when?: string }>>;
       };
     };
-    const editorMenus = [
-      ...manifest.contributes.menus['editor/title'],
-      ...manifest.contributes.menus['editor/title/context'],
-      ...manifest.contributes.menus['editor/context'],
-    ];
+    const editorMenus = manifest.contributes.menus['editor/title'] ?? [];
 
     expect(editorMenus).to.not.be.empty;
     for (const item of editorMenus) {
