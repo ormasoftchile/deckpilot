@@ -5,7 +5,7 @@ var __export = (target, all) => {
     __defProp(target, name, { get: all[name], enumerable: true });
 };
 
-// node_modules/@cristianormazabal/triton-core/dist/index.js
+// ../../node_modules/@cristianormazabal/triton-core/dist/index.js
 var dist_exports = {};
 __export(dist_exports, {
   compile: () => compile,
@@ -62534,7 +62534,7 @@ function layoutPlatform(doc, theme = defaultTheme) {
           colors.isDark
         );
         if (bus.label) {
-          addBusLabel(elements, p, bus.label, srcX, branchRailY - 14, colors, nodeMap2);
+          addBusLabel(elements, p, bus.label, srcX, branchRailY, colors);
         }
         continue;
       } else {
@@ -62561,15 +62561,7 @@ function layoutPlatform(doc, theme = defaultTheme) {
           addTokenBead(elements, p, tokenShape, railX, ty, tokenColor, colors.isDark);
         }
         if (bus.label) {
-          addBusLabel(
-            elements,
-            p,
-            bus.label,
-            railX + 30,
-            (src.right.y + minY) / 2,
-            colors,
-            nodeMap2
-          );
+          addBusLabel(elements, p, bus.label, railX, (src.right.y + minY) / 2, colors);
         }
         continue;
       }
@@ -62588,7 +62580,7 @@ function layoutPlatform(doc, theme = defaultTheme) {
       );
       addTokenBead(elements, p, tokenShape, cdcX, (connY1 + connY2) / 2, tokenColor, colors.isDark);
       if (bus.label) {
-        addBusLabel(elements, p, bus.label, cdcX, (connY1 + connY2) / 2, colors, nodeMap2);
+        addBusLabel(elements, p, bus.label, cdcX, (connY1 + connY2) / 2, colors);
       }
       continue;
     }
@@ -62598,8 +62590,18 @@ function layoutPlatform(doc, theme = defaultTheme) {
       const minTgtX = Math.min(...toNodes.map((t) => t.left.x));
       if (minTgtX > maxSrcX) {
         const gutterW = minTgtX - maxSrcX;
-        const railGatherX = maxSrcX + gutterW * 0.35;
-        const railDistributeX = minTgtX - gutterW * 0.35;
+        let railGatherX = maxSrcX + gutterW * 0.35;
+        let railDistributeX = minTgtX - gutterW * 0.35;
+        if (bus.label) {
+          const badgeW = busBadgeWidth(bus.label);
+          const midX = (maxSrcX + minTgtX) / 2;
+          const gather = Math.max(maxSrcX + 14, midX - badgeW / 2 - 12);
+          const distribute = Math.min(minTgtX - 14, midX + badgeW / 2 + 12);
+          if (distribute - gather >= badgeW + 20) {
+            railGatherX = gather;
+            railDistributeX = distribute;
+          }
+        }
         const sourceYs = fromNodes.map((s) => s.right.y);
         const targetYs = toNodes.map((t) => t.left.y);
         const minSrcY = Math.min(...sourceYs);
@@ -62630,9 +62632,12 @@ function layoutPlatform(doc, theme = defaultTheme) {
             );
           }
         }
+        const srcTips = sourceYs.map(
+          (cy) => cy < bridgeY ? cy + 8 : cy > bridgeY ? cy - 8 : cy
+        );
         elements.push(
           p.path(
-            `M ${railGatherX} ${Math.min(minSrcY, bridgeY) + 8} V ${Math.max(maxSrcY, bridgeY) - 8}`,
+            `M ${railGatherX} ${Math.min(bridgeY, ...srcTips)} V ${Math.max(bridgeY, ...srcTips)}`,
             colors.busLine,
             colors.busLineWidth
           )
@@ -62645,9 +62650,12 @@ function layoutPlatform(doc, theme = defaultTheme) {
             { ...isAnim ? { animated: anim } : {} }
           )
         );
+        const tgtTips = targetYs.map(
+          (sy) => sy < bridgeY ? sy + 8 : sy > bridgeY ? sy - 8 : sy
+        );
         elements.push(
           p.path(
-            `M ${railDistributeX} ${Math.min(minTgtY, bridgeY) + 8} V ${Math.max(maxTgtY, bridgeY) - 8}`,
+            `M ${railDistributeX} ${Math.min(bridgeY, ...tgtTips)} V ${Math.max(bridgeY, ...tgtTips)}`,
             colors.busLine,
             colors.busLineWidth
           )
@@ -62712,9 +62720,8 @@ function layoutPlatform(doc, theme = defaultTheme) {
             p,
             bus.label,
             (railGatherX + railDistributeX) / 2,
-            bridgeY - 14,
-            colors,
-            nodeMap2
+            bridgeY,
+            colors
           );
         }
         continue;
@@ -62733,8 +62740,6 @@ function layoutPlatform(doc, theme = defaultTheme) {
       const maxSrcX = Math.max(...fromNodes.map((s) => s.right.x));
       const railX = isHabitatProfile ? 295 : bus.label ? maxSrcX + 35 : maxSrcX + (targetX - maxSrcX) * 0.45;
       const sourceYs = fromNodes.map((c) => c.right.y);
-      const minY = Math.min(...sourceYs);
-      const maxY = Math.max(...sourceYs);
       for (const cy of sourceYs) {
         if (cy < targetY) {
           elements.push(
@@ -62758,10 +62763,20 @@ function layoutPlatform(doc, theme = defaultTheme) {
           );
         }
       }
+      const tips = sourceYs.map((cy) => cy < targetY ? cy + 8 : cy > targetY ? cy - 8 : cy);
+      const hasLevelStub = tips.some((t) => Math.abs(t - targetY) < 0.5);
+      const trunkTop = Math.min(targetY, ...tips);
+      const trunkBottom = Math.max(targetY, ...tips);
+      const cornerTop = !hasLevelStub && targetY <= trunkTop + 0.01;
+      const cornerBottom = !hasLevelStub && targetY >= trunkBottom - 0.01;
       elements.push(
-        p.path(`M ${railX} ${minY + 8} V ${maxY - 8}`, colors.busLine, colors.busLineWidth)
+        p.path(
+          `M ${railX} ${cornerTop ? targetY + 8 : trunkTop} V ${cornerBottom ? targetY - 8 : trunkBottom}`,
+          colors.busLine,
+          colors.busLineWidth
+        )
       );
-      const ingressPath = `M ${railX} ${targetY} L ${targetX} ${targetY}`;
+      const ingressPath = cornerBottom ? `M ${railX} ${targetY - 8} Q ${railX} ${targetY} ${railX + 8} ${targetY} H ${targetX}` : cornerTop ? `M ${railX} ${targetY + 8} Q ${railX} ${targetY} ${railX + 8} ${targetY} H ${targetX}` : `M ${railX} ${targetY} L ${targetX} ${targetY}`;
       elements.push(
         p.path(ingressPath, colors.busLine, colors.busLineWidth, {
           ...isAnim ? { animated: anim } : {}
@@ -62777,7 +62792,7 @@ function layoutPlatform(doc, theme = defaultTheme) {
       addTokenBead(elements, p, b2.shape, railX + 42, targetY, b2.color, colors.isDark);
       addTokenBead(elements, p, b2.shape, railX + 54, targetY, b2.color, colors.isDark);
       if (bus.label) {
-        addBusLabel(elements, p, bus.label, (railX + targetX) / 2, targetY - 14, colors, nodeMap2);
+        addBusLabel(elements, p, bus.label, (railX + targetX) / 2, targetY, colors);
       }
       continue;
     }
@@ -62788,17 +62803,25 @@ function layoutPlatform(doc, theme = defaultTheme) {
       const startY = src.right.y;
       const minTgtX = Math.min(...toNodes.map((t) => t.left.x));
       const railX = isHabitatProfile ? 1060 : bus.label ? minTgtX - 35 : exitX + (minTgtX - exitX) * 0.5;
-      const egressPath = `M ${exitX} ${startY} L ${railX} ${startY}`;
+      const targetYs = toNodes.map((c) => c.left.y);
+      const tips = targetYs.map((sy) => sy < startY ? sy + 8 : sy > startY ? sy - 8 : sy);
+      const hasLevelStub = tips.some((t) => Math.abs(t - startY) < 0.5);
+      const trunkTop = Math.min(startY, ...tips);
+      const trunkBottom = Math.max(startY, ...tips);
+      const cornerTop = !hasLevelStub && startY <= trunkTop + 0.01;
+      const cornerBottom = !hasLevelStub && startY >= trunkBottom - 0.01;
+      const egressPath = cornerBottom ? `M ${exitX} ${startY} H ${railX - 8} Q ${railX} ${startY} ${railX} ${startY - 8}` : cornerTop ? `M ${exitX} ${startY} H ${railX - 8} Q ${railX} ${startY} ${railX} ${startY + 8}` : `M ${exitX} ${startY} L ${railX} ${startY}`;
       elements.push(
         p.path(egressPath, colors.busLine, colors.busLineWidth, {
           ...isAnim ? { animated: anim } : {}
         })
       );
-      const targetYs = toNodes.map((c) => c.left.y);
-      const minY = Math.min(...targetYs);
-      const maxY = Math.max(...targetYs);
       elements.push(
-        p.path(`M ${railX} ${minY + 8} V ${maxY - 8}`, colors.busLine, colors.busLineWidth)
+        p.path(
+          `M ${railX} ${cornerTop ? startY + 8 : trunkTop} V ${cornerBottom ? startY - 8 : trunkBottom}`,
+          colors.busLine,
+          colors.busLineWidth
+        )
       );
       for (const sy of targetYs) {
         if (sy < startY) {
@@ -62833,7 +62856,7 @@ function layoutPlatform(doc, theme = defaultTheme) {
       if (targetYs[2] !== void 0)
         addTokenBead(elements, p, b1.shape, railX + 18, targetYs[2], b1.color, colors.isDark);
       if (bus.label) {
-        addBusLabel(elements, p, bus.label, (exitX + railX) / 2, startY - 14, colors, nodeMap2);
+        addBusLabel(elements, p, bus.label, (exitX + railX) / 2, startY, colors);
       }
       continue;
     }
@@ -62878,7 +62901,7 @@ function layoutPlatform(doc, theme = defaultTheme) {
             colors.isDark
           );
           if (bus.label) {
-            addBusLabel(elements, p, bus.label, (g1X + g2X) / 2, bypassY - 14, colors, nodeMap2);
+            addBusLabel(elements, p, bus.label, (g1X + g2X) / 2, bypassY, colors);
           }
           continue;
         }
@@ -62918,9 +62941,8 @@ function layoutPlatform(doc, theme = defaultTheme) {
             p,
             bus.label,
             (src.right.x + tgt.left.x) / 2,
-            (src.right.y + tgt.left.y) / 2 - 14,
-            colors,
-            nodeMap2
+            (src.right.y + tgt.left.y) / 2,
+            colors
           );
         }
       }
@@ -62934,37 +62956,143 @@ function layoutPlatform(doc, theme = defaultTheme) {
   };
   return { scene, anchors };
 }
-function addBusLabel(elements, p, text, x, y, colors, nodeMap2) {
-  const padH = 8;
-  const charWidth = 6.4;
-  const badgeW = Math.max(36, text.length * charWidth + padH * 2);
-  const badgeH = 18;
-  let safeX = x;
-  let safeY = y;
-  if (nodeMap2) {
-    for (const node of nodeMap2.values()) {
-      if (node.bounds.width > 220 || node.bounds.height > 85) continue;
-      const b = node.bounds;
-      const rx2 = safeX - badgeW / 2;
-      const ry2 = safeY - badgeH / 2;
-      if (rx2 < b.x + b.width + 4 && rx2 + badgeW > b.x - 4 && ry2 < b.y + b.height + 4 && ry2 + badgeH > b.y - 4) {
-        if (safeY <= b.y + b.height / 2) {
-          safeY = b.y - badgeH / 2 - 4;
-        } else {
-          safeY = b.y + b.height + badgeH / 2 + 4;
-        }
-      }
+var BADGE_CLEARANCE = 3.5;
+function rectsOverlap3(a, b) {
+  return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+}
+function pathObstacleBoxes(d, inflate) {
+  const out = [];
+  const tokens = d.trim().split(/[\s,]+/);
+  const num = (i2) => Number(tokens[i2]);
+  const seg = (x1, y1, x2, y2, extra = 0) => {
+    const g = inflate + extra;
+    out.push({
+      x: Math.min(x1, x2) - g,
+      y: Math.min(y1, y2) - g,
+      width: Math.abs(x2 - x1) + 2 * g,
+      height: Math.abs(y2 - y1) + 2 * g
+    });
+  };
+  let i = 0;
+  let cx = 0;
+  let cy = 0;
+  while (i < tokens.length) {
+    const cmd = tokens[i++];
+    if (cmd === "M") {
+      cx = num(i++);
+      cy = num(i++);
+    } else if (cmd === "L") {
+      const x = num(i++);
+      const y = num(i++);
+      seg(cx, cy, x, y);
+      cx = x;
+      cy = y;
+    } else if (cmd === "H") {
+      const x = num(i++);
+      seg(cx, cy, x, cy);
+      cx = x;
+    } else if (cmd === "V") {
+      const y = num(i++);
+      seg(cx, cy, cx, y);
+      cy = y;
+    } else if (cmd === "Q") {
+      const qx = num(i++);
+      const qy = num(i++);
+      const x = num(i++);
+      const y = num(i++);
+      seg(cx, cy, qx, qy, 1.5);
+      seg(qx, qy, x, y, 1.5);
+      cx = x;
+      cy = y;
+    } else if (cmd === "C") {
+      const x1 = num(i++);
+      const y1 = num(i++);
+      const x2 = num(i++);
+      const y2 = num(i++);
+      const x = num(i++);
+      const y = num(i++);
+      seg(cx, cy, x1, y1, 1.5);
+      seg(x1, y1, x2, y2, 1.5);
+      seg(x2, y2, x, y, 1.5);
+      cx = x;
+      cy = y;
+    } else if (cmd === "A") {
+      const x = num(i + 5);
+      const y = num(i + 6);
+      i += 7;
+      seg(cx, cy, x, y, 1.5);
+      cx = x;
+      cy = y;
+    } else if (cmd === "Z" || cmd === "z") {
+    } else {
+      break;
     }
   }
-  const rx = safeX - badgeW / 2;
-  const ry = safeY - badgeH / 2;
+  return out;
+}
+function collectObstacles(elements, margin = BADGE_CLEARANCE) {
+  const out = [];
+  for (const el of elements) {
+    if (el.type === "rect") {
+      const b = el.bounds;
+      if (b.width > 220 && b.height > 85) continue;
+      const g = el.strokeWidth / 2 + margin;
+      out.push({ x: b.x - g, y: b.y - g, width: b.width + 2 * g, height: b.height + 2 * g });
+    } else if (el.type === "circle") {
+      const g = el.radius + el.strokeWidth / 2 + margin;
+      out.push({ x: el.center.x - g, y: el.center.y - g, width: 2 * g, height: 2 * g });
+    } else if (el.type === "path") {
+      out.push(...pathObstacleBoxes(el.d, el.strokeWidth / 2 + margin));
+    }
+  }
+  return out;
+}
+function busBadgeWidth(text) {
+  const padH = 8;
+  const charWidth = 6.4;
+  return Math.max(36, text.length * charWidth + padH * 2);
+}
+function addBusLabel(elements, p, text, x, y, colors) {
+  const badgeW = busBadgeWidth(text);
+  const badgeH = 18;
+  const obstacles = collectObstacles(elements);
+  const blocked = (cx, cy) => {
+    const r = { x: cx - badgeW / 2, y: cy - badgeH / 2, width: badgeW, height: badgeH };
+    return obstacles.some((o) => rectsOverlap3(r, o));
+  };
+  const candidates = [];
+  for (const dy of [-20, 20, -34, 34]) {
+    for (const dx of [
+      0,
+      -(badgeW / 2 + 14),
+      badgeW / 2 + 14,
+      -(badgeW / 2 + 28),
+      badgeW / 2 + 28
+    ]) {
+      candidates.push({ x: x + dx, y: y + dy });
+    }
+  }
+  const bundle = obstacles.filter(
+    (o) => o.width <= 20 && o.x < x + badgeW && o.x + o.width > x - badgeW
+  );
+  if (bundle.length > 0) {
+    const minY = Math.min(...bundle.map((o) => o.y));
+    const maxY = Math.max(...bundle.map((o) => o.y + o.height));
+    candidates.push({ x, y: minY - badgeH / 2 - BADGE_CLEARANCE });
+    candidates.push({ x, y: maxY + badgeH / 2 + BADGE_CLEARANCE });
+  }
+  const spot = candidates.find((c) => !blocked(c.x, c.y)) ?? { x, y: y - 20 };
   elements.push(
-    p.rect({ x: rx, y: ry, width: badgeW, height: badgeH }, colors.cardBg, colors.cardBorder, 1.2, {
-      rx: 4
-    })
+    p.rect(
+      { x: spot.x - badgeW / 2, y: spot.y - badgeH / 2, width: badgeW, height: badgeH },
+      colors.cardBg,
+      colors.cardBorder,
+      1.2,
+      { rx: 4 }
+    )
   );
   elements.push(
-    p.text(text, safeX, safeY + 3.5, 9.5, colors.cardTitle, {
+    p.text(text, spot.x, spot.y + 3.5, 9.5, colors.cardTitle, {
       weight: "bold",
       anchor: "middle"
     })
@@ -64112,7 +64240,7 @@ function renderWithAppearance(input, options = {}) {
 // vendor-triton-entry.mjs
 import { createHash } from "node:crypto";
 var { compileSync: compileSync2, renderSync: renderSync2, compileAndRenderSync: compileAndRenderSync2, embedRevealManifest: embedRevealManifest2 } = dist_exports;
-var runtimeRevision = "15196465f47842e06e7b30bddf2458105297bc3e45dfb3b6adfc1af54d6e73ff";
+var runtimeRevision = "55652cab3c2f2e5df78a7a9e5dbcd68721a562a2f844d7ca87a68f269a7169ed";
 var appearanceManifestHash = defaultAppearanceManifest ? createHash("sha256").update(JSON.stringify(defaultAppearanceManifest)).digest("hex") : void 0;
 var THEME_ALIASES = {
   dark: "midnight",
