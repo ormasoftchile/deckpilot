@@ -216,7 +216,10 @@ Fragment content
 
     expect(openingWait?.durationMs).to.equal(4523);
     expect(narratedFragmentWait?.durationMs).to.equal(3189);
-    expect(closingWait?.durationMs).to.equal(900);
+    // Cue-less slides get reading-pace display time from their own text
+    // ("Closing without narration" = 3 words @ 150wpm = 1200ms), not the
+    // flat minDisplayMs.
+    expect(closingWait?.durationMs).to.equal(1200);
   });
 
   it('assigns the first video an intentional start from pre-roll and narration', async () => {
