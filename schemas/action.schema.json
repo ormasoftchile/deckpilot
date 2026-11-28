@@ -1,0 +1,570 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://deckpilot.dev/schemas/action.schema.json",
+  "title": "Deckpilot action",
+  "description": "A single Deckpilot action mapping as it appears inside a fenced ```action block or a sequence step. Generated from the @deckpilot/core action registry — do not edit by hand; run `deckpilot schema actions --write`.",
+  "oneOf": [
+    {
+      "type": "object",
+      "title": "file.open",
+      "description": "Opens a file in the VS Code editor at an optional line and column.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "file.open",
+          "description": "Action type: file.open."
+        },
+        "path": {
+          "description": "Workspace-relative file path to open.",
+          "type": "string"
+        },
+        "line": {
+          "description": "1-based line number to reveal after opening.",
+          "type": "number"
+        },
+        "column": {
+          "description": "1-based column number to position the cursor.",
+          "type": "number"
+        },
+        "range": {
+          "description": "Line range to select (e.g., \"10-20\").",
+          "type": "string"
+        },
+        "viewColumn": {
+          "description": "Editor view column to open in (1 = first, 2 = second, etc.).",
+          "type": "number"
+        },
+        "preview": {
+          "description": "Whether to open as a preview tab.",
+          "type": "boolean",
+          "default": false
+        },
+        "label": {
+          "description": "Button text shown to the audience. Defaults to a sensible string per type.",
+          "type": "string"
+        },
+        "showCommand": {
+          "description": "If true, the action shows what it will do before running (e.g. terminal commands appear pre-execution).",
+          "type": "boolean",
+          "default": false
+        },
+        "fragment": {
+          "description": "Reveal.js fragment animation on slide entry (true/false or a fragment class).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "title": "editor.highlight",
+      "description": "Highlights a range of lines in an already-open file with a configurable style.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "editor.highlight",
+          "description": "Action type: editor.highlight."
+        },
+        "path": {
+          "description": "Workspace-relative file path.",
+          "type": "string"
+        },
+        "lines": {
+          "description": "Line range to highlight (e.g., \"10-20\" or \"10\").",
+          "type": "string"
+        },
+        "color": {
+          "description": "CSS color for the highlight decoration.",
+          "type": "string"
+        },
+        "style": {
+          "description": "Highlight style.",
+          "type": "string",
+          "enum": [
+            "subtle",
+            "prominent"
+          ]
+        },
+        "duration": {
+          "description": "Duration in ms (0 = until slide exit).",
+          "type": "number",
+          "default": 0
+        },
+        "label": {
+          "description": "Button text shown to the audience. Defaults to a sensible string per type.",
+          "type": "string"
+        },
+        "showCommand": {
+          "description": "If true, the action shows what it will do before running (e.g. terminal commands appear pre-execution).",
+          "type": "boolean",
+          "default": false
+        },
+        "fragment": {
+          "description": "Reveal.js fragment animation on slide entry (true/false or a fragment class).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "path",
+        "lines"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "title": "terminal.run",
+      "description": "Runs a shell command in the integrated terminal. Requires Workspace Trust.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "terminal.run",
+          "description": "Action type: terminal.run."
+        },
+        "command": {
+          "description": "Command to execute in the terminal. Can be a plain string or a platform command map object with keys: macos, windows, linux, default. Example: { macos: \"open .\", windows: \"explorer .\", default: \"xdg-open .\" }. Supports placeholders: ${pathSep}, ${home}, ${shell}, ${pathDelimiter}. String params support `{{ENV_VAR}}` interpolation from env declarations.",
+          "type": "string"
+        },
+        "name": {
+          "description": "Name for the terminal instance.",
+          "type": "string"
+        },
+        "background": {
+          "description": "Run in background without waiting for completion.",
+          "type": "boolean"
+        },
+        "timeout": {
+          "description": "Timeout in ms.",
+          "type": "number",
+          "default": 30000
+        },
+        "clear": {
+          "description": "Clear terminal before execution.",
+          "type": "boolean"
+        },
+        "reveal": {
+          "description": "Show the terminal panel.",
+          "type": "boolean"
+        },
+        "cwd": {
+          "description": "Working directory (workspace-relative). Supports `{{ENV_VAR}}` interpolation.",
+          "type": "string"
+        },
+        "label": {
+          "description": "Button text shown to the audience. Defaults to a sensible string per type.",
+          "type": "string"
+        },
+        "showCommand": {
+          "description": "If true, the action shows what it will do before running (e.g. terminal commands appear pre-execution).",
+          "type": "boolean",
+          "default": false
+        },
+        "fragment": {
+          "description": "Reveal.js fragment animation on slide entry (true/false or a fragment class).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "command"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "title": "debug.start",
+      "description": "Starts a debug session using a named launch configuration. Requires Workspace Trust.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "debug.start",
+          "description": "Action type: debug.start."
+        },
+        "configName": {
+          "description": "Name of the launch configuration.",
+          "type": "string"
+        },
+        "workspaceFolder": {
+          "description": "Workspace folder for multi-root workspaces.",
+          "type": "string"
+        },
+        "stopOnEntry": {
+          "description": "Stop at the entry point after launch.",
+          "type": "boolean"
+        },
+        "label": {
+          "description": "Button text shown to the audience. Defaults to a sensible string per type.",
+          "type": "string"
+        },
+        "showCommand": {
+          "description": "If true, the action shows what it will do before running (e.g. terminal commands appear pre-execution).",
+          "type": "boolean",
+          "default": false
+        },
+        "fragment": {
+          "description": "Reveal.js fragment animation on slide entry (true/false or a fragment class).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "configName"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "title": "sequence",
+      "description": "Executes multiple actions in order with configurable delay between steps.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "sequence",
+          "description": "Action type: sequence."
+        },
+        "steps": {
+          "description": "Non-empty array of action definitions to execute in order.",
+          "type": "array"
+        },
+        "delay": {
+          "description": "Delay in ms between steps.",
+          "type": "number",
+          "default": 500
+        },
+        "stopOnError": {
+          "description": "Stop on first failure.",
+          "type": "boolean",
+          "default": true
+        },
+        "label": {
+          "description": "Button text shown to the audience. Defaults to a sensible string per type.",
+          "type": "string"
+        },
+        "showCommand": {
+          "description": "If true, the action shows what it will do before running (e.g. terminal commands appear pre-execution).",
+          "type": "boolean",
+          "default": false
+        },
+        "fragment": {
+          "description": "Reveal.js fragment animation on slide entry (true/false or a fragment class).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "steps"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "title": "vscode.command",
+      "description": "Executes an arbitrary VS Code command by ID. Requires Workspace Trust.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "vscode.command",
+          "description": "Action type: vscode.command."
+        },
+        "id": {
+          "description": "VS Code command ID (e.g., \"workbench.action.openSettings\").",
+          "type": "string"
+        },
+        "args": {
+          "description": "Arguments to pass to the command.",
+          "type": "array"
+        },
+        "label": {
+          "description": "Button text shown to the audience. Defaults to a sensible string per type.",
+          "type": "string"
+        },
+        "showCommand": {
+          "description": "If true, the action shows what it will do before running (e.g. terminal commands appear pre-execution).",
+          "type": "boolean",
+          "default": false
+        },
+        "fragment": {
+          "description": "Reveal.js fragment animation on slide entry (true/false or a fragment class).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "title": "wait.condition",
+      "description": "Waits until a condition is satisfied or timeout expires. Useful for installer and startup gates in auto-pilot flows.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "wait.condition",
+          "description": "Action type: wait.condition."
+        },
+        "condition": {
+          "description": "Condition to poll until true.",
+          "type": "string",
+          "enum": [
+            "file.exists",
+            "port.open"
+          ]
+        },
+        "path": {
+          "description": "File path to check when condition=file.exists. Can be relative to workspace/basePath or absolute.",
+          "type": "string"
+        },
+        "port": {
+          "description": "TCP port to check when condition=port.open.",
+          "type": "number"
+        },
+        "host": {
+          "description": "Host to check when condition=port.open.",
+          "type": "string",
+          "default": "localhost"
+        },
+        "message": {
+          "description": "Progress message logged while waiting.",
+          "type": "string"
+        },
+        "timeoutMs": {
+          "description": "Maximum wait time in milliseconds.",
+          "type": "number",
+          "default": 120000
+        },
+        "pollIntervalMs": {
+          "description": "Polling interval in milliseconds.",
+          "type": "number",
+          "default": 3000
+        },
+        "label": {
+          "description": "Button text shown to the audience. Defaults to a sensible string per type.",
+          "type": "string"
+        },
+        "showCommand": {
+          "description": "If true, the action shows what it will do before running (e.g. terminal commands appear pre-execution).",
+          "type": "boolean",
+          "default": false
+        },
+        "fragment": {
+          "description": "Reveal.js fragment animation on slide entry (true/false or a fragment class).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "condition"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "title": "validate.command",
+      "description": "Runs a command and validates its exit code and optional output. Requires Workspace Trust.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "validate.command",
+          "description": "Action type: validate.command."
+        },
+        "command": {
+          "description": "Command to execute. Can be a plain string or a platform command map object.",
+          "type": "string"
+        },
+        "expectOutput": {
+          "description": "Expected substring in command output.",
+          "type": "string"
+        },
+        "timeout": {
+          "description": "Timeout in ms.",
+          "type": "number",
+          "default": 30000
+        },
+        "label": {
+          "description": "Button text shown to the audience. Defaults to a sensible string per type.",
+          "type": "string"
+        },
+        "showCommand": {
+          "description": "If true, the action shows what it will do before running (e.g. terminal commands appear pre-execution).",
+          "type": "boolean",
+          "default": false
+        },
+        "fragment": {
+          "description": "Reveal.js fragment animation on slide entry (true/false or a fragment class).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "command"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "title": "validate.fileExists",
+      "description": "Validates that a file exists (or is absent).",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "validate.fileExists",
+          "description": "Action type: validate.fileExists."
+        },
+        "path": {
+          "description": "Workspace-relative file path to check.",
+          "type": "string"
+        },
+        "expectMissing": {
+          "description": "When true, expects the file to be absent.",
+          "type": "boolean"
+        },
+        "label": {
+          "description": "Button text shown to the audience. Defaults to a sensible string per type.",
+          "type": "string"
+        },
+        "showCommand": {
+          "description": "If true, the action shows what it will do before running (e.g. terminal commands appear pre-execution).",
+          "type": "boolean",
+          "default": false
+        },
+        "fragment": {
+          "description": "Reveal.js fragment animation on slide entry (true/false or a fragment class).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "title": "validate.port",
+      "description": "Validates that a TCP port is open.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "validate.port",
+          "description": "Action type: validate.port."
+        },
+        "port": {
+          "description": "TCP port number to check (1–65535).",
+          "type": "number"
+        },
+        "host": {
+          "description": "Host to connect to.",
+          "type": "string",
+          "default": "localhost"
+        },
+        "timeout": {
+          "description": "Connection timeout in ms.",
+          "type": "number",
+          "default": 5000
+        },
+        "label": {
+          "description": "Button text shown to the audience. Defaults to a sensible string per type.",
+          "type": "string"
+        },
+        "showCommand": {
+          "description": "If true, the action shows what it will do before running (e.g. terminal commands appear pre-execution).",
+          "type": "boolean",
+          "default": false
+        },
+        "fragment": {
+          "description": "Reveal.js fragment animation on slide entry (true/false or a fragment class).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "port"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "title": "browser.open",
+      "description": "Opens a URL in a side-by-side WebviewPanel browser.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "browser.open",
+          "description": "Action type: browser.open."
+        },
+        "url": {
+          "description": "URL to open. Must be https://, http://localhost, or http://127.0.0.1.",
+          "type": "string"
+        },
+        "title": {
+          "description": "Panel tab title.",
+          "type": "string",
+          "default": "Browser"
+        },
+        "column": {
+          "description": "VS Code ViewColumn to open in. Default: 2 (beside presentation). Use -1 for Beside.",
+          "type": "number",
+          "default": 2
+        },
+        "label": {
+          "description": "Button text shown to the audience. Defaults to a sensible string per type.",
+          "type": "string"
+        },
+        "showCommand": {
+          "description": "If true, the action shows what it will do before running (e.g. terminal commands appear pre-execution).",
+          "type": "boolean",
+          "default": false
+        },
+        "fragment": {
+          "description": "Reveal.js fragment animation on slide entry (true/false or a fragment class).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "url"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "title": "browser.navigate",
+      "description": "Navigates the open browser panel to a new URL. Opens panel if not already open.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "browser.navigate",
+          "description": "Action type: browser.navigate."
+        },
+        "url": {
+          "description": "URL to navigate to. Must be https://, http://localhost, or http://127.0.0.1.",
+          "type": "string"
+        },
+        "label": {
+          "description": "Button text shown to the audience. Defaults to a sensible string per type.",
+          "type": "string"
+        },
+        "showCommand": {
+          "description": "If true, the action shows what it will do before running (e.g. terminal commands appear pre-execution).",
+          "type": "boolean",
+          "default": false
+        },
+        "fragment": {
+          "description": "Reveal.js fragment animation on slide entry (true/false or a fragment class).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "url"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

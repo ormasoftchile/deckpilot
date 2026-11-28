@@ -30,7 +30,8 @@
   },
   "references": [
     { "path": "packages/core" },
-    { "path": "packages/language" }
+    { "path": "packages/language" },
+    { "path": "packages/cli" }
   ],
   "include": [
     "packages/extension/src/**/*",

@@ -102,7 +102,18 @@ export function validateSlideIds(slides: Slide[]): SlideDiagnosticResult[] {
 // Sidecar YAML validation (DA-12)
 // ---------------------------------------------------------------------------
 
-const KNOWN_SIDECAR_KEYS = new Set(['deck', 'items', 'slides', 'recording', 'export', 'environment']);
+/** Every top-level key of `SidecarFile` (models/sidecar.ts) — the single source
+ *  of truth for sidecar structure, typed against the model so it cannot typo. */
+const KNOWN_SIDECAR_KEYS: Array<keyof SidecarFile> = [
+  'deck',
+  'scenes',
+  'items',
+  'slides',
+  'recording',
+  'export',
+  'environment',
+];
+const KNOWN_SIDECAR_KEY_SET = new Set<string>(KNOWN_SIDECAR_KEYS);
 
 /**
  * Extract the 0-based line number from a js-yaml YAMLException, if available.
@@ -201,13 +212,15 @@ export function validateSidecarSchema(sidecarContent: string): SlideDiagnosticRe
 
   // Unknown top-level keys → Warning (permissive schema).
   for (const key of Object.keys(parsed)) {
-    if (!KNOWN_SIDECAR_KEYS.has(key)) {
+    if (!KNOWN_SIDECAR_KEY_SET.has(key)) {
+      const line = sidecarContent.split('\n').findIndex((l) => new RegExp(`^${key}\\s*:`).test(l));
+      const keyLine = line >= 0 ? line : 0;
       diagnostics.push({
         range: {
-          start: { line: 0, character: 0 },
-          end: { line: 0, character: 0 },
+          start: { line: keyLine, character: 0 },
+          end: { line: keyLine, character: 0 },
         },
-        message: `Unknown top-level key '${key}' — expected one of: deck, items, slides, recording, export, environment`,
+        message: `Unknown top-level key '${key}' — expected one of: ${KNOWN_SIDECAR_KEYS.join(', ')}`,
         severity: SlideDiagnosticSeverity.Warning,
         source: SOURCE,
       });

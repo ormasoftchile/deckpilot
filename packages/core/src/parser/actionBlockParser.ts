@@ -7,7 +7,20 @@
 import * as yaml from 'js-yaml';
 import { InteractiveElement, ContentPosition } from '../models/slide';
 import { createAction } from '../models/action';
-import { isKnownActionType, getRequiredParams } from '../models/actionSchema';
+import {
+  isKnownActionType,
+  getRequiredParams,
+  getValidParamNames,
+  suggestActionTypeName,
+  formatUnknownTypeMessage,
+  formatMissingParameterMessage,
+  formatUnknownParameterMessage,
+} from '../models/actionSchema';
+
+/**
+ * Meta-fields valid on every action block; not passed to the action as params.
+ */
+const META_FIELDS = new Set(['type', 'label', 'fragment', 'showCommand']);
 
 /**
  * Regex pattern that matches fenced action blocks.
@@ -140,7 +153,23 @@ export function parseActionBlocks(
       errors.push({
         slideIndex,
         line: lineNumber,
-        message: `Unknown action type '${actionType}'`,
+        message: formatUnknownTypeMessage(actionType, suggestActionTypeName(actionType)),
+        rawYaml,
+      });
+      continue;
+    }
+
+    // Strict parsing: reject parameters the schema does not accept, with a
+    // corrective "did you mean ...?" message instead of silent pass-through.
+    // Checked BEFORE missing-required so the correction explains WHY a required
+    // parameter appears to be missing (e.g. `command:` instead of `id:`).
+    const validParams = new Set([...getValidParamNames(actionType), ...META_FIELDS]);
+    const unknownKeys = Object.keys(yamlObj).filter((key) => !validParams.has(key));
+    if (unknownKeys.length > 0) {
+      errors.push({
+        slideIndex,
+        line: lineNumber,
+        message: formatUnknownParameterMessage(actionType, unknownKeys[0]),
         rawYaml,
       });
       continue;
@@ -154,7 +183,7 @@ export function parseActionBlocks(
       errors.push({
         slideIndex,
         line: lineNumber,
-        message: `Action '${actionType}' requires parameter '${missingParams[0]}'`,
+        message: formatMissingParameterMessage(actionType, missingParams[0]),
         rawYaml,
       });
       continue;

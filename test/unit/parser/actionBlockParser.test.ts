@@ -296,6 +296,23 @@ describe('Action Block Parser', () => {
       expect(result.errors[0].message).to.include('path');
     });
 
+    it('should reject unknown parameters with a corrective message (strict parsing)', () => {
+      const content = [
+        '```action',
+        'type: vscode.command',
+        'command: workbench.action.splitEditor',
+        '```',
+      ].join('\n');
+
+      const result = parseActionBlocks(content, 0);
+
+      expect(result.elements).to.have.length(0);
+      expect(result.errors).to.have.length(1);
+      expect(result.errors[0].message).to.equal(
+        "unknown parameter 'command' for vscode.command — did you mean 'id'? accepted parameters: id, args, label, showCommand",
+      );
+    });
+
     it('should return error when YAML is a scalar (not an object)', () => {
       const content = [
         '```action',

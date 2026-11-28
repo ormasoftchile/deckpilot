@@ -26,4 +26,8 @@ export type { HoverResult } from './hover';
 
 // Diagnostics
 export { ActionDiagnosticProvider, getDiagnostics, DiagnosticSeverity } from './diagnostics';
-export type { DiagnosticResult } from './diagnostics';
+export type { DiagnosticResult, DiagnosticCode, DiagnosticData } from './diagnostics';
+
+// Quick-fix code actions (schema-driven corrections, e.g. rename a mistyped key)
+export { getCodeActions } from './codeActions';
+export type { QuickFixAction, TextEdit } from './codeActions';

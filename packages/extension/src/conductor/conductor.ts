@@ -25,6 +25,8 @@ import { DiagramRendererRegistry } from '../renderer/diagram/registry';
 import { parseDeck } from '@deckpilot/core/parser';
 import { PreflightValidator } from '../validation/preflightValidator';
 import { ValidationReport, ValidationIssue } from '../validation/types';
+import { resolveIssueLine } from '@deckpilot/core/validation/issueLocations';
+import { getDiagnostics, DiagnosticSeverity } from '@deckpilot/language';
 import { EnvFileLoader, EnvResolver, SecretScrubber } from '@deckpilot/core/env';
 import { OnboardingStepState, StepStatus, ValidationResult } from '@deckpilot/core/models/onboarding';
 import { RecordingSession, VoiceOverCue } from '@deckpilot/core/models/recording';
@@ -652,8 +654,15 @@ export class Conductor implements vscode.Disposable {
       }
     );
 
+    // Merge schema diagnostics (action blocks, action: links, env frontmatter)
+    // — the same engine the editor runs live and that `deckpilot validate`
+    // returns headlessly, so this command reports exactly the same set.
+    const schemaIssues = this.collectSchemaIssues(document, parseResult.deck);
+    report.issues.push(...schemaIssues);
+    report.passed = report.issues.every((issue) => issue.severity !== 'error');
+
     // Map issues to diagnostics
-    this.applyDiagnostics(document.uri, report.issues);
+    this.applyDiagnostics(document.uri, report.issues, parseResult.deck, content);
 
     // Write to output channel
     this.writeValidationLog(report);
@@ -665,12 +674,38 @@ export class Conductor implements vscode.Disposable {
   }
 
   /**
+   * Collect schema diagnostics for the document as ValidationIssues, keyed to
+   * the slide whose source range contains the diagnostic line.
+   */
+  private collectSchemaIssues(document: vscode.TextDocument, deck: Deck): ValidationIssue[] {
+    return getDiagnostics(document).map((d) => {
+      const line = d.range.start.line + 1; // 1-based
+      const slideIndex = deck.slides.findIndex(
+        (s) => s.sourceRange && d.range.start.line >= s.sourceRange.start && d.range.start.line <= s.sourceRange.end,
+      );
+      return {
+        severity:
+          d.severity === DiagnosticSeverity.Error
+            ? 'error'
+            : d.severity === DiagnosticSeverity.Warning
+              ? 'warning'
+              : 'info',
+        slideIndex: slideIndex >= 0 ? slideIndex : 0,
+        source: typeof d.code === 'string' ? d.code : 'schema',
+        message: d.message,
+        line,
+        range: { start: d.range.start.character, end: d.range.end.character },
+      };
+    });
+  }
+
+  /**
    * Map ValidationIssues to VS Code diagnostics on the .deck.md file.
    */
-  private applyDiagnostics(uri: vscode.Uri, issues: ValidationIssue[]): void {
+  private applyDiagnostics(uri: vscode.Uri, issues: ValidationIssue[], deck: Deck, content: string): void {
     const diagnostics: vscode.Diagnostic[] = issues.map((issue) => {
-      const line = (issue.line ?? 1) - 1; // Convert to 0-based
-      const range = new vscode.Range(line, 0, line, 1000);
+      const line = resolveIssueLine(issue, deck, content) - 1; // Convert to 0-based
+      const range = new vscode.Range(line, issue.range?.start ?? 0, line, issue.range?.end ?? 1000);
       const severity = issue.severity === 'error'
         ? vscode.DiagnosticSeverity.Error
         : issue.severity === 'warning'

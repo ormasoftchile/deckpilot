@@ -484,6 +484,28 @@ command:
 - `basePath` frontmatter — resolve relative paths when the deck lives in a subdirectory
 - IDE authoring assistance — syntax highlighting, autocomplete, hover docs, real-time diagnostics inside ` ```action ` blocks
 
+### Headless validation & schema export
+
+Authoring agents and CI cannot invoke VS Code commands — use the `deckpilot`
+CLI instead. `deckpilot validate` returns exactly the diagnostics of the
+`Deckpilot: Validate Deck` command, with file:line locations, and exits
+non-zero on errors:
+
+```bash
+npx deckpilot validate my-talk.deck.md
+my-talk.deck.md:11:1: error: unknown parameter 'command' for vscode.command — did you mean 'id'? accepted parameters: id, args, label, showCommand
+```
+
+Mistyped parameters are corrected, not just rejected: the editor offers a
+one-click `Rename 'command' → 'id'` quick-fix driven by the same schema.
+
+```bash
+npx deckpilot validate --no-preflight docs examples   # schema-check every action block + link
+npx deckpilot schema actions --json                   # machine-readable action registry
+npx deckpilot schema actions --json-schema            # JSON Schema for action mappings
+npx deckpilot docs actions --write                    # regenerate the Action Reference
+```
+
 ---
 
 ## Action reference
@@ -504,13 +526,14 @@ command:
 [Open docs](action:browser.open?url=https://example.com&title=Docs&column=2)
 ```
 
-**`browser.open` parameters:**
-
-| Parameter | Required | Description |
-|-----------|----------|-------------|
-| `url` | yes | `https://` URL, or `http://localhost`/`http://127.0.0.1` |
-| `title` | no | Panel tab title. Default: `"Browser"` |
-| `column` | no | ViewColumn: `1`, `2`, `3`, or `-1` (beside). Default: `2` |
+> **Parameter tables are generated, never hand-written.** The complete field
+> tables (every action type, every parameter, required/optional, defaults,
+> trust level) live in the Action Reference shipped with the authoring skill
+> (`resources/skills/deckpilot-authoring/references/actions.md`) and are
+> generated from the action schema registry by `npm run docs:actions`. The same
+> registry is exported as JSON by `deckpilot schema actions --json` and as a
+> JSON Schema in `schemas/action.schema.json`. CI runs the real parser over
+> every example below, so no doc can reference a parameter the parser rejects.
 
 As a YAML block:
 

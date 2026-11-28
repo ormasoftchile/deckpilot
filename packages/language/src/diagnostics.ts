@@ -3,10 +3,14 @@
  * Per spec US4 and T039.
  *
  * Validates action blocks in real time:
- * - Unknown action type → Error
+ * - Unknown action type → Error (with "did you mean" suggestion)
  * - Missing required parameters → Error
- * - Unknown parameter keys → Warning
+ * - Unknown parameter keys → Error (with "did you mean" suggestion and
+ *   accepted-parameter list; a rename quick-fix is available, see codeActions.ts)
  * - Invalid YAML syntax → Error
+ *
+ * Also validates inline `[label](action:type?...)` links against the same
+ * schema registry, so the mistake is impossible to make in either form.
  *
  * Uses findActionBlocks() for block detection and ACTION_SCHEMAS for validation.
  *
@@ -21,8 +25,13 @@ import {
   findActionBlocks,
   ACTION_SCHEMAS,
   ActionBlockRange,
+  suggestParamName,
+  suggestActionTypeName,
+  formatUnknownTypeMessage,
+  formatUnknownParameterMessage,
 } from '@deckpilot/core/models/actionSchema';
 import { ActionType } from '@deckpilot/core/models/action';
+import { findActionLinks, ActionLinkMatch } from '@deckpilot/core/parser/actionLinkParser';
 import { isValidRule } from './validationRules';
 import type { EnvExistenceChecker } from './envExistenceChecker';
 import type { TextDocument } from './textDocument';
@@ -38,6 +47,37 @@ export enum DiagnosticSeverity {
 }
 
 /**
+ * Stable diagnostic codes (mirrored by quick-fix matching in codeActions.ts).
+ */
+export type DiagnosticCode =
+  | 'action-invalid-yaml'
+  | 'action-missing-type'
+  | 'action-unknown-type'
+  | 'action-missing-param'
+  | 'action-unknown-param'
+  | 'env-undeclared-ref'
+  | 'env-invalid-name'
+  | 'env-duplicate-name'
+  | 'env-invalid-rule';
+
+/**
+ * Structured payload attached to schema diagnostics. Carries everything a
+ * quick-fix needs to correct (not just reject) the mistake.
+ */
+export interface DiagnosticData {
+  /** Context in which the problem was found */
+  context: 'block' | 'step' | 'link';
+  /** Action type the parameter belongs to */
+  actionType?: string;
+  /** The offending key as written */
+  key?: string;
+  /** The accepted parameter the author probably meant, if any */
+  suggestion?: string;
+  /** Index of the step within a sequence (0-based), for context: 'step' */
+  stepIndex?: number;
+}
+
+/**
  * Diagnostic result (compatible with vscode.Diagnostic).
  */
 export interface DiagnosticResult {
@@ -48,6 +88,10 @@ export interface DiagnosticResult {
   message: string;
   severity: DiagnosticSeverity;
   source: string;
+  /** Stable diagnostic code (optional; present on schema diagnostics) */
+  code?: DiagnosticCode | string;
+  /** Structured payload for quick-fixes (optional) */
+  data?: DiagnosticData;
 }
 
 /**
@@ -86,7 +130,8 @@ export class ActionDiagnosticProvider {
   }
 
   /**
-   * Compute diagnostics for all action blocks in the document.
+   * Compute diagnostics for all action blocks and inline action links in the
+   * document.
    */
   computeDiagnostics(
     document: TextDocument,
@@ -105,6 +150,9 @@ export class ActionDiagnosticProvider {
       this.validateBlock(block, diagnostics);
       this.validateEnvReferences(block, declaredEnvNames, diagnostics);
     }
+
+    // Validate inline [label](action:type?...) links against the same registry
+    this.validateActionLinks(this.getDocumentText(document), diagnostics);
 
     // Validate env: frontmatter block
     this.validateEnvFrontmatter(document, diagnostics);
@@ -130,6 +178,7 @@ export class ActionDiagnosticProvider {
           0,
           'Action block must contain valid YAML object',
           DiagnosticSeverity.Error,
+          'action-invalid-yaml',
         ));
         return;
       }
@@ -143,6 +192,7 @@ export class ActionDiagnosticProvider {
         0,
         'Invalid YAML syntax in action block',
         DiagnosticSeverity.Error,
+        'action-invalid-yaml',
       ));
       return;
     }
@@ -157,6 +207,7 @@ export class ActionDiagnosticProvider {
         0,
         'Action block is missing required "type" field',
         DiagnosticSeverity.Error,
+        'action-missing-type',
       ));
       return;
     }
@@ -167,13 +218,16 @@ export class ActionDiagnosticProvider {
       // Find the type line for precise range
       const typeLine = this.findLineInBlock(block, /^\s*type:/);
       const line = typeLine >= 0 ? typeLine : block.startLine;
+      const suggestion = suggestActionTypeName(actionType);
       diagnostics.push(this.createDiagnostic(
         line,
         0,
         line,
         100,
-        `Unknown action type: "${actionType}"`,
+        formatUnknownTypeMessage(actionType, suggestion),
         DiagnosticSeverity.Error,
+        'action-unknown-type',
+        { context: 'block', actionType, suggestion },
       ));
       return;
     }
@@ -188,6 +242,8 @@ export class ActionDiagnosticProvider {
           0,
           `Missing required parameter: "${param.name}"`,
           DiagnosticSeverity.Error,
+          'action-missing-param',
+          { context: 'block', actionType },
         ));
       }
     }
@@ -199,13 +255,20 @@ export class ActionDiagnosticProvider {
       if (!knownKeys.has(key)) {
         const keyLine = this.findLineInBlock(block, new RegExp(`^\\s*${this.escapeRegex(key)}:`));
         const line = keyLine >= 0 ? keyLine : block.startLine;
+        const keyRange = this.findKeyRangeInBlock(block, key) ?? {
+          start: { line, character: 0 },
+          end: { line, character: 100 },
+        };
+        const suggestion = suggestParamName(actionType as ActionType, key);
         diagnostics.push(this.createDiagnostic(
-          line,
-          0,
-          line,
-          100,
-          `Unknown parameter: "${key}" is not valid for action type "${actionType}"`,
-          DiagnosticSeverity.Warning,
+          keyRange.start.line,
+          keyRange.start.character,
+          keyRange.end.line,
+          keyRange.end.character,
+          formatUnknownParameterMessage(actionType as ActionType, key),
+          DiagnosticSeverity.Error,
+          'action-unknown-param',
+          { context: 'block', actionType, key, suggestion },
         ));
       }
     }
@@ -250,10 +313,13 @@ export class ActionDiagnosticProvider {
       if (!stepSchema) {
         const stepLine = this.findStepTypeLine(block, i, stepType);
         const line = stepLine >= 0 ? stepLine : block.startLine;
+        const suggestion = suggestActionTypeName(stepType);
         diagnostics.push(this.createDiagnostic(
           line, 0, line, 100,
-          `Step ${i + 1}: unknown action type "${stepType}"`,
+          `Step ${i + 1}: ${formatUnknownTypeMessage(stepType, suggestion)}`,
           DiagnosticSeverity.Error,
+          'action-unknown-type',
+          { context: 'step', actionType: stepType, suggestion, stepIndex: i },
         ));
         continue;
       }
@@ -267,6 +333,8 @@ export class ActionDiagnosticProvider {
             line, 0, line, 100,
             `Step ${i + 1} (${stepType}): missing required parameter "${param.name}"`,
             DiagnosticSeverity.Error,
+            'action-missing-param',
+            { context: 'step', actionType: stepType, stepIndex: i },
           ));
         }
       }
@@ -278,10 +346,13 @@ export class ActionDiagnosticProvider {
           // Find the line with this key inside the step
           const keyLine = this.findStepKeyLine(block, i, key);
           const line = keyLine >= 0 ? keyLine : block.startLine;
+          const suggestion = suggestParamName(stepType as ActionType, key);
           diagnostics.push(this.createDiagnostic(
             line, 0, line, 100,
-            `Step ${i + 1} (${stepType}): unknown parameter "${key}"`,
-            DiagnosticSeverity.Warning,
+            `Step ${i + 1} (${stepType}): ${formatUnknownParameterMessage(stepType as ActionType, key)}`,
+            DiagnosticSeverity.Error,
+            'action-unknown-param',
+            { context: 'step', actionType: stepType, key, suggestion, stepIndex: i },
           ));
         }
       }
@@ -369,6 +440,131 @@ export class ActionDiagnosticProvider {
   }
 
   /**
+   * Find the precise range of a top-level key token within a block.
+   * Returns undefined when the key line cannot be located.
+   */
+  private findKeyRangeInBlock(
+    block: ActionBlockRange,
+    key: string,
+  ): { start: { line: number; character: number }; end: { line: number; character: number } } | undefined {
+    const lines = block.content.split('\n');
+    const keyPattern = new RegExp(`^(\\s*)${this.escapeRegex(key)}\\s*:`);
+    for (let i = 0; i < lines.length; i++) {
+      const match = keyPattern.exec(lines[i]);
+      if (match) {
+        const line = block.startLine + 1 + i;
+        const startChar = match[1].length;
+        return {
+          start: { line, character: startChar },
+          end: { line, character: startChar + key.length },
+        };
+      }
+    }
+    return undefined;
+  }
+
+  /**
+   * Validate inline [label](action:type?...) links against the schema registry.
+   * Same strictness as action blocks: unknown types, missing required params
+   * and unknown params (with "did you mean" corrections) are errors.
+   */
+  private validateActionLinks(text: string, diagnostics: DiagnosticResult[]): void {
+    for (const link of findActionLinks(text)) {
+      this.validateActionLink(text, link, diagnostics);
+    }
+  }
+
+  /**
+   * Validate a single action link and push diagnostics.
+   */
+  private validateActionLink(
+    text: string,
+    link: ActionLinkMatch,
+    diagnostics: DiagnosticResult[],
+  ): void {
+    const linkRange = {
+      start: this.offsetToPosition(text, link.start),
+      end: this.offsetToPosition(text, link.end),
+    };
+    const actionType = link.type;
+
+    const schema = ACTION_SCHEMAS.get(actionType as ActionType);
+    if (!schema) {
+      const suggestion = suggestActionTypeName(actionType);
+      diagnostics.push(this.createDiagnostic(
+        linkRange.start.line,
+        linkRange.start.character,
+        linkRange.end.line,
+        linkRange.end.character,
+        formatUnknownTypeMessage(actionType, suggestion),
+        DiagnosticSeverity.Error,
+        'action-unknown-type',
+        { context: 'link', actionType, suggestion },
+      ));
+      return;
+    }
+
+    const presentKeys = new Set(link.params.map((p) => decodeURIComponent(p.key)));
+
+    // Missing required parameters
+    for (const param of schema.parameters) {
+      if (param.required && !presentKeys.has(param.name)) {
+        diagnostics.push(this.createDiagnostic(
+          linkRange.start.line,
+          linkRange.start.character,
+          linkRange.end.line,
+          linkRange.end.character,
+          `Missing required parameter: "${param.name}"`,
+          DiagnosticSeverity.Error,
+          'action-missing-param',
+          { context: 'link', actionType },
+        ));
+      }
+    }
+
+    // Unknown parameters (meta-fields are not valid in link query strings)
+    const knownKeys = new Set(schema.parameters.map((p) => p.name));
+    for (const pair of link.params) {
+      const key = decodeURIComponent(pair.key);
+      if (!knownKeys.has(key)) {
+        const suggestion = suggestParamName(actionType as ActionType, key);
+        diagnostics.push(this.createDiagnostic(
+          ...this.rangeFromOffsets(text, pair.keyStart, pair.keyEnd),
+          formatUnknownParameterMessage(actionType as ActionType, key),
+          DiagnosticSeverity.Error,
+          'action-unknown-param',
+          { context: 'link', actionType, key, suggestion },
+        ));
+      }
+    }
+  }
+
+  /**
+   * Convert an absolute character offset into a zero-based document position.
+   */
+  private offsetToPosition(text: string, offset: number): { line: number; character: number } {
+    let line = 0;
+    let lineStart = 0;
+    for (let i = 0; i < offset && i < text.length; i++) {
+      if (text[i] === '\n') {
+        line++;
+        lineStart = i + 1;
+      }
+    }
+    return { line, character: offset - lineStart };
+  }
+
+  /**
+   * Convert absolute character offsets into a diagnostic range
+   * (startLine, startChar, endLine, endChar) for createDiagnostic.
+   */
+  private rangeFromOffsets(text: string, start: number, end: number): [number, number, number, number] {
+    const startPos = this.offsetToPosition(text, start);
+    const endPos = this.offsetToPosition(text, end);
+    return [startPos.line, startPos.character, endPos.line, endPos.character];
+  }
+
+  /**
    * Create a diagnostic result.
    */
   private createDiagnostic(
@@ -378,8 +574,10 @@ export class ActionDiagnosticProvider {
     endChar: number,
     message: string,
     severity: DiagnosticSeverity,
+    code?: DiagnosticCode | string,
+    data?: DiagnosticData,
   ): DiagnosticResult {
-    return {
+    const result: DiagnosticResult = {
       range: {
         start: { line: startLine, character: startChar },
         end: { line: endLine, character: endChar },
@@ -388,6 +586,13 @@ export class ActionDiagnosticProvider {
       severity,
       source: this._source,
     };
+    if (code !== undefined) {
+      result.code = code;
+    }
+    if (data !== undefined) {
+      result.data = data;
+    }
+    return result;
   }
 
   /**

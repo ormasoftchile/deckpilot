@@ -12,7 +12,7 @@ Deckpilot decks are Markdown files split into slides by `#` or `##` headings.
 - Use the named or attached file. For "this deck", use the active editor. If none exists, ask once.
 - A plain `.md` is a deck when the user says it is. Never choose another deck because it already has a sidecar.
 - Read only the target deck, its companion sidecar when present, and files explicitly needed by requested actions.
-- Do not inspect Deckpilot's source code, tests, `package.json`, settings, or Git history to learn the format. This skill and its references are complete.
+- Do not inspect Deckpilot's source code, tests, `package.json`, settings, or Git history to learn the format. This skill and its references are complete. `references/actions.md` is generated from Deckpilot's action schema registry (`deckpilot docs actions`), and CI runs the real parser over every example in these references, so the field tables cannot drift from what the parser accepts.
 - Do not run repository-wide searches. Make only the requested edits.
 
 ## Load only what the task needs
@@ -46,7 +46,7 @@ Verify directly that the sidecar parses as YAML, every sidecar item ID matches a
 
 - Create decks as `<topic>.deck.md`; keep slides concise and add actions only for real workspace files or commands.
 - Convert well-structured Markdown with a wrapper deck containing `content: ./source.md`; copy and restructure only when requested.
-- Use `[Label](action:type?param=value)` for simple actions and an `action` fence for complex actions.
+- Use `[Label](action:<type>?<param>=<value>)` for simple actions and an `action` fence for complex actions. Both forms are validated against the action registry (`references/actions.md`); mistyped parameters are rejected with a "did you mean ...?" diagnostic.
 - Preserve existing prose, order, and style unless the user asks to change them.
 
 Write files directly, validate once, and report the changed paths.
