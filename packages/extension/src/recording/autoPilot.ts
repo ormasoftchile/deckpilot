@@ -155,9 +155,12 @@ export function buildAutoPilotPlan(
     }
 
     const allSlideCues = cues.filter(cue => cue.slideIndex === si && cue.offsetMs === undefined);
+    // `autoRecord: {skip: true}` opts an action out of auto-firing entirely:
+    // no trigger step, and it never reserves a narration cue.
+    const activeElements = slide.interactiveElements.filter(el => !isAutoRecordSkipped(el));
     const actionCues = new Map<string, VoiceOverCue>();
     const assignedCues = new Set<VoiceOverCue>();
-    for (const element of slide.interactiveElements) {
+    for (const element of activeElements) {
       const reference = (element.action.params?.autoRecord as { cue?: unknown } | undefined)?.cue;
       if (reference === undefined) {
         continue;
@@ -227,7 +230,7 @@ export function buildAutoPilotPlan(
       // Use the rendered HTML to determine each interactive element's exact
       // data-fragment index so that trigger-action steps fire only after the
       // element's containing fragment is revealed, not based on array position.
-      const allElements = [...slide.interactiveElements].sort(
+      const allElements = [...activeElements].sort(
         (a, b) => a.position.line - b.position.line,
       );
 
@@ -329,7 +332,8 @@ export function buildAutoPilotPlan(
       }
     } else {
       // No fragments — trigger all interactive elements on slide load
-      for (const el of slide.interactiveElements) {
+      // (skipped elements excluded above).
+      for (const el of activeElements) {
         notableOrdinal++;
         const actionCue = actionCues.get(el.action.id) ?? (sequenceStaticCues ? undefined : findCue(unassignedCues, si, notableOrdinal));
         addActionSteps(
@@ -360,6 +364,14 @@ export function buildAutoPilotPlan(
     timelineStartMs += step.durationMs;
   }
   return steps;
+}
+
+/**
+ * Whether an interactive element opted out of auto-firing via
+ * `autoRecord: {skip: true}`.
+ */
+function isAutoRecordSkipped(el: { action: { params?: Record<string, unknown> } }): boolean {
+  return (el.action.params?.autoRecord as { skip?: unknown } | undefined)?.skip === true;
 }
 
 /**

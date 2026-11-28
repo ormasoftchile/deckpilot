@@ -51,6 +51,31 @@
         "fragment": {
           "description": "Reveal.js fragment animation on slide entry (true/false or a fragment class).",
           "type": "string"
+        },
+        "autoRecord": {
+          "description": "Recording metadata for Record Walkthrough / Render Narrated Video. Options: `skip: true` never auto-fires this action; `returnToDeck: true` shows the result as a takeover demo and returns to the deck; `viewMs: <ms>` sets the hold time; `cue: <n>` plays the slide's n-th narration cue during the hold. Ignored during manual playback.",
+          "type": "object",
+          "properties": {
+            "skip": {
+              "description": "Never auto-fire this action during auto-recording. Still clickable during manual playback.",
+              "type": "boolean",
+              "default": false
+            },
+            "returnToDeck": {
+              "description": "Show the result as a takeover demo (replacing the slide), then return to the deck.",
+              "type": "boolean",
+              "default": false
+            },
+            "viewMs": {
+              "description": "How long to hold the demo view before returning, in ms.",
+              "type": "number"
+            },
+            "cue": {
+              "description": "1-based slide-local narration cue index played during the hold (scheduled exactly once).",
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
         }
       },
       "required": [
@@ -106,6 +131,31 @@
         "fragment": {
           "description": "Reveal.js fragment animation on slide entry (true/false or a fragment class).",
           "type": "string"
+        },
+        "autoRecord": {
+          "description": "Recording metadata for Record Walkthrough / Render Narrated Video. Options: `skip: true` never auto-fires this action; `returnToDeck: true` shows the result as a takeover demo and returns to the deck; `viewMs: <ms>` sets the hold time; `cue: <n>` plays the slide's n-th narration cue during the hold. Ignored during manual playback.",
+          "type": "object",
+          "properties": {
+            "skip": {
+              "description": "Never auto-fire this action during auto-recording. Still clickable during manual playback.",
+              "type": "boolean",
+              "default": false
+            },
+            "returnToDeck": {
+              "description": "Show the result as a takeover demo (replacing the slide), then return to the deck.",
+              "type": "boolean",
+              "default": false
+            },
+            "viewMs": {
+              "description": "How long to hold the demo view before returning, in ms.",
+              "type": "number"
+            },
+            "cue": {
+              "description": "1-based slide-local narration cue index played during the hold (scheduled exactly once).",
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
         }
       },
       "required": [
@@ -166,6 +216,31 @@
         "fragment": {
           "description": "Reveal.js fragment animation on slide entry (true/false or a fragment class).",
           "type": "string"
+        },
+        "autoRecord": {
+          "description": "Recording metadata for Record Walkthrough / Render Narrated Video. Options: `skip: true` never auto-fires this action; `returnToDeck: true` shows the result as a takeover demo and returns to the deck; `viewMs: <ms>` sets the hold time; `cue: <n>` plays the slide's n-th narration cue during the hold. Ignored during manual playback.",
+          "type": "object",
+          "properties": {
+            "skip": {
+              "description": "Never auto-fire this action during auto-recording. Still clickable during manual playback.",
+              "type": "boolean",
+              "default": false
+            },
+            "returnToDeck": {
+              "description": "Show the result as a takeover demo (replacing the slide), then return to the deck.",
+              "type": "boolean",
+              "default": false
+            },
+            "viewMs": {
+              "description": "How long to hold the demo view before returning, in ms.",
+              "type": "number"
+            },
+            "cue": {
+              "description": "1-based slide-local narration cue index played during the hold (scheduled exactly once).",
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
         }
       },
       "required": [
@@ -208,6 +283,31 @@
         "fragment": {
           "description": "Reveal.js fragment animation on slide entry (true/false or a fragment class).",
           "type": "string"
+        },
+        "autoRecord": {
+          "description": "Recording metadata for Record Walkthrough / Render Narrated Video. Options: `skip: true` never auto-fires this action; `returnToDeck: true` shows the result as a takeover demo and returns to the deck; `viewMs: <ms>` sets the hold time; `cue: <n>` plays the slide's n-th narration cue during the hold. Ignored during manual playback.",
+          "type": "object",
+          "properties": {
+            "skip": {
+              "description": "Never auto-fire this action during auto-recording. Still clickable during manual playback.",
+              "type": "boolean",
+              "default": false
+            },
+            "returnToDeck": {
+              "description": "Show the result as a takeover demo (replacing the slide), then return to the deck.",
+              "type": "boolean",
+              "default": false
+            },
+            "viewMs": {
+              "description": "How long to hold the demo view before returning, in ms.",
+              "type": "number"
+            },
+            "cue": {
+              "description": "1-based slide-local narration cue index played during the hold (scheduled exactly once).",
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
         }
       },
       "required": [
@@ -252,6 +352,31 @@
         "fragment": {
           "description": "Reveal.js fragment animation on slide entry (true/false or a fragment class).",
           "type": "string"
+        },
+        "autoRecord": {
+          "description": "Recording metadata for Record Walkthrough / Render Narrated Video. Options: `skip: true` never auto-fires this action; `returnToDeck: true` shows the result as a takeover demo and returns to the deck; `viewMs: <ms>` sets the hold time; `cue: <n>` plays the slide's n-th narration cue during the hold. Ignored during manual playback.",
+          "type": "object",
+          "properties": {
+            "skip": {
+              "description": "Never auto-fire this action during auto-recording. Still clickable during manual playback.",
+              "type": "boolean",
+              "default": false
+            },
+            "returnToDeck": {
+              "description": "Show the result as a takeover demo (replacing the slide), then return to the deck.",
+              "type": "boolean",
+              "default": false
+            },
+            "viewMs": {
+              "description": "How long to hold the demo view before returning, in ms.",
+              "type": "number"
+            },
+            "cue": {
+              "description": "1-based slide-local narration cue index played during the hold (scheduled exactly once).",
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
         }
       },
       "required": [
@@ -290,6 +415,31 @@
         "fragment": {
           "description": "Reveal.js fragment animation on slide entry (true/false or a fragment class).",
           "type": "string"
+        },
+        "autoRecord": {
+          "description": "Recording metadata for Record Walkthrough / Render Narrated Video. Options: `skip: true` never auto-fires this action; `returnToDeck: true` shows the result as a takeover demo and returns to the deck; `viewMs: <ms>` sets the hold time; `cue: <n>` plays the slide's n-th narration cue during the hold. Ignored during manual playback.",
+          "type": "object",
+          "properties": {
+            "skip": {
+              "description": "Never auto-fire this action during auto-recording. Still clickable during manual playback.",
+              "type": "boolean",
+              "default": false
+            },
+            "returnToDeck": {
+              "description": "Show the result as a takeover demo (replacing the slide), then return to the deck.",
+              "type": "boolean",
+              "default": false
+            },
+            "viewMs": {
+              "description": "How long to hold the demo view before returning, in ms.",
+              "type": "number"
+            },
+            "cue": {
+              "description": "1-based slide-local narration cue index played during the hold (scheduled exactly once).",
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
         }
       },
       "required": [
@@ -355,6 +505,31 @@
         "fragment": {
           "description": "Reveal.js fragment animation on slide entry (true/false or a fragment class).",
           "type": "string"
+        },
+        "autoRecord": {
+          "description": "Recording metadata for Record Walkthrough / Render Narrated Video. Options: `skip: true` never auto-fires this action; `returnToDeck: true` shows the result as a takeover demo and returns to the deck; `viewMs: <ms>` sets the hold time; `cue: <n>` plays the slide's n-th narration cue during the hold. Ignored during manual playback.",
+          "type": "object",
+          "properties": {
+            "skip": {
+              "description": "Never auto-fire this action during auto-recording. Still clickable during manual playback.",
+              "type": "boolean",
+              "default": false
+            },
+            "returnToDeck": {
+              "description": "Show the result as a takeover demo (replacing the slide), then return to the deck.",
+              "type": "boolean",
+              "default": false
+            },
+            "viewMs": {
+              "description": "How long to hold the demo view before returning, in ms.",
+              "type": "number"
+            },
+            "cue": {
+              "description": "1-based slide-local narration cue index played during the hold (scheduled exactly once).",
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
         }
       },
       "required": [
@@ -398,6 +573,31 @@
         "fragment": {
           "description": "Reveal.js fragment animation on slide entry (true/false or a fragment class).",
           "type": "string"
+        },
+        "autoRecord": {
+          "description": "Recording metadata for Record Walkthrough / Render Narrated Video. Options: `skip: true` never auto-fires this action; `returnToDeck: true` shows the result as a takeover demo and returns to the deck; `viewMs: <ms>` sets the hold time; `cue: <n>` plays the slide's n-th narration cue during the hold. Ignored during manual playback.",
+          "type": "object",
+          "properties": {
+            "skip": {
+              "description": "Never auto-fire this action during auto-recording. Still clickable during manual playback.",
+              "type": "boolean",
+              "default": false
+            },
+            "returnToDeck": {
+              "description": "Show the result as a takeover demo (replacing the slide), then return to the deck.",
+              "type": "boolean",
+              "default": false
+            },
+            "viewMs": {
+              "description": "How long to hold the demo view before returning, in ms.",
+              "type": "number"
+            },
+            "cue": {
+              "description": "1-based slide-local narration cue index played during the hold (scheduled exactly once).",
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
         }
       },
       "required": [
@@ -436,6 +636,31 @@
         "fragment": {
           "description": "Reveal.js fragment animation on slide entry (true/false or a fragment class).",
           "type": "string"
+        },
+        "autoRecord": {
+          "description": "Recording metadata for Record Walkthrough / Render Narrated Video. Options: `skip: true` never auto-fires this action; `returnToDeck: true` shows the result as a takeover demo and returns to the deck; `viewMs: <ms>` sets the hold time; `cue: <n>` plays the slide's n-th narration cue during the hold. Ignored during manual playback.",
+          "type": "object",
+          "properties": {
+            "skip": {
+              "description": "Never auto-fire this action during auto-recording. Still clickable during manual playback.",
+              "type": "boolean",
+              "default": false
+            },
+            "returnToDeck": {
+              "description": "Show the result as a takeover demo (replacing the slide), then return to the deck.",
+              "type": "boolean",
+              "default": false
+            },
+            "viewMs": {
+              "description": "How long to hold the demo view before returning, in ms.",
+              "type": "number"
+            },
+            "cue": {
+              "description": "1-based slide-local narration cue index played during the hold (scheduled exactly once).",
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
         }
       },
       "required": [
@@ -480,6 +705,31 @@
         "fragment": {
           "description": "Reveal.js fragment animation on slide entry (true/false or a fragment class).",
           "type": "string"
+        },
+        "autoRecord": {
+          "description": "Recording metadata for Record Walkthrough / Render Narrated Video. Options: `skip: true` never auto-fires this action; `returnToDeck: true` shows the result as a takeover demo and returns to the deck; `viewMs: <ms>` sets the hold time; `cue: <n>` plays the slide's n-th narration cue during the hold. Ignored during manual playback.",
+          "type": "object",
+          "properties": {
+            "skip": {
+              "description": "Never auto-fire this action during auto-recording. Still clickable during manual playback.",
+              "type": "boolean",
+              "default": false
+            },
+            "returnToDeck": {
+              "description": "Show the result as a takeover demo (replacing the slide), then return to the deck.",
+              "type": "boolean",
+              "default": false
+            },
+            "viewMs": {
+              "description": "How long to hold the demo view before returning, in ms.",
+              "type": "number"
+            },
+            "cue": {
+              "description": "1-based slide-local narration cue index played during the hold (scheduled exactly once).",
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
         }
       },
       "required": [
@@ -524,6 +774,31 @@
         "fragment": {
           "description": "Reveal.js fragment animation on slide entry (true/false or a fragment class).",
           "type": "string"
+        },
+        "autoRecord": {
+          "description": "Recording metadata for Record Walkthrough / Render Narrated Video. Options: `skip: true` never auto-fires this action; `returnToDeck: true` shows the result as a takeover demo and returns to the deck; `viewMs: <ms>` sets the hold time; `cue: <n>` plays the slide's n-th narration cue during the hold. Ignored during manual playback.",
+          "type": "object",
+          "properties": {
+            "skip": {
+              "description": "Never auto-fire this action during auto-recording. Still clickable during manual playback.",
+              "type": "boolean",
+              "default": false
+            },
+            "returnToDeck": {
+              "description": "Show the result as a takeover demo (replacing the slide), then return to the deck.",
+              "type": "boolean",
+              "default": false
+            },
+            "viewMs": {
+              "description": "How long to hold the demo view before returning, in ms.",
+              "type": "number"
+            },
+            "cue": {
+              "description": "1-based slide-local narration cue index played during the hold (scheduled exactly once).",
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
         }
       },
       "required": [
@@ -558,6 +833,31 @@
         "fragment": {
           "description": "Reveal.js fragment animation on slide entry (true/false or a fragment class).",
           "type": "string"
+        },
+        "autoRecord": {
+          "description": "Recording metadata for Record Walkthrough / Render Narrated Video. Options: `skip: true` never auto-fires this action; `returnToDeck: true` shows the result as a takeover demo and returns to the deck; `viewMs: <ms>` sets the hold time; `cue: <n>` plays the slide's n-th narration cue during the hold. Ignored during manual playback.",
+          "type": "object",
+          "properties": {
+            "skip": {
+              "description": "Never auto-fire this action during auto-recording. Still clickable during manual playback.",
+              "type": "boolean",
+              "default": false
+            },
+            "returnToDeck": {
+              "description": "Show the result as a takeover demo (replacing the slide), then return to the deck.",
+              "type": "boolean",
+              "default": false
+            },
+            "viewMs": {
+              "description": "How long to hold the demo view before returning, in ms.",
+              "type": "number"
+            },
+            "cue": {
+              "description": "1-based slide-local narration cue index played during the hold (scheduled exactly once).",
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
         }
       },
       "required": [

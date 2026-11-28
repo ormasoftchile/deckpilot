@@ -32,6 +32,7 @@ Parameters not listed for an action type are rejected with a diagnostic
 | `label` | `string` | — | Button text shown to the audience. Defaults to a sensible string per type. |
 | `showCommand` | `boolean` | `false` | If true, the action shows what it will do before running (e.g. terminal commands appear pre-execution). |
 | `fragment` | `string` | — | Reveal.js fragment animation on slide entry (true/false or a fragment class). |
+| `autoRecord` | `object` | — | Recording metadata for Record Walkthrough / Render Narrated Video. Options: `skip: true` never auto-fires this action; `returnToDeck: true` shows the result as a takeover demo and returns to the deck; `viewMs: <ms>` sets the hold time; `cue: <n>` plays the slide's n-th narration cue during the hold. Ignored during manual playback. |
 
 `type` selects the action and is required on every block. `requiresTrust` is
 read-only metadata: see the trust note on each action below.

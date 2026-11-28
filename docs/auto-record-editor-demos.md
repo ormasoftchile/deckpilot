@@ -27,6 +27,12 @@ items:
 An associated narration cue can extend the hold. If omitted, the normal
 Auto-Record `fileViewMs` applies. The option is ignored during manual playback.
 
+`autoRecord: {skip: true}` opts the action out of auto-firing entirely: Record
+Walkthrough and Render Narrated Video never trigger it (and it never reserves a
+narration cue). The button stays on the slide and still works on a manual
+click. Use it for "buttons of last resort" that a hands-free recording should
+leave alone.
+
 `cue` selects a cue by its 1-based position within this slide's non-timed cues,
 not by its global take number. The selected cue plays after the action completes,
 during the hold, rather than during a preceding reveal. It is scheduled exactly

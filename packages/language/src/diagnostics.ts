@@ -29,6 +29,8 @@ import {
   suggestActionTypeName,
   formatUnknownTypeMessage,
   formatUnknownParameterMessage,
+  ACTION_META_FIELD_NAMES,
+  AUTO_RECORD_OPTIONS,
 } from '@deckpilot/core/models/actionSchema';
 import { ActionType } from '@deckpilot/core/models/action';
 import { findActionLinks, ActionLinkMatch } from '@deckpilot/core/parser/actionLinkParser';
@@ -249,8 +251,9 @@ export class ActionDiagnosticProvider {
     }
 
     // Check unknown parameters
-    // 'type', 'label', 'fragment', and 'showCommand' are universal meta-fields valid on all action blocks
-    const knownKeys = new Set(['type', 'label', 'fragment', 'showCommand', ...schema.parameters.map((p) => p.name)]);
+    // The universal meta-fields (type, label, fragment, showCommand,
+    // autoRecord) are valid on all action blocks.
+    const knownKeys = new Set([...ACTION_META_FIELD_NAMES, ...schema.parameters.map((p) => p.name)]);
     for (const key of Object.keys(parsed)) {
       if (!knownKeys.has(key)) {
         const keyLine = this.findLineInBlock(block, new RegExp(`^\\s*${this.escapeRegex(key)}:`));
@@ -272,6 +275,16 @@ export class ActionDiagnosticProvider {
         ));
       }
     }
+
+    // Validate autoRecord recording-metadata options
+    this.validateAutoRecordOptions(
+      parsed,
+      actionType,
+      'block',
+      this.findLineInBlock(block, /^\s*autoRecord:/),
+      block.startLine,
+      diagnostics,
+    );
 
     // Validate steps for sequence actions
     if (actionType === 'sequence' && Array.isArray(parsed['steps'])) {
@@ -340,7 +353,7 @@ export class ActionDiagnosticProvider {
       }
 
       // Check unknown params in this step
-      const stepKnownKeys = new Set(['type', 'label', 'fragment', 'showCommand', ...stepSchema.parameters.map(p => p.name)]);
+      const stepKnownKeys = new Set([...ACTION_META_FIELD_NAMES, ...stepSchema.parameters.map(p => p.name)]);
       for (const key of Object.keys(stepObj)) {
         if (!stepKnownKeys.has(key)) {
           // Find the line with this key inside the step
@@ -355,6 +368,59 @@ export class ActionDiagnosticProvider {
             { context: 'step', actionType: stepType, key, suggestion, stepIndex: i },
           ));
         }
+      }
+
+      // Validate autoRecord recording-metadata options on this step
+      this.validateAutoRecordOptions(
+        stepObj,
+        stepType,
+        'step',
+        this.findStepKeyLine(block, i, 'autoRecord'),
+        block.startLine,
+        diagnostics,
+        i,
+      );
+    }
+  }
+
+  /**
+   * Validate the `autoRecord` recording-metadata object (skip / returnToDeck /
+   * viewMs / cue). Unknown options and non-mapping values are errors.
+   */
+  private validateAutoRecordOptions(
+    obj: Record<string, unknown>,
+    actionType: string,
+    context: DiagnosticData['context'],
+    keyLine: number,
+    fallbackLine: number,
+    diagnostics: DiagnosticResult[],
+    stepIndex?: number,
+  ): void {
+    if (!('autoRecord' in obj)) {
+      return;
+    }
+    const line = keyLine >= 0 ? keyLine : fallbackLine;
+    const value = obj['autoRecord'];
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+      diagnostics.push(this.createDiagnostic(
+        line, 0, line, 100,
+        `autoRecord must be a mapping of options (e.g. autoRecord: {skip: true})`,
+        DiagnosticSeverity.Error,
+        'action-unknown-param',
+        { context, actionType, key: 'autoRecord', stepIndex },
+      ));
+      return;
+    }
+    const accepted = AUTO_RECORD_OPTIONS.map((o) => o.name).join(', ');
+    for (const key of Object.keys(value)) {
+      if (!AUTO_RECORD_OPTIONS.some((o) => o.name === key)) {
+        diagnostics.push(this.createDiagnostic(
+          line, 0, line, 100,
+          `unknown autoRecord option '${key}' — accepted options: ${accepted}`,
+          DiagnosticSeverity.Error,
+          'action-unknown-param',
+          { context, actionType, key, stepIndex },
+        ));
       }
     }
   }

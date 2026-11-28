@@ -540,7 +540,9 @@ export function getValidParamNames(type: ActionType): string[] {
 
 /**
  * Universal meta-fields accepted on every action block alongside the
- * type-specific parameters. Not passed to the action as params.
+ * type-specific parameters. `type`, `label`, `fragment` and `showCommand` are
+ * stripped before execution; `autoRecord` rides along in the action params as
+ * recording metadata read by the auto-pilot planner.
  */
 export const COMMON_ACTION_FIELDS: ReadonlyArray<Omit<ActionParameterSchema, 'required'>> = [
   {
@@ -558,6 +560,57 @@ export const COMMON_ACTION_FIELDS: ReadonlyArray<Omit<ActionParameterSchema, 're
     name: 'fragment',
     type: 'string',
     description: 'Reveal.js fragment animation on slide entry (true/false or a fragment class).',
+  },
+  {
+    name: 'autoRecord',
+    type: 'object',
+    description:
+      'Recording metadata for Record Walkthrough / Render Narrated Video. ' +
+      'Options: `skip: true` never auto-fires this action; `returnToDeck: true` shows ' +
+      'the result as a takeover demo and returns to the deck; `viewMs: <ms>` sets the ' +
+      'hold time; `cue: <n>` plays the slide\'s n-th narration cue during the hold. ' +
+      'Ignored during manual playback.',
+  },
+];
+
+/**
+ * Every key accepted on an action block / sequence step, beyond the
+ * type-specific parameters. Used by the parser and diagnostics so a universal
+ * field is never rejected as "unknown parameter".
+ */
+export const ACTION_META_FIELD_NAMES: ReadonlyArray<string> = [
+  'type',
+  'label',
+  'fragment',
+  'showCommand',
+  'autoRecord',
+];
+
+/**
+ * Options accepted inside the `autoRecord` recording-metadata object.
+ */
+export const AUTO_RECORD_OPTIONS: ReadonlyArray<Omit<ActionParameterSchema, 'required'>> = [
+  {
+    name: 'skip',
+    type: 'boolean',
+    description: 'Never auto-fire this action during auto-recording. Still clickable during manual playback.',
+    default: false,
+  },
+  {
+    name: 'returnToDeck',
+    type: 'boolean',
+    description: 'Show the result as a takeover demo (replacing the slide), then return to the deck.',
+    default: false,
+  },
+  {
+    name: 'viewMs',
+    type: 'number',
+    description: 'How long to hold the demo view before returning, in ms.',
+  },
+  {
+    name: 'cue',
+    type: 'number',
+    description: "1-based slide-local narration cue index played during the hold (scheduled exactly once).",
   },
 ];
 

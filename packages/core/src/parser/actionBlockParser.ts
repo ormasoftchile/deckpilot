@@ -15,12 +15,15 @@ import {
   formatUnknownTypeMessage,
   formatMissingParameterMessage,
   formatUnknownParameterMessage,
+  ACTION_META_FIELD_NAMES,
 } from '../models/actionSchema';
 
 /**
- * Meta-fields valid on every action block; not passed to the action as params.
+ * Universal keys valid on every action block; never rejected as unknown.
+ * `type`, `label`, `fragment` and `showCommand` are stripped before execution;
+ * `autoRecord` is recording metadata and stays in the action params.
  */
-const META_FIELDS = new Set(['type', 'label', 'fragment', 'showCommand']);
+const META_FIELDS = new Set<string>(ACTION_META_FIELD_NAMES);
 
 /**
  * Regex pattern that matches fenced action blocks.

@@ -18,6 +18,7 @@ import {
   suggestActionTypeName,
   formatUnknownParameterMessage,
 } from '@deckpilot/core/models/actionSchema';
+import { parseActionBlocks } from '@deckpilot/core/parser/actionBlockParser';
 
 function mockDocument(lines: string[]) {
   return {
@@ -140,6 +141,55 @@ describe('diagnostics correct mistakes — other shapes', () => {
     expect(unknown!.message).to.include("did you mean 'vscode.command'?");
     expect(suggestActionTypeName('vscode.commands')).to.equal('vscode.command');
     expect(suggestActionTypeName('completely.bogus')).to.equal(undefined);
+  });
+});
+
+describe('autoRecord recording metadata', () => {
+  const AUTO_RECORD_BLOCK = [
+    '```action',
+    'type: sequence',
+    'steps:',
+    '  - type: file.open',
+    '    path: src/main.ts',
+    'autoRecord: {skip: true, returnToDeck: true, viewMs: 5000, cue: 1}',
+    '```',
+  ];
+
+  it('is accepted by diagnostics and the strict parser (regression)', () => {
+    // Strict parsing must NOT reject the documented autoRecord options —
+    // they ride in the action params as recording metadata.
+    expect(getDiagnostics(mockDocument(AUTO_RECORD_BLOCK) as never)).to.deep.equal([]);
+    const result = parseActionBlocks(AUTO_RECORD_BLOCK.join('\n'), 0);
+    expect(result.errors).to.deep.equal([]);
+    expect((result.elements[0].action.params as Record<string, unknown>).autoRecord).to.deep.equal({
+      skip: true,
+      returnToDeck: true,
+      viewMs: 5000,
+      cue: 1,
+    });
+  });
+
+  it('flags unknown autoRecord options', () => {
+    const doc = mockDocument([
+      '```action',
+      'type: file.open',
+      'path: src/main.ts',
+      'autoRecord: {retunToDeck: true}',
+      '```',
+    ]);
+    const unknown = getDiagnostics(doc as never).find((d) => d.message.includes('retunToDeck'));
+    expect(unknown).to.not.equal(undefined);
+    expect(unknown!.severity).to.equal(DiagnosticSeverity.Error);
+    expect(unknown!.message).to.equal(
+      "unknown autoRecord option 'retunToDeck' — accepted options: skip, returnToDeck, viewMs, cue",
+    );
+  });
+
+  it('flags a non-mapping autoRecord value', () => {
+    const doc = mockDocument(['```action', 'type: file.open', 'path: a.ts', 'autoRecord: true', '```']);
+    const bad = getDiagnostics(doc as never).find((d) => d.message.includes('autoRecord must be a mapping'));
+    expect(bad).to.not.equal(undefined);
+    expect(bad!.severity).to.equal(DiagnosticSeverity.Error);
   });
 });
 
