@@ -9,6 +9,7 @@ import {
     ActionCompletionProvider,
     ActionHoverProvider,
     ActionDiagnosticProvider,
+    getCodeActions,
 } from '@deckpilot/language';
 import { EnvRuleValidator } from './validation/envRuleValidator';
 import { DeckModelContentProvider, showResolvedDeckModel } from './commands/showResolvedModel';
@@ -1033,10 +1034,45 @@ export function activate(context: vscode.ExtensionContext): DeckpilotDiagramAPI 
                 d.severity as number,
             );
             diag.source = d.source;
+            if (typeof d.code === 'string') {
+                diag.code = d.code;
+            }
             return diag;
         });
         diagnosticCollection.set(document.uri, vscDiags);
     }
+
+    // Quick-fix code actions (e.g. "Rename 'command' → 'id'") — schema-driven
+    // corrections for the same diagnostics, so a typo is one click from fixed.
+    const codeActionDisposable = vscode.languages.registerCodeActionsProvider(
+        documentSelector,
+        {
+            provideCodeActions(document, range) {
+                const results = diagnosticProvider.computeDiagnostics(document);
+                const actions = getCodeActions(document, results, {
+                    start: { line: range.start.line, character: range.start.character },
+                    end: { line: range.end.line, character: range.end.character },
+                });
+                return actions.map((action) => {
+                    const codeAction = new vscode.CodeAction(action.title, vscode.CodeActionKind.QuickFix);
+                    codeAction.isPreferred = true;
+                    codeAction.edit = new vscode.WorkspaceEdit();
+                    for (const edit of action.edit.edits) {
+                        codeAction.edit.replace(
+                            document.uri,
+                            new vscode.Range(
+                                edit.range.start.line, edit.range.start.character,
+                                edit.range.end.line, edit.range.end.character,
+                            ),
+                            edit.newText,
+                        );
+                    }
+                    return codeAction;
+                });
+            },
+        },
+        { providedCodeActionKinds: [vscode.CodeActionKind.QuickFix] },
+    );
 
     // Update diagnostics on document open and change
     const onChangeDisposable = vscode.workspace.onDidChangeTextDocument((e) => {
@@ -1099,6 +1135,7 @@ export function activate(context: vscode.ExtensionContext): DeckpilotDiagramAPI 
         showResolvedDeckModelDisposable,
         completionDisposable,
         hoverDisposable,
+        codeActionDisposable,
         diagnosticCollection,
         onChangeDisposable,
         onOpenDisposable,

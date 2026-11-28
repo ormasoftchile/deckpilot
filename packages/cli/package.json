@@ -1,0 +1,31 @@
+{
+  "name": "@deckpilot/cli",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Headless Deckpilot tooling: `deckpilot validate` (same diagnostics as `Deckpilot: Validate Deck`), `deckpilot schema actions` (machine-readable action registry), and `deckpilot docs actions` (generated Action Reference).",
+  "license": "MIT",
+  "bin": {
+    "deckpilot": "bin/deckpilot.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "default": "./dist/*.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "clean": "rimraf dist"
+  },
+  "dependencies": {
+    "@deckpilot/core": "*",
+    "@deckpilot/language": "*",
+    "js-yaml": "^4.1.1"
+  }
+}

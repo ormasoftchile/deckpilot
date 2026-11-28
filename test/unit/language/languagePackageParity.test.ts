@@ -207,18 +207,23 @@ describe('@deckpilot/language — diagnostics parity (.deck.md action blocks)', 
     expect(missing!.severity).to.equal(DiagnosticSeverity.Error);
   });
 
-  it('flags an unknown parameter key as a Warning', () => {
+  it('flags an unknown parameter key as an Error with a corrective suggestion', () => {
     const doc = mockDocument([
       '```action',
       'type: file.open',
       'path: src/main.ts',
-      'bogusKey: value',
+      'pth: value',
       '```',
     ]);
     const diags = getDiagnostics(doc as any);
-    const unknown = diags.find((d) => d.message.includes('bogusKey'));
+    const unknown = diags.find((d) => d.message.includes('pth'));
     expect(unknown).to.not.equal(undefined);
-    expect(unknown!.severity).to.equal(DiagnosticSeverity.Warning);
+    expect(unknown!.severity).to.equal(DiagnosticSeverity.Error);
+    expect(unknown!.message).to.include("did you mean 'path'?");
+    expect(unknown!.message).to.include('accepted parameters:');
+    expect(unknown!.code).to.equal('action-unknown-param');
+    expect(unknown!.data?.suggestion).to.equal('path');
+    expect(unknown!.data?.key).to.equal('pth');
   });
 
   it('flags invalid YAML in an action block as an Error', () => {

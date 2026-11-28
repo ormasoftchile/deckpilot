@@ -1,11 +1,11 @@
 /**
- * Validation module exports
+ * Preflight validation — re-export shim.
+ *
+ * The implementation now lives in `@deckpilot/core/validation` so the VS Code
+ * extension and the headless `deckpilot validate` CLI run the EXACT same
+ * checks. This file preserves the historical import path
+ * (`extension/src/validation`) that the extension and unit tests consume.
+ * No behavior changes — the classes are identical.
  */
 
-export * from './types';
-export { FilePathValidator } from './filePathValidator';
-export { LineRangeValidator } from './lineRangeValidator';
-export { DebugConfigValidator } from './debugConfigValidator';
-export { CommandAvailabilityValidator } from './commandValidator';
-export { PreflightValidator } from './preflightValidator';
-export { EnvRuleValidator } from './envRuleValidator';
+export * from '@deckpilot/core/validation';

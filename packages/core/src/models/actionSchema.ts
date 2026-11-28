@@ -25,6 +25,8 @@ export interface ActionParameterSchema {
   required: boolean;
   /** Human-readable description for hover/completion docs */
   description: string;
+  /** Default value applied by executors when the parameter is omitted */
+  default?: string | number | boolean;
   /** Allowed values (for enumerated parameters like 'style') */
   enum?: string[];
   /** Hint for completion provider behavior */
@@ -43,6 +45,12 @@ export interface ActionSchema {
   requiresTrust: boolean;
   /** Parameter definitions */
   parameters: ActionParameterSchema[];
+  /**
+   * Minimal, valid YAML example for this action type (without the ```action
+   * fence). This is the single source of truth for the examples shipped in the
+   * generated Action Reference and is validated by CI against the real parser.
+   */
+  example: string;
 }
 
 /**
@@ -93,9 +101,11 @@ export const ACTION_SCHEMAS: ReadonlyMap<ActionType, ActionSchema> = new Map<Act
           name: 'preview',
           type: 'boolean',
           required: false,
-          description: 'Whether to open as a preview tab (default: false).',
+          description: 'Whether to open as a preview tab.',
+          default: false,
         },
       ],
+      example: 'type: file.open\npath: src/main.ts\nline: 42\nlabel: Open the entry point',
     },
   ],
   [
@@ -137,8 +147,10 @@ export const ACTION_SCHEMAS: ReadonlyMap<ActionType, ActionSchema> = new Map<Act
           type: 'number',
           required: false,
           description: 'Duration in ms (0 = until slide exit).',
+          default: 0,
         },
       ],
+      example: 'type: editor.highlight\npath: src/main.ts\nlines: 10-20\nlabel: The dispatcher',
     },
   ],
   [
@@ -170,7 +182,8 @@ export const ACTION_SCHEMAS: ReadonlyMap<ActionType, ActionSchema> = new Map<Act
           name: 'timeout',
           type: 'number',
           required: false,
-          description: 'Timeout in ms (default: 30000).',
+          description: 'Timeout in ms.',
+          default: 30000,
         },
         {
           name: 'clear',
@@ -192,6 +205,7 @@ export const ACTION_SCHEMAS: ReadonlyMap<ActionType, ActionSchema> = new Map<Act
           completionKind: 'file',
         },
       ],
+      example: 'type: terminal.run\ncommand: npm test\nlabel: Run tests\nshowCommand: true',
     },
   ],
   [
@@ -221,6 +235,7 @@ export const ACTION_SCHEMAS: ReadonlyMap<ActionType, ActionSchema> = new Map<Act
           description: 'Stop at the entry point after launch.',
         },
       ],
+      example: 'type: debug.start\nconfigName: Launch Extension\nlabel: Start debugging',
     },
   ],
   [
@@ -240,15 +255,26 @@ export const ACTION_SCHEMAS: ReadonlyMap<ActionType, ActionSchema> = new Map<Act
           name: 'delay',
           type: 'number',
           required: false,
-          description: 'Delay in ms between steps (default: 500).',
+          description: 'Delay in ms between steps.',
+          default: 500,
         },
         {
           name: 'stopOnError',
           type: 'boolean',
           required: false,
-          description: 'Stop on first failure (default: true).',
+          description: 'Stop on first failure.',
+          default: true,
         },
       ],
+      example:
+        'type: sequence\n' +
+        'label: Walk the dispatcher\n' +
+        'steps:\n' +
+        '  - type: file.open\n' +
+        '    path: src/conductor/conductor.ts\n' +
+        '  - type: editor.highlight\n' +
+        '    path: src/conductor/conductor.ts\n' +
+        '    lines: 1-30',
     },
   ],
   [
@@ -271,6 +297,7 @@ export const ACTION_SCHEMAS: ReadonlyMap<ActionType, ActionSchema> = new Map<Act
           description: 'Arguments to pass to the command.',
         },
       ],
+      example: 'type: vscode.command\nid: workbench.action.toggleSidebarVisibility\nlabel: Toggle Sidebar',
     },
   ],
   [
@@ -305,7 +332,8 @@ export const ACTION_SCHEMAS: ReadonlyMap<ActionType, ActionSchema> = new Map<Act
           name: 'host',
           type: 'string',
           required: false,
-          description: 'Host to check when condition=port.open (default: localhost).',
+          description: 'Host to check when condition=port.open.',
+          default: 'localhost',
         },
         {
           name: 'message',
@@ -317,15 +345,18 @@ export const ACTION_SCHEMAS: ReadonlyMap<ActionType, ActionSchema> = new Map<Act
           name: 'timeoutMs',
           type: 'number',
           required: false,
-          description: 'Maximum wait time in milliseconds (default: 120000).',
+          description: 'Maximum wait time in milliseconds.',
+          default: 120000,
         },
         {
           name: 'pollIntervalMs',
           type: 'number',
           required: false,
-          description: 'Polling interval in milliseconds (default: 3000).',
+          description: 'Polling interval in milliseconds.',
+          default: 3000,
         },
       ],
+      example: 'type: wait.condition\ncondition: port.open\nport: 3000\nlabel: Wait for the dev server',
     },
   ],
   [
@@ -351,9 +382,11 @@ export const ACTION_SCHEMAS: ReadonlyMap<ActionType, ActionSchema> = new Map<Act
           name: 'timeout',
           type: 'number',
           required: false,
-          description: 'Timeout in ms (default: 30000).',
+          description: 'Timeout in ms.',
+          default: 30000,
         },
       ],
+      example: 'type: validate.command\ncommand: docker --version\nexpectOutput: Docker',
     },
   ],
   [
@@ -377,6 +410,7 @@ export const ACTION_SCHEMAS: ReadonlyMap<ActionType, ActionSchema> = new Map<Act
           description: 'When true, expects the file to be absent.',
         },
       ],
+      example: 'type: validate.fileExists\npath: package.json',
     },
   ],
   [
@@ -396,15 +430,18 @@ export const ACTION_SCHEMAS: ReadonlyMap<ActionType, ActionSchema> = new Map<Act
           name: 'host',
           type: 'string',
           required: false,
-          description: 'Host to connect to (default: localhost).',
+          description: 'Host to connect to.',
+          default: 'localhost',
         },
         {
           name: 'timeout',
           type: 'number',
           required: false,
-          description: 'Connection timeout in ms (default: 5000).',
+          description: 'Connection timeout in ms.',
+          default: 5000,
         },
       ],
+      example: 'type: validate.port\nport: 3000',
     },
   ],
   [
@@ -424,15 +461,18 @@ export const ACTION_SCHEMAS: ReadonlyMap<ActionType, ActionSchema> = new Map<Act
           name: 'title',
           type: 'string',
           required: false,
-          description: 'Panel tab title (default: "Browser").',
+          description: 'Panel tab title.',
+          default: 'Browser',
         },
         {
           name: 'column',
           type: 'number',
           required: false,
           description: 'VS Code ViewColumn to open in. Default: 2 (beside presentation). Use -1 for Beside.',
+          default: 2,
         },
       ],
+      example: 'type: browser.open\nurl: https://example.com\nlabel: Open docs',
     },
   ],
   [
@@ -449,6 +489,7 @@ export const ACTION_SCHEMAS: ReadonlyMap<ActionType, ActionSchema> = new Map<Act
           description: 'URL to navigate to. Must be https://, http://localhost, or http://127.0.0.1.',
         },
       ],
+      example: 'type: browser.navigate\nurl: https://example.com/docs',
     },
   ],
 ]);
@@ -495,6 +536,217 @@ export function getValidParamNames(type: ActionType): string[] {
     return [];
   }
   return schema.parameters.map((p) => p.name);
+}
+
+/**
+ * Universal meta-fields accepted on every action block alongside the
+ * type-specific parameters. Not passed to the action as params.
+ */
+export const COMMON_ACTION_FIELDS: ReadonlyArray<Omit<ActionParameterSchema, 'required'>> = [
+  {
+    name: 'label',
+    type: 'string',
+    description: 'Button text shown to the audience. Defaults to a sensible string per type.',
+  },
+  {
+    name: 'showCommand',
+    type: 'boolean',
+    description: 'If true, the action shows what it will do before running (e.g. terminal commands appear pre-execution).',
+    default: false,
+  },
+  {
+    name: 'fragment',
+    type: 'string',
+    description: 'Reveal.js fragment animation on slide entry (true/false or a fragment class).',
+  },
+];
+
+/**
+ * Every parameter name accepted for an action type: the type-specific
+ * parameters followed by the universal `label` and `showCommand` fields.
+ * This is the list shown in "accepted parameters" error hints.
+ */
+export function getAcceptedParamNames(type: ActionType): string[] {
+  return [...getValidParamNames(type), 'label', 'showCommand'];
+}
+
+/**
+ * Words that authors commonly type when they mean a different parameter.
+ * Used ONLY to suggest corrections in diagnostics — nothing is aliased or
+ * silently accepted. Keys are compared case-insensitively.
+ */
+const PARAM_SYNONYMS: Readonly<Record<string, string[]>> = {
+  command: ['id', 'command'],
+  cmd: ['command', 'id'],
+  commands: ['command', 'id'],
+  id: ['id'],
+  name: ['id', 'configName', 'label', 'title', 'name'],
+  config: ['configName'],
+  configname: ['configName'],
+  launch: ['configName'],
+  launchconfig: ['configName'],
+  file: ['path'],
+  filename: ['path'],
+  filepath: ['path'],
+  arguments: ['args'],
+  params: ['args'],
+  linerange: ['lines', 'range'],
+  rows: ['lines'],
+  portnumber: ['port'],
+  host: ['host'],
+  url: ['url'],
+  uri: ['url'],
+  title: ['title', 'label'],
+  delayms: ['delay', 'timeoutMs'],
+  timeoutms: ['timeoutMs', 'timeout'],
+  timeout: ['timeout', 'timeoutMs'],
+};
+
+/**
+ * Levenshtein edit distance between two strings (case-insensitive).
+ */
+function editDistance(a: string, b: string): number {
+  const s = a.toLowerCase();
+  const t = b.toLowerCase();
+  const prev = new Array<number>(t.length + 1);
+  const curr = new Array<number>(t.length + 1);
+  for (let j = 0; j <= t.length; j++) {
+    prev[j] = j;
+  }
+  for (let i = 1; i <= s.length; i++) {
+    curr[0] = i;
+    for (let j = 1; j <= t.length; j++) {
+      const cost = s[i - 1] === t[j - 1] ? 0 : 1;
+      curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+    }
+    for (let j = 0; j <= t.length; j++) {
+      prev[j] = curr[j];
+    }
+  }
+  return prev[t.length];
+}
+
+/**
+ * Suggest the accepted parameter the author probably meant when typing
+ * `unknownName` for `type`. Returns undefined when nothing is close enough.
+ *
+ * Matching order:
+ * 1. Case-insensitive exact match (e.g. `Path` → `path`).
+ * 2. Known authoring synonyms (e.g. `command` → `id` for vscode.command,
+ *    `name` → `configName` for debug.start). Checked before edit distance so
+ *    `cmd` maps to `command`, not to the nearer-but-wrong `cwd`.
+ * 3. Edit distance ≤ 2 (e.g. `pth` → `path`).
+ * 4. Parameter-description keyword match (the word appears in the
+ *    parameter's description, earliest match wins).
+ */
+export function suggestParamName(type: ActionType, unknownName: string): string | undefined {
+  const candidates = getAcceptedParamNames(type);
+  const lower = unknownName.toLowerCase();
+
+  // 1. Case-insensitive exact
+  const exact = candidates.find((c) => c.toLowerCase() === lower);
+  if (exact) {
+    return exact;
+  }
+
+  // 2. Synonyms
+  const synonyms = PARAM_SYNONYMS[lower] ?? [];
+  for (const synonym of synonyms) {
+    const match = candidates.find((c) => c.toLowerCase() === synonym.toLowerCase());
+    if (match) {
+      return match;
+    }
+  }
+
+  // 3. Edit distance
+  let best: string | undefined;
+  let bestDistance = Infinity;
+  for (const candidate of candidates) {
+    const distance = editDistance(unknownName, candidate);
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      best = candidate;
+    }
+  }
+  if (best && bestDistance <= 2) {
+    return best;
+  }
+
+  // 4. Description keyword match (word boundary, earliest occurrence wins)
+  const word = new RegExp(`\\b${lower}\\b`, 'i');
+  let descriptionMatch: string | undefined;
+  let descriptionIndex = Infinity;
+  for (const candidate of candidates) {
+    const schema = ACTION_SCHEMAS.get(type);
+    const param =
+      schema?.parameters.find((p) => p.name === candidate) ??
+      COMMON_ACTION_FIELDS.find((p) => p.name === candidate);
+    if (!param) {
+      continue;
+    }
+    const match = word.exec(param.description);
+    if (match && match.index < descriptionIndex) {
+      descriptionIndex = match.index;
+      descriptionMatch = candidate;
+    }
+  }
+  return descriptionMatch;
+}
+
+/**
+ * Format the canonical unknown-parameter diagnostic message:
+ *
+ *   unknown parameter 'command' for vscode.command — did you mean 'id'?
+ *   accepted parameters: id, args, label, showCommand
+ *
+ * The "did you mean" clause is omitted when no accepted parameter is close
+ * enough to suggest.
+ */
+export function formatUnknownParameterMessage(type: ActionType, unknownName: string): string {
+  const suggestion = suggestParamName(type, unknownName);
+  const accepted = getAcceptedParamNames(type).join(', ');
+  const hint = suggestion ? ` — did you mean '${suggestion}'? accepted parameters: ${accepted}` : ` — accepted parameters: ${accepted}`;
+  return `unknown parameter '${unknownName}' for ${type}${hint}`;
+}
+
+/**
+ * Format the canonical missing-required-parameter diagnostic message.
+ */
+export function formatMissingParameterMessage(type: ActionType, paramName: string): string {
+  return `Action '${type}' requires parameter '${paramName}'`;
+}
+
+/**
+ * Suggest the known action type the author probably meant when typing
+ * `unknownType`. Returns undefined when nothing is close enough.
+ */
+export function suggestActionTypeName(unknownType: string): string | undefined {
+  const candidates = getKnownActionTypes();
+  const exact = candidates.find((c) => c.toLowerCase() === unknownType.toLowerCase());
+  if (exact) {
+    return exact;
+  }
+  let best: string | undefined;
+  let bestDistance = Infinity;
+  for (const candidate of candidates) {
+    const distance = editDistance(unknownType, candidate);
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      best = candidate;
+    }
+  }
+  // Type names are longer; allow a slightly bigger distance for near-misses
+  // like `vscode.commands` → `vscode.command`.
+  const threshold = Math.max(2, Math.floor(unknownType.length / 3));
+  return best && bestDistance <= threshold ? best : undefined;
+}
+
+/**
+ * Format the canonical unknown-action-type diagnostic message.
+ */
+export function formatUnknownTypeMessage(unknownType: string, suggestion?: string): string {
+  const didYouMean = suggestion ? ` — did you mean '${suggestion}'?` : '';
+  return `Unknown action type: "${unknownType}"${didYouMean}`;
 }
 
 /**

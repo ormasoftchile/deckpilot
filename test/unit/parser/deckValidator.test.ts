@@ -460,7 +460,7 @@ describe('deckValidator — validateSidecarSchema() unit (DA-12)', () => {
     expect(diags).to.have.length(1);
     expect(diags[0].severity).to.equal(SlideDiagnosticSeverity.Warning);
     expect(diags[0].message).to.include("'unknown_key'");
-    expect(diags[0].message).to.include('deck, items, slides, recording, export');
+    expect(diags[0].message).to.include('deck, scenes, items, slides, recording, export, environment');
   });
 
   it('returns a Warning per unknown key (two unknown keys → two Warnings)', () => {

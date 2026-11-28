@@ -2,3 +2,7 @@
 # in ways that change rendered output and break SRT snapshot tests on Windows.
 examples/
 *.deck.md
+# Generated from the action schema registry (`npm run docs:actions` /
+# `npm run schema:actions`) — never hand-formatted.
+resources/skills/deckpilot-authoring/references/actions.md
+schemas/
