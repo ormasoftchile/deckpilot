@@ -67,23 +67,28 @@
       },
       {
         "command": "deckPilot.closePresentation",
-        "title": "Deckpilot: Stop Presentation"
+        "title": "Deckpilot: Stop Presentation",
+        "enablement": "deckPilot.presentationActive"
       },
       {
         "command": "deckPilot.resetPresentation",
-        "title": "Deckpilot: Reset Presentation"
+        "title": "Deckpilot: Restart Presentation",
+        "enablement": "deckPilot.presentationActive"
       },
       {
         "command": "deckPilot.nextSlide",
-        "title": "Deckpilot: Next Slide"
+        "title": "Deckpilot: Next Slide",
+        "enablement": "deckPilot.presentationActive"
       },
       {
         "command": "deckPilot.previousSlide",
-        "title": "Deckpilot: Previous Slide"
+        "title": "Deckpilot: Previous Slide",
+        "enablement": "deckPilot.presentationActive"
       },
       {
         "command": "deckPilot.openPresenterView",
-        "title": "Deckpilot: Open Presenter View"
+        "title": "Deckpilot: Open Presenter View",
+        "enablement": "deckPilot.presentationActive"
       },
       {
         "command": "deckPilot.validateDeck",
@@ -91,7 +96,8 @@
       },
       {
         "command": "deckPilot.goToSlide",
-        "title": "Deckpilot: Go to Slide"
+        "title": "Deckpilot: Go to Slide",
+        "enablement": "deckPilot.presentationActive"
       },
       {
         "command": "deckPilot.openPreview",
@@ -103,31 +109,49 @@
       },
       {
         "command": "deckPilot.startRecording",
-        "title": "Deckpilot: Start Recording Session"
+        "title": "Deckpilot: Start Recording Session",
+        "enablement": "deckPilot.presentationActive && !deckPilot.recording"
       },
       {
         "command": "deckPilot.stopRecording",
-        "title": "Deckpilot: Stop Recording Session"
+        "title": "Deckpilot: Stop Recording Session",
+        "enablement": "deckPilot.recording"
       },
       {
-        "command": "deckPilot.toggleRecordingPause",
-        "title": "Deckpilot: Toggle Recording Pause"
+        "command": "deckPilot.recordWalkthrough",
+        "title": "Deckpilot: Record Walkthrough",
+        "enablement": "!deckPilot.recording && !deckPilot.autoRecording"
       },
       {
-        "command": "deckPilot.markRetake",
-        "title": "Deckpilot: Mark Retake Point"
-      },
-      {
-        "command": "deckPilot.autoRecord",
-        "title": "Deckpilot: Auto-Record Deck"
+        "command": "deckPilot.renderNarratedVideo",
+        "title": "Deckpilot: Render Narrated Video",
+        "enablement": "!deckPilot.recording && !deckPilot.autoRecording"
       },
       {
         "command": "deckPilot.recordNarration",
-        "title": "Deckpilot: Record or Update Narration"
+        "title": "Deckpilot: Record or Update Narration",
+        "enablement": "!deckPilot.recording && !deckPilot.autoRecording"
       },
       {
         "command": "deckPilot.cancelAutoRecord",
-        "title": "Deckpilot: Cancel Auto-Record"
+        "title": "Deckpilot: Cancel Auto-Record",
+        "enablement": "deckPilot.autoRecording"
+      },
+      {
+        "command": "deckPilot.checkRecordingSetup",
+        "title": "Deckpilot: Check Recording Setup"
+      },
+      {
+        "command": "deckPilot.chooseAppearance",
+        "title": "Deckpilot: Choose Appearance"
+      },
+      {
+        "command": "deckPilot.extractMetadataToSidecar",
+        "title": "Deckpilot: Extract Metadata to Sidecar"
+      },
+      {
+        "command": "deckPilot.showResolvedDeckModel",
+        "title": "Deckpilot: Show Resolved Deck Model"
       },
       {
         "command": "deckPilot.installAuthoringSkills",
@@ -269,40 +293,11 @@
           "group": "navigation@2"
         }
       ],
-      "editor/title/context": [
-        {
-          "command": "deckPilot.openPresentation",
-          "when": "deckPilot.activeIsDeck || deckPilot.activeIsDeckContent",
-          "group": "deckpilot@1"
-        },
-        {
-          "command": "deckPilot.openPreview",
-          "when": "deckPilot.activeIsDeck || deckPilot.activeIsDeckContent",
-          "group": "deckpilot@2"
-        }
-      ],
-      "editor/context": [
-        {
-          "command": "deckPilot.openPresentation",
-          "when": "deckPilot.activeIsDeck || deckPilot.activeIsDeckContent",
-          "group": "deckpilot@1"
-        },
-        {
-          "command": "deckPilot.openPreview",
-          "when": "deckPilot.activeIsDeck || deckPilot.activeIsDeckContent",
-          "group": "deckpilot@2"
-        }
-      ],
       "explorer/context": [
         {
           "command": "deckPilot.openPresentation",
           "when": "resourceFilename =~ /\\.deck\\.(md|yaml)$/ || resourceExtname == .md",
           "group": "deckpilot@1"
-        },
-        {
-          "command": "deckPilot.openPreview",
-          "when": "resourceFilename =~ /\\.deck\\.(md|yaml)$/ || resourceExtname == .md",
-          "group": "deckpilot@2"
         }
       ]
     }

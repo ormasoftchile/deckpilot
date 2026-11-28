@@ -136,6 +136,33 @@ export class Conductor implements vscode.Disposable {
   private outputChannel: vscode.OutputChannel;
   private validationOutputChannel: vscode.OutputChannel;
   private validationDiagnostics: vscode.DiagnosticCollection;
+  private statusListeners: Array<() => void> = [];
+
+  /**
+   * Subscribe to presentation/recording state transitions (open, close,
+   * recording start/stop, auto-pilot start/stop). Used by the extension to
+   * keep `when`/`enablement` context keys in sync.
+   */
+  onDidChangeStatus(listener: () => void): vscode.Disposable {
+    // Defensive init: some tests instantiate via Object.create(prototype).
+    if (!this.statusListeners) {
+      this.statusListeners = [];
+    }
+    this.statusListeners.push(listener);
+    return new vscode.Disposable(() => {
+      this.statusListeners = this.statusListeners.filter((l) => l !== listener);
+    });
+  }
+
+  private notifyStatus(): void {
+    for (const listener of [...(this.statusListeners ?? [])]) {
+      try {
+        listener();
+      } catch {
+        // Status listeners must never break conductor transitions.
+      }
+    }
+  }
   private cancellationTokenSource: vscode.CancellationTokenSource | undefined;
   private envFileLoader: EnvFileLoader;
   private envResolver: EnvResolver;
@@ -343,6 +370,7 @@ export class Conductor implements vscode.Disposable {
     // Show presentation
     this.webviewProvider.show(this.deck, callbacks);
     this.deck.state = 'active';
+    this.notifyStatus();
   }
 
   /**
@@ -592,6 +620,10 @@ export class Conductor implements vscode.Disposable {
     if (this.deck) {
       this.deck.state = 'closed';
     }
+    // Drop the deck reference so presenter view / slide picker / recording
+    // guards cannot operate on a stale deck after close (audit fix).
+    this.deck = undefined;
+    this.notifyStatus();
   }
 
   /**
@@ -642,14 +674,26 @@ export class Conductor implements vscode.Disposable {
         cancellable: true,
       },
       async (_progress, token) => {
+        const validationDeck = parseResult.deck!;
+        // Resolve env from the deck being validated (not the possibly-stale
+        // presented deck), matching `deckpilot validate` exactly.
+        let resolvedEnv = this.resolvedEnv;
+        if (!resolvedEnv && validationDeck.envDeclarations.length > 0) {
+          try {
+            const envFile = await new EnvFileLoader().loadEnvFile(validationDeck.filePath);
+            resolvedEnv = this.envResolver.resolveDeclarations(validationDeck.envDeclarations, envFile);
+          } catch {
+            resolvedEnv = undefined;
+          }
+        }
         const validator = new PreflightValidator();
         return validator.validate({
-          deck: parseResult.deck!,
+          deck: validationDeck,
           workspaceRoot,
           isTrusted: isTrusted(),
           cancellationToken: token,
-          envDeclarations: this.deck?.envDeclarations,
-          resolvedEnv: this.resolvedEnv,
+          envDeclarations: validationDeck.envDeclarations,
+          resolvedEnv,
         });
       }
     );
@@ -931,6 +975,7 @@ export class Conductor implements vscode.Disposable {
     );
 
     this.outputChannel.appendLine('[Recording] Session started');
+    this.notifyStatus();
     } catch (error) {
       this.appearanceService.release(recordingDeck);
       throw error;
@@ -1023,6 +1068,7 @@ export class Conductor implements vscode.Disposable {
       );
       this.recordingOutputDirectory = undefined;
     }
+    this.notifyStatus();
     return session;
     } finally {
       if (recordingDeck) this.appearanceService.release(recordingDeck);
@@ -1104,6 +1150,7 @@ export class Conductor implements vscode.Disposable {
     }
 
     this.autoPilotRunning = true;
+    this.notifyStatus();
     try {
     this.outputChannel.appendLine('[AutoPilot] Building execution plan...');
 
@@ -1242,6 +1289,7 @@ export class Conductor implements vscode.Disposable {
 
   private async cleanupAutoPilotRun(): Promise<void> {
     this.autoPilotRunning = false;
+    this.notifyStatus();
     await this.restoreEditorDemo();
     this.pendingVideoNarrationCues.clear();
     this.narrationTimings = [];
@@ -1270,6 +1318,7 @@ export class Conductor implements vscode.Disposable {
   cancelAutoPilot(): void {
     this.autoPilotRunning = false;
     this.pendingAdvance?.(false);
+    this.notifyStatus();
   }
 
   /**

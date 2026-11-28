@@ -265,12 +265,14 @@ interactive.
 ### 4. Record a narrated demo
 
 1. Write a `.deck.md` deck and put ordered narration cues in its `.deck.yaml` sidecar
-2. On Windows, install FFmpeg on `PATH`; on other platforms, configure an external recorder in VS Code settings
+2. Install FFmpeg on `PATH` (built-in capture on Windows and macOS); on Linux,
+  configure an external recorder in VS Code settings. Run **Deckpilot: Check
+  Recording Setup** to verify the whole checklist at once
 3. With the deck open, run **Deckpilot: Record or Update Narration**
 4. Record pending cues in srt-dubber, then quit. Existing takes whose normalized
   cue text is unchanged are reused, even when cues move; only added or edited cues
   need recording
-5. With the deck editor active, run **Deckpilot: Auto-Record Deck**; Deckpilot
+5. With the deck editor active, run **Deckpilot: Render Narrated Video**; Deckpilot
   opens presentation mode automatically
 6. Deckpilot uses the prepared takes to drive
   and captures the presentation using their measured durations, rewrites the SRT
@@ -360,16 +362,28 @@ manifest, voice-over scripts, a staged narration project, and the final
 `output/<deck>-dubbed.mp4`. You do not need to type or construct the
 `srt-dubber` commands; Deckpilot runs each stage automatically.
 
+### Record a paced walkthrough (no narration)
+
+Run **Deckpilot: Record Walkthrough** to record the deck hands-free without any
+narration setup: Deckpilot advances slides and runs actions at reading pace and
+captures the screen. If processed narration takes already exist, you can pace
+the walkthrough by their measured timing instead. **Deckpilot: Check Recording
+Setup** shows the full checklist (capture command, ffmpeg, cues, takes) before
+you start.
+
 ### Record only the VS Code window on Windows
 
-Install FFmpeg on `PATH` and run **Deckpilot: Auto-Record Deck** from the VS Code
-window you want captured. No recorder command is required: Windows defaults to
-FFmpeg at 30 fps with H.264 video, and `deckPilot.recording.windowScope` defaults
-to `focused`.
+Install FFmpeg on `PATH` and run **Deckpilot: Render Narrated Video** (or
+**Deckpilot: Record Walkthrough**) from the VS Code window you want captured. No
+recorder command is required: Windows defaults to focused-window FFmpeg capture
+at 30 fps with H.264 video, macOS defaults to full-screen capture via
+avfoundation, and `deckPilot.recording.windowScope` defaults to `focused`.
 
 Custom `deckPilot.recording.startCommand` and legacy recorder commands take
 precedence over the built-in command. Set `deckPilot.recording.windowScope` to
-`screen` for full-desktop capture. macOS and Linux still require a recorder command.
+`screen` for full-desktop capture. Focused-window capture is Windows-only;
+macOS captures the full screen (use `deckPilot.recording.screenDevice` to pick
+the display). Linux still requires a recorder command.
 
 Deckpilot resolves focused-window bounds in physical pixels and adjusts odd-sized
 dimensions for H.264. If those bounds cannot be resolved, recording fails instead
@@ -379,7 +393,7 @@ of capturing another desktop region.
 
 The Windows end-to-end gate creates a temporary deck and sidecar, launches a
 real Extension Development Host, plays and inserts a source clip, runs
-Auto-Record, records deterministic narration first, captures using the measured
+Render Narrated Video, records deterministic narration first, captures using the measured
 take durations, invokes srt-dubber, and verifies final pixels, retained clip
 audio, codecs, dimensions, and MP4 decode:
 
@@ -390,8 +404,8 @@ npm run test:e2e:video-workflow
 Prerequisites are VS Code, ffmpeg/ffprobe on `PATH`, and a Release build of the
 sibling `../srt-dubber` repository. Override discovery with
 `VSCODE_EXECUTABLE_PATH`, `FFMPEG_PATH`, `FFPROBE_PATH`, or `SRT_DUBBER_PATH`.
-The Windows recorder resolves the foreground window when Auto-Record begins,
-so keep the intended VS Code window focused at that moment.
+The Windows recorder resolves the foreground window when the auto pipeline
+begins, so keep the intended VS Code window focused at that moment.
 
 ---
 

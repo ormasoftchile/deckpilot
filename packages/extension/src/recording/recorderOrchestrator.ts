@@ -37,8 +37,26 @@ export type RecordingWindowScope = 'focused' | 'screen';
 const WINDOWS_DEFAULT_START_COMMAND = 'ffmpeg -hide_banner -loglevel error -y -f gdigrab -draw_mouse 0 ' +
   '-framerate 30 -i desktop -vf "crop=trunc(iw/2)*2:trunc(ih/2)*2" ' +
   '-c:v libx264 -preset ultrafast -pix_fmt yuv420p "{{outputPath}}"';
+const MACOS_DEFAULT_START_COMMAND = 'ffmpeg -hide_banner -loglevel error -y -f avfoundation -capture_cursor 1 ' +
+  '-framerate 30 -i "{{screenDevice}}" -vf "crop=trunc(iw/2)*2:trunc(ih/2)*2" ' +
+  '-c:v libx264 -preset ultrafast -pix_fmt yuv420p "{{outputPath}}"';
 const RECORDER_OUTPUT_READY_TIMEOUT_MS = 10_000;
 const RECORDER_OUTPUT_POLL_MS = 50;
+
+/**
+ * The built-in capture command for the current platform, or '' when the
+ * platform has no zero-config recorder (Linux display servers vary too much;
+ * users configure `deckPilot.recording.startCommand` themselves).
+ */
+export function getBuiltInCaptureCommand(platform: NodeJS.Platform = process.platform): string {
+  if (platform === 'win32') {
+    return WINDOWS_DEFAULT_START_COMMAND;
+  }
+  if (platform === 'darwin') {
+    return MACOS_DEFAULT_START_COMMAND;
+  }
+  return '';
+}
 
 export interface RecorderWindowTarget {
   windowsHandle?: string;
@@ -136,7 +154,7 @@ export function getRecorderConfig(): RecorderConfig {
     return def;
   }
   return {
-    startCommand: get('startCommand', process.platform === 'win32' ? WINDOWS_DEFAULT_START_COMMAND : ''),
+    startCommand: get('startCommand', getBuiltInCaptureCommand()),
     stopCommand: get('stopCommand', ''),
     outputDir: get('outputDir', ''),
     outputExtension: get('outputExtension', 'mp4'),
