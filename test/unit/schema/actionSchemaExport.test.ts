@@ -98,6 +98,25 @@ describe('action schema export — JSON Schema', () => {
     expect(variant!.properties['timeout'].default).to.equal(30000);
   });
 
+  it('describes the autoRecord options strictly on every variant', () => {
+    const schema = buildActionJsonSchema() as {
+      oneOf: Array<{
+        properties: Record<string, {
+          type?: string;
+          properties?: Record<string, unknown>;
+          additionalProperties?: boolean;
+        }>;
+      }>;
+    };
+    for (const variant of schema.oneOf) {
+      const autoRecord = variant.properties['autoRecord'];
+      expect(autoRecord, 'autoRecord accepted everywhere').to.not.equal(undefined);
+      expect(autoRecord.type).to.equal('object');
+      expect(autoRecord.additionalProperties).to.equal(false);
+      expect(Object.keys(autoRecord.properties ?? {})).to.deep.equal(['skip', 'returnToDeck', 'viewMs', 'cue']);
+    }
+  });
+
   it('is deterministic', () => {
     expect(buildActionJsonSchema()).to.deep.equal(buildActionJsonSchema());
   });

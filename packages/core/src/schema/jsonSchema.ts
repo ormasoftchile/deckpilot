@@ -19,6 +19,7 @@
 import {
   ACTION_SCHEMAS,
   COMMON_ACTION_FIELDS,
+  AUTO_RECORD_OPTIONS,
   ActionParameterSchema,
 } from '../models/actionSchema';
 
@@ -109,6 +110,13 @@ function parameterJsonSchema(p: ActionParameterSchema): JsonSchemaNode {
   }
   if (p.default !== undefined) {
     node.default = p.default;
+  }
+  if (p.name === 'autoRecord' && p.type === 'object') {
+    // Recording-metadata object: validate its options strictly too.
+    node.properties = Object.fromEntries(
+      AUTO_RECORD_OPTIONS.map((o) => [o.name, parameterJsonSchema({ ...o, required: false })]),
+    );
+    node.additionalProperties = false;
   }
   return node;
 }

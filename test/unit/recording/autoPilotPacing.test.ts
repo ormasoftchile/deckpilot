@@ -85,6 +85,51 @@ describe('auto-pilot ordering — slide before demo', () => {
   });
 });
 
+describe('auto-pilot skip opt-out — autoRecord: {skip: true}', () => {
+  it('never auto-fires a skipped action', () => {
+    const slide = makeSlide('## Slide\n\n[Safe](action:file.open?path=a.ts)', true);
+    slide.interactiveElements = [
+      {
+        ...(slide.interactiveElements[0] as object),
+        id: 'el-0',
+        action: { id: 'act-0', type: 'file.open', params: { path: 'a.ts', autoRecord: { skip: true } }, status: 'pending', slideIndex: 0 },
+        label: 'Skipped button',
+      } as never,
+      {
+        id: 'el-1',
+        label: 'Fired button',
+        action: { id: 'act-1', type: 'file.open', params: { path: 'b.ts' }, status: 'pending', slideIndex: 0 },
+        position: { line: 6, column: 1 },
+        rawLink: '[Fired](action:file.open?path=b.ts)',
+      } as never,
+    ];
+    const plan = buildAutoPilotPlan([slide]);
+    const triggers = plan.filter(s => s.type === 'trigger-action');
+    expect(triggers).to.have.length(1);
+    expect(triggers[0].actionId).to.equal('act-1');
+    expect(plan.some(s => s.label.includes('Skipped button'))).to.equal(false);
+  });
+
+  it('skipped actions never reserve narration cues', () => {
+    const slide = makeSlide('## Slide', true);
+    slide.cues = ['A cue.'];
+    slide.interactiveElements = [
+      {
+        id: 'el-0',
+        label: 'Skipped',
+        action: { id: 'act-0', type: 'file.open', params: { path: 'a.ts', autoRecord: { skip: true, cue: 99 } }, status: 'pending', slideIndex: 0 },
+        position: { line: 3, column: 1 },
+        rawLink: 'x',
+      } as never,
+    ];
+    // An out-of-range cue reference on a skipped action is ignored entirely —
+    // planning must not throw, and the cue stays available for slide timing.
+    let plan: ReturnType<typeof buildAutoPilotPlan> = [];
+    expect(() => { plan = buildAutoPilotPlan([slide]); }).to.not.throw();
+    expect(plan.filter(s => s.type === 'trigger-action')).to.have.length(0);
+  });
+});
+
 describe('extractSlideText', () => {
   it('strips markup and keeps visible words', () => {
     const text = extractSlideText(
