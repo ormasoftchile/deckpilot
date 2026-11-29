@@ -235,6 +235,38 @@ describe('inline action links — fragment placement (regression)', () => {
   });
 });
 
+describe('auto-pilot cue-driven fragment scheduling', () => {
+  it('plays each script cue AFTER the fragments it covers are revealed (audio never leads content)', async () => {
+    const result = await parseDeck(
+      '---\nslideBreak: marker\n---\n' +
+      '## Title\n\nFirst prose block.\n\nSecond prose block.\n\n[Open](action:file.open?path=a.ts)\n',
+      '/tmp/cue-slice.deck.md',
+    );
+    const slide = result.deck!.slides[0];
+    // Script cues (sidecar-style): 2 plain-string cues over the slide's blocks.
+    slide.cues = [
+      'First sentence covering the title and first block.',
+      'Second sentence covering the second block.',
+    ] as never;
+
+    const plan = buildAutoPilotPlan([slide], { minDisplayMs: 500 });
+    const labels = plan.map(s => s.label);
+    const firstCue = labels.findIndex(l => l.startsWith('Cue 1:'));
+    const secondCue = labels.findIndex(l => l.startsWith('Cue 2:'));
+
+    expect(firstCue, 'cue 1 must be planned').to.be.at.least(0);
+    // Everything cue 1 narrates (title + first block) is revealed first...
+    expect(labels.indexOf('Reveal fragment 1 on slide 1')).to.be.lessThan(firstCue);
+    expect(labels.indexOf('Reveal fragment 2 on slide 1')).to.be.lessThan(firstCue);
+    // ...and cue 1 finishes before the content only cue 2 narrates appears.
+    expect(firstCue).to.be.lessThan(labels.indexOf('Reveal fragment 3 on slide 1'));
+    expect(secondCue).to.be.greaterThan(labels.indexOf('Reveal fragment 3 on slide 1'));
+    // The demo fires after its narration, not before.
+    const trigger = labels.findIndex(l => l.startsWith('Execute action:'));
+    expect(secondCue).to.be.lessThan(trigger);
+  });
+});
+
 describe('extractSlideText', () => {
   it('strips markup and keeps visible words', () => {
     const text = extractSlideText(
