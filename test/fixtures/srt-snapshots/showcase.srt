@@ -1,13 +1,13 @@
 1
-00:02:59,300 --> 00:03:01,800
+00:03:38,100 --> 00:03:40,600
 ...
 
 2
-00:03:07,100 --> 00:03:11,500
+00:03:47,800 --> 00:03:52,200
 Voice cues sync the transcript to the
 fragment that just appeared.
 
 3
-00:03:11,500 --> 00:03:16,300
+00:03:52,200 --> 00:03:57,000
 The recording system uses these to align
 SRT captions to slide state.
