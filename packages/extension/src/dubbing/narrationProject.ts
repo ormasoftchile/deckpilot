@@ -6,6 +6,8 @@ import type { NarrationTiming } from '../recording/autoPilot';
 import { parseCues } from '../recording/cueParser';
 import { resolveRecordingOutputLayout } from '../recording/outputLayout';
 
+import { measureTakeAudio, trimTakeAudio } from './audible';
+
 export interface NarrationProjectArtifacts {
   srtPath: string;
   projectPath: string;
@@ -105,11 +107,63 @@ export async function stageNarrationProjectForSession(
   await fs.promises.mkdir(sessionDirectory, { recursive: true });
   const srtPath = path.join(sessionDirectory, `${projectName}.srt`);
   const projectPath = path.join(sessionDirectory, `${projectName}-project.json`);
-  await Promise.all([
-    fs.promises.writeFile(srtPath, srtContent, 'utf8'),
-    fs.promises.copyFile(project.projectPath, projectPath),
-  ]);
+  await fs.promises.writeFile(srtPath, srtContent, 'utf8');
+  // Stage TRIMMED copies of the takes and point the staged project at them:
+  // the assembler reads the staged project, and edge breathing in the takes
+  // must not leak into the final audio. Originals are never modified.
+  try {
+    const parsed: unknown = JSON.parse(await fs.promises.readFile(project.projectPath, 'utf8'));
+    if (Array.isArray(parsed)) {
+      const staged = await stageTrimmedTakes(parsed, project.projectPath, sessionDirectory);
+      await fs.promises.writeFile(projectPath, JSON.stringify(staged, null, 2), 'utf8');
+    } else {
+      await fs.promises.copyFile(project.projectPath, projectPath);
+    }
+  } catch {
+    await fs.promises.copyFile(project.projectPath, projectPath);
+  }
   return { srtPath, projectPath, hadExistingProject: true };
+}
+
+/**
+ * Copy every processed take with its edge silence trimmed and rewrite the
+ * staged project entries to the trimmed copies (path + duration). Entries
+ * whose takes cannot be measured or trimmed pass through unchanged.
+ */
+async function stageTrimmedTakes(
+  entries: unknown[],
+  projectPath: string,
+  sessionDirectory: string,
+): Promise<unknown[]> {
+  const projectDir = path.dirname(projectPath);
+  const takeDir = path.join(sessionDirectory, 'takes');
+  let takeDirMade = false;
+  const staged: unknown[] = [];
+  for (const raw of entries) {
+    const entry = raw as { processed_take_path?: unknown } | null;
+    if (!entry || typeof entry !== 'object' || typeof entry.processed_take_path !== 'string') {
+      staged.push(raw);
+      continue;
+    }
+    const source = path.isAbsolute(entry.processed_take_path)
+      ? entry.processed_take_path
+      : path.resolve(projectDir, entry.processed_take_path);
+    const extent = await measureTakeAudio(source);
+    if (!extent) {
+      staged.push(raw);
+      continue;
+    }
+    if (!takeDirMade) {
+      await fs.promises.mkdir(takeDir, { recursive: true });
+      takeDirMade = true;
+    }
+    const dest = path.join(takeDir, path.basename(source));
+    const trimmed = await trimTakeAudio(source, dest, extent);
+    staged.push(trimmed
+      ? { ...entry, processed_take_path: dest, processed_duration_ms: extent.audibleMs }
+      : raw);
+  }
+  return staged;
 }
 
 export async function loadAvailableNarrationTimings(
@@ -196,10 +250,14 @@ export async function loadNarrationTimings(
       throw new Error(`Narration cue ${cueIndex} processed take is missing.`);
     }
 
+    // Schedule by the AUDIBLE span: edge breathing in the take must not
+    // widen inter-clip gaps or drift the word-tie. Falls back to the raw
+    // duration when the take cannot be probed.
+    const extent = await measureTakeAudio(takePath);
     timings.push({
       cueIndex,
       text: cue.text,
-      durationMs: Math.round(entry.processed_duration_ms!),
+      durationMs: extent ? extent.audibleMs : Math.round(entry.processed_duration_ms!),
     });
   }
   return timings;

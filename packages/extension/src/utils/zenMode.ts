@@ -67,7 +67,7 @@ export function resetZenModeState(): void {
  * Note: VS Code doesn't expose a direct API for this
  * We use heuristics based on visible UI elements
  */
-function isZenModeActive(): boolean {
+export function isZenModeActive(): boolean {
   // This is an approximation - VS Code doesn't expose Zen Mode state directly
   // In practice, we'll rely on our own tracking
   return false;

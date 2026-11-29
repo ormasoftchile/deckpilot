@@ -86,11 +86,14 @@ describe('RecorderOrchestrator — metadata model', () => {
       expect(applyWindowScopeToCommand(config.startCommand, 'win32', config.windowScope)).to.equal(windowsCommand);
     });
 
-    it('uses the built-in avfoundation capture on macOS', () => {
+    it('uses the built-in avfoundation capture on macOS, cursor hidden', () => {
       Object.defineProperty(process, 'platform', { value: 'darwin' });
 
       expect(getRecorderConfig().startCommand).to.contain('avfoundation');
       expect(getRecorderConfig().startCommand).to.contain('"{{screenDevice}}"');
+      // The idle cursor must not sit in the recorded frame (matches the
+      // Windows default's -draw_mouse 0).
+      expect(getRecorderConfig().startCommand).to.contain('-capture_cursor 0');
       settings.startCommand = 'platform-recorder start';
       expect(getRecorderConfig().startCommand).to.equal(settings.startCommand);
     });

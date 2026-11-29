@@ -37,7 +37,7 @@ export type RecordingWindowScope = 'focused' | 'screen';
 const WINDOWS_DEFAULT_START_COMMAND = 'ffmpeg -hide_banner -loglevel error -y -f gdigrab -draw_mouse 0 ' +
   '-framerate 30 -i desktop -vf "crop=trunc(iw/2)*2:trunc(ih/2)*2" ' +
   '-c:v libx264 -preset ultrafast -pix_fmt yuv420p "{{outputPath}}"';
-const MACOS_DEFAULT_START_COMMAND = 'ffmpeg -hide_banner -loglevel error -y -f avfoundation -capture_cursor 1 ' +
+const MACOS_DEFAULT_START_COMMAND = 'ffmpeg -hide_banner -loglevel error -y -f avfoundation -capture_cursor 0 ' +
   '-framerate 30 -i "{{screenDevice}}" -vf "crop=trunc(iw/2)*2:trunc(ih/2)*2" ' +
   '-c:v libx264 -preset ultrafast -pix_fmt yuv420p "{{outputPath}}"';
 const RECORDER_OUTPUT_READY_TIMEOUT_MS = 10_000;

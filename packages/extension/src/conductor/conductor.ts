@@ -19,7 +19,7 @@ import { WebviewProvider, WebviewCallbacks } from '../webview/webviewProvider';
 import { PresenterViewProvider } from '../webview/presenterViewProvider';
 import { getActionRegistry } from '../actions/registry';
 import { isTrusted, onTrustChanged } from '../utils/workspaceTrust';
-import { enterZenMode, exitZenMode, resetZenModeState } from '../utils/zenMode';
+import { enterZenMode, exitZenMode, resetZenModeState, isZenModeActive } from '../utils/zenMode';
 import { parseRenderDirectives, resolveDirective, createLoadingPlaceholder, formatAsCommandBlock, renderCommand, StreamCallback, injectBlockElements } from '../renderer';
 import { DiagramRendererRegistry } from '../renderer/diagram/registry';
 import { parseDeck } from '@deckpilot/core/parser';
@@ -180,6 +180,7 @@ export class Conductor implements vscode.Disposable {
   private recorderOrchestrator: RecorderOrchestrator | undefined;
   private recordingOutputDirectory: string | undefined;
   private captureLeadMs: number | undefined;
+  private recordingZenEntered = false;
   private autoPilotRunning = false;
   private editorDemo: {
     existingTabs: Set<vscode.Tab>;
@@ -1178,6 +1179,13 @@ export class Conductor implements vscode.Disposable {
     this.autoPilotRunning = true;
     this.notifyStatus();
     try {
+    // Clean frame for the recording: Zen Mode hides the sidebars/status bar
+    // and centers the slide. Entering BEFORE the recorder starts means the
+    // captured video never shows the layout change.
+    if (!isZenModeActive()) {
+      await enterZenMode();
+      this.recordingZenEntered = true;
+    }
     this.outputChannel.appendLine('[AutoPilot] Building execution plan...');
 
     // Resolve pacing config: deck frontmatter overrides → defaults
@@ -1334,6 +1342,12 @@ export class Conductor implements vscode.Disposable {
     await this.restoreEditorDemo();
     this.pendingVideoNarrationCues.clear();
     this.narrationTimings = [];
+    // Leave the clean frame LAST so the recording never captures the
+    // layout change back.
+    if (this.recordingZenEntered) {
+      this.recordingZenEntered = false;
+      await exitZenMode();
+    }
 
     if (this.recordingState.isRecording()) {
       try {

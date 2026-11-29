@@ -159,7 +159,9 @@ describe('narration project handoff', () => {
     const staged = await stageNarrationProjectForSession(project, sessionDirectory, finalSrt, 'talk');
 
     expect(await fs.promises.readFile(staged.srtPath, 'utf8')).to.equal(finalSrt);
-    expect(await fs.promises.readFile(staged.projectPath, 'utf8')).to.equal(metadata);
+    // The staged project keeps the entries intact when takes cannot be
+    // measured (missing files) — trimming only rewrites measurable takes.
+    expect(JSON.parse(await fs.promises.readFile(staged.projectPath, 'utf8'))).to.deep.equal(JSON.parse(metadata));
     expect(path.basename(staged.srtPath)).to.equal('talk.srt');
     expect(path.basename(staged.projectPath)).to.equal('talk-project.json');
     expect(staged.hadExistingProject).to.equal(true);
