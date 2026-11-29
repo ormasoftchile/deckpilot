@@ -364,7 +364,10 @@ export function activate(context: vscode.ExtensionContext): DeckpilotDiagramAPI 
     registerAllExecutors();
 
     // Initialize conductor
-    conductor = new Conductor(context.extensionUri);
+    conductor = new Conductor(
+        context.extensionUri,
+        (context.extension?.packageJSON as { version?: string } | undefined)?.version,
+    );
     context.subscriptions.push(vscode.commands.registerCommand('deckPilot.chooseAppearance', (filePath?: string) => conductor?.getAppearanceService().showMenu(typeof filePath === 'string' ? filePath : undefined)));
     context.subscriptions.push(conductor);
 

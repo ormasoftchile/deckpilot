@@ -64,7 +64,12 @@ export interface AutoPilotStep {
   timelineStartMs?: number;
   /** Narration cues starting during this step, relative to its start. */
   narrationCues?: Array<{ cueIndex: number; offsetMs: number }>;
-}
+  /**
+   * When true, the step's demo cleanup (close file/panel, reveal the deck)
+   * is deferred until after the next slide advance lands — so the outgoing
+   * slide never flashes between the demo and the transition.
+   */
+  deferReturn?: boolean;}
 
 export interface NarrationTiming {
   /** 1-based cue index matching the narration project/SRT entry. */
@@ -510,6 +515,11 @@ export function buildAutoPilotPlan(
     label: 'Final delay',
   });
 
+  // Mark demo returns whose cleanup must wait for the next slide: closing the
+  // demo AFTER the advance lands means the outgoing slide never flashes
+  // between the demo and the transition.
+  markDeferredReturns(steps);
+
   let timelineStartMs = 0;
   for (const step of steps) {
     step.timelineStartMs = timelineStartMs;
@@ -572,6 +582,28 @@ export function computeFragmentRevealOffsets(
     offsets[j] = Math.min(cueMs, Math.max(offsets[j], offsets[j - 1] + 1));
   }
   return offsets;
+}
+
+/**
+ * Mark demo-return steps whose cleanup defers to the next slide advance.
+ * A return immediately followed by a slide-level advance closes its demo
+ * AFTER the advance lands (see conductor's pendingDemoCleanup) — otherwise
+ * the outgoing slide flashes full-screen between the demo and the
+ * transition. Fragment reveals and mid-slide waits do NOT defer: the demo
+ * must close before same-slide content continues.
+ */
+export function markDeferredReturns(steps: AutoPilotStep[]): void {
+  for (let i = 0; i < steps.length - 1; i++) {
+    const step = steps[i];
+    const next = steps[i + 1];
+    if (
+      (step.type === 'refocus' || step.type === 'restore-editors' || step.type === 'close-panel') &&
+      next.type === 'advance' &&
+      next.fragmentIndex === undefined
+    ) {
+      step.deferReturn = true;
+    }
+  }
 }
 
 /**
