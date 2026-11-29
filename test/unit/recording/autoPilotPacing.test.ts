@@ -15,7 +15,6 @@ import {
   extractFragmentDiagramSet,
   computeFragmentRevealOffsets,
   markDeferredReturns,
-  AUTOPILOT_TRIGGER_COST_MS,
 } from '../../../packages/extension/src/recording/autoPilot';
 import { parseDeck } from '../../../packages/core/src/parser/deckParser';
 import { annotateInlineActionIds } from '../../../packages/core/src/parser/actionLinkParser';
@@ -363,13 +362,14 @@ describe('computeFragmentRevealOffsets', () => {
     const plan = buildAutoPilotPlan([slide], { minDisplayMs: 500, fileViewMs: 3000, postActionMs: 1200 });
     const cue2Steps = plan.filter(s => s.label.startsWith('Cue 2'));
     const span = cue2Steps.reduce((n, s) => n + s.durationMs, 0);
-    // The plan's waits plus the trigger's real cost (settle + postAction)
-    // total exactly the clip — the cost is absorbed, so later narration
-    // never drifts late.
+    // The plan's waits span exactly the clip. The trigger's real cost is
+    // absorbed at RUNTIME by the conductor's plan clock — subtracting it
+    // here too would end the clip early and overlap the next narration
+    // slot ("invalid timing").
     const clip = Math.round(calculateDisplayTime(
       'When I say the word, the link opens the fixture right here.',
     ));
-    expect(span + AUTOPILOT_TRIGGER_COST_MS + 1200).to.equal(clip);
+    expect(span).to.equal(clip);
   });
 });
 

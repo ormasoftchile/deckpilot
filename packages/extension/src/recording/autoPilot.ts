@@ -355,10 +355,6 @@ export function buildAutoPilotPlan(
           const demoReturns: Array<{ el: (typeof allElements)[number]; triggerOffset: number }> = [];
           const cueNumber = cues.indexOf(cue) + 1;
           let last = 0;
-          // Wall time inserted by trigger-action steps (UI settle + post-action
-          // pause) that is not part of the clip clock: subtract it from the
-          // surrounding waits so demos never push later narration off schedule.
-          let triggerDebtMs = 0;
           // When the slice's single fragment is mentioned mid-clip, the clip
           // starts over the previous state and the reveal lands at its words.
           // The narration marker always sits at the clip's start.
@@ -414,15 +410,15 @@ export function buildAutoPilotPlan(
                 label: `Execute action: ${el.label}`,
               });
               demoReturns.push({ el, triggerOffset: last });
-              triggerDebtMs += AUTOPILOT_TRIGGER_COST_MS + cfg.postActionMs;
             }
             const until = j + 1 < slice.length ? revealOffsets[j + 1] : cueMs;
-            const segmentMs = Math.max(0, until - last);
-            const waitMs = Math.max(0, segmentMs - triggerDebtMs);
-            triggerDebtMs = Math.max(0, triggerDebtMs - segmentMs);
+            // NOTE: trigger-action's real cost (UI settle + post-action pause)
+            // is absorbed at RUNTIME by the conductor's plan clock — do not
+            // subtract it here too or the clip ends early and the next
+            // narration slot overlaps this one ("invalid timing").
             steps.push({
               type: 'wait',
-              durationMs: waitMs,
+              durationMs: Math.max(0, until - last),
               slideIndex: si,
               fragmentIndex: fi,
               label: `Cue ${cueNumber} continues`,
@@ -862,11 +858,10 @@ export function extractSlideText(content: string): string {
 const MAX_SLIDE_DISPLAY_MS = 30_000;
 
 /**
- * Real wall time a trigger-action step consumes beyond its planned 0ms:
- * the executor settles the UI before the action fires (see conductor's
- * executeAction) and pauses after it. The cue-driven scheduler subtracts
- * this from the clip-clocked waits so demos do not push later narration
- * off schedule. Keep in sync with AUTOPILOT_TRIGGER_SETTLE_MS in conductor.
+ * UI-settle pause the executor waits before firing an action in auto-pilot
+ * mode (see conductor's executeAction). Its wall time — like any step
+ * overrun — is absorbed by the conductor's plan clock at RUNTIME; the plan
+ * builder must not pre-subtract it.
  */
 export const AUTOPILOT_TRIGGER_COST_MS = 300;
 
