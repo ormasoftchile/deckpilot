@@ -284,7 +284,7 @@ describe('auto-pilot cue-driven fragment scheduling', () => {
     const cue1Waits = plan.filter(s => s.label.startsWith('Cue 1'));
     expect(cue1Waits.length).to.be.at.least(2); // one per fragment in the slice
     const span = cue1Waits.reduce((n, s) => n + s.durationMs, 0);
-    expect(span).to.equal(calculateDisplayTime(cueTexts[0]));
+    expect(span).to.equal(Math.round(calculateDisplayTime(cueTexts[0])));
     // only the first wait of the group carries the narration marker
     expect(cue1Waits.filter(s => s.narrationCues?.length).length).to.equal(1);
   });

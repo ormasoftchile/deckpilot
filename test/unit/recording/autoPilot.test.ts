@@ -136,13 +136,17 @@ describe('AutoPilot narration timing', () => {
 
     expect(narrated.flatMap(step => step.narrationCues!.map(cue => cue.cueIndex)))
       .to.deep.equal([1, 2, 3, 4]);
-    expect(narrated.map(step => step.durationMs)).to.deep.equal([1400, 2400, 3400, 4400]);
+    // The static slide's cues play whole; the fragmented slide's single cue
+    // is split across its clip (its marker step holds the first segment).
+    expect(narrated.map(step => step.durationMs).slice(0, 3)).to.deep.equal([1400, 2400, 3400]);
+    const cueFourSteps = plan.filter(step => step.slideIndex === 1 && step.label.startsWith('Cue 4'));
+    expect(cueFourSteps.reduce((total, step) => total + step.durationMs, 0)).to.equal(4400);
     const advance = plan.findIndex(step => step.type === 'advance' && step.slideIndex === 1);
     expect(plan.slice(0, advance).flatMap(step => step.narrationCues ?? []).map(cue => cue.cueIndex))
       .to.deep.equal([1, 2, 3]);
   });
 
-  it('reveals all slide content before a single sidecar cue', async () => {
+  it('reveals slide content INSIDE a single sidecar cue (clip-driven)', async () => {
     const result = await parseDeck('## Some Slide\n\nContent', 'single-cue.md');
     result.deck!.slides[0].cues = ['Narrate the complete slide.'];
 
@@ -153,12 +157,15 @@ describe('AutoPilot narration timing', () => {
       { cueIndex: 1, text: 'Narrate the complete slide.', durationMs: 1000 },
     ]);
     const cueStepIndex = plan.findIndex(step => step.narrationCues?.[0]?.cueIndex === 1);
-    const revealsBeforeCue = plan
-      .slice(0, cueStepIndex)
-      .filter(step => step.type === 'advance' && step.fragmentIndex !== undefined);
 
     expect(result.deck!.slides[0].fragmentCount).to.equal(2);
-    expect(revealsBeforeCue.map(step => step.fragmentIndex)).to.deep.equal([1, 2]);
+    // The clip drives the reveals: first fragment with the cue's start, the
+    // second mid-clip — never the whole slide before the narration.
+    const reveals = plan
+      .map((step, index) => ({ step, index }))
+      .filter(({ step }) => step.type === 'advance' && step.fragmentIndex !== undefined);
+    expect(reveals[0].index).to.be.lessThan(cueStepIndex);
+    expect(reveals[1].index).to.be.greaterThan(cueStepIndex);
   });
 
   it('reveals one content beat before each of multiple sidecar cues', async () => {
