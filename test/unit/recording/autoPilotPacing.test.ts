@@ -11,6 +11,7 @@ import {
   buildAutoPilotPlan,
   calculateDisplayTime,
   extractSlideText,
+  extractFragmentTexts,
 } from '../../../packages/extension/src/recording/autoPilot';
 import { createSlide } from '../../../packages/core/src/models/slide';
 import type { InteractiveElement } from '../../../packages/core/src/models/slide';
@@ -127,6 +128,50 @@ describe('auto-pilot skip opt-out — autoRecord: {skip: true}', () => {
     let plan: ReturnType<typeof buildAutoPilotPlan> = [];
     expect(() => { plan = buildAutoPilotPlan([slide]); }).to.not.throw();
     expect(plan.filter(s => s.type === 'trigger-action')).to.have.length(0);
+  });
+});
+
+describe('auto-pilot pacing — fragments', () => {
+  const FRAGMENTED_HTML =
+    '<h2>This is the source</h2>' +
+    '<p class="fragment" data-fragment="1" data-fragment-animation="fade">The slide is Markdown. It has several words to read before moving on.</p>' +
+    '<p class="fragment" data-fragment="2" data-fragment-animation="fade"><a data-action-id="act-0" href="#">Open the deck source</a></p>';
+
+  function makeFragmentedSlide(): ReturnType<typeof createSlide> {
+    const slide = makeSlide('## This is the source\n\nThe slide is Markdown. It has several words to read before moving on.\n\n[Open the deck source](action:file.open?path=demo.deck.md)', true);
+    slide.fragmentCount = 2;
+    slide.html = FRAGMENTED_HTML;
+    return slide;
+  }
+
+  it('extracts visible text per fragment', () => {
+    const texts = extractFragmentTexts(FRAGMENTED_HTML);
+    expect(texts.get(1)).to.include('The slide is Markdown.');
+    expect(texts.get(2)).to.include('Open the deck source');
+  });
+
+  it('gives cue-less fragments reading-pace time from their own text', () => {
+    const plan = buildAutoPilotPlan([makeFragmentedSlide()]);
+    const frag1 = plan.find(s => s.label === 'Fragment 1: display');
+    expect(frag1, 'expected a fragment display step').to.not.equal(undefined);
+    // 9 words @ 150wpm ≈ 3.6s — well past the 2.5s flat minimum
+    expect(frag1!.durationMs).to.be.at.least(3500);
+  });
+
+  it('fires the action only after its fragment was revealed AND displayed (regression)', () => {
+    const plan = buildAutoPilotPlan([makeFragmentedSlide()]);
+    const labels = plan.map(s => s.label);
+    const reveal2 = labels.indexOf('Reveal fragment 2 on slide 1');
+    const display2 = labels.indexOf('Fragment 2: display');
+    const trigger = labels.findIndex(l => l.startsWith('Execute action:'));
+    const view = labels.findIndex(l => l.startsWith('View file'));
+    expect(reveal2, 'fragment 2 reveal missing').to.be.at.least(0);
+    expect(display2, 'fragment 2 display missing').to.be.at.least(0);
+    expect(trigger, 'action trigger missing').to.be.at.least(0);
+    expect(reveal2, 'reveal before display').to.be.lessThan(display2);
+    expect(display2, 'the fragment must be displayed before its action auto-fires').to.be.lessThan(trigger);
+    expect(trigger).to.be.lessThan(view);
+    expect(plan[view].durationMs).to.be.at.least(3000);
   });
 });
 

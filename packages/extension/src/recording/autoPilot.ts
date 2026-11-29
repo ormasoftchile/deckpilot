@@ -241,6 +241,9 @@ export function buildAutoPilotPlan(
         ? new Map(Object.entries(layout.actionFragments))
         : extractElementFragmentMap(slide.html);
 
+      // Visible text per fragment, for reading-pace fallback timing.
+      const fragmentTexts = extractFragmentTexts(slide.html);
+
       // Elements not enclosed in any fragment → fire after slide-level wait
       const entryElements = allElements.filter(el => !fragMap.has(el.action.id));
       for (const el of entryElements) {
@@ -275,10 +278,16 @@ export function buildAutoPilotPlan(
         const fragCue = sequenceCuesAfterReveals
           ? slideCues.length > 1 ? slideCues[fi - 1] : undefined
           : findCue(unassignedCues, si, notableOrdinal);
-        const fragWait = calculateDisplayTime(
-          fragCue?.text,
-          cfg,
-          fragCue ? measuredDurations.get(fragCue) : undefined,
+        // Fragments without narration get reading-pace display time from their
+        // own visible text — a flat minimum flashes the slide's content by and
+        // fires actions before the audience can read anything.
+        const fragWait = Math.min(
+          calculateDisplayTime(
+            fragCue?.text ?? fragmentTexts.get(fi),
+            cfg,
+            fragCue ? measuredDurations.get(fragCue) : undefined,
+          ),
+          MAX_SLIDE_DISPLAY_MS,
         );
         if (fragCue || !sequenceCuesAfterReveals) {
           steps.push({
@@ -364,6 +373,30 @@ export function buildAutoPilotPlan(
     timelineStartMs += step.durationMs;
   }
   return steps;
+}
+
+/**
+ * Extract the visible text of each fragment (data-fragment="N") from the
+ * slide's rendered HTML, for reading-pace fallback timing. Tagged elements
+ * contribute their inner text; multiple elements per fragment concatenate.
+ */
+export function extractFragmentTexts(html: string): Map<number, string> {
+  const texts = new Map<number, string>();
+  const tagPattern = /<(\w+)((?:[^>"']|"[^"]*"|'[^']*')*data-fragment="(\d+)"(?:[^>"']|"[^"]*"|'[^']*')*)>([\s\S]*?)<\/\1>/g;
+  let match: RegExpExecArray | null;
+  while ((match = tagPattern.exec(html)) !== null) {
+    const fragmentIndex = parseInt(match[3], 10);
+    const inner = match[4]
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/&[a-z#0-9]+;/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!inner) {
+      continue;
+    }
+    texts.set(fragmentIndex, (texts.get(fragmentIndex) ? texts.get(fragmentIndex) + ' ' : '') + inner);
+  }
+  return texts;
 }
 
 /**
