@@ -1,4 +1,4 @@
 1
-00:04:38,900 --> 00:04:41,700
+00:04:11,400 --> 00:04:14,200
 Introduce how executable talk handles
 speaker context.

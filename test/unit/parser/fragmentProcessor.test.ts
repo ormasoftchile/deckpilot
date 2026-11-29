@@ -6,12 +6,19 @@ function countOccurrences(str: string, sub: string): number {
 }
 
 describe('processFragments', () => {
-  it('auto-fragments standard markdown blocks in document order', () => {
+  it('auto-fragments content blocks in document order — headings stay visible at entry', () => {
     const { html, fragmentCount } = processFragments('<h1>Title</h1><h2>Section</h2><p>Body</p>');
-    expect(fragmentCount).to.equal(3);
-    expect(html).to.contain('<h1 class="fragment" data-fragment="1" data-fragment-animation="fade">Title</h1>');
-    expect(html).to.contain('<h2 class="fragment" data-fragment="2" data-fragment-animation="fade">Section</h2>');
-    expect(html).to.contain('<p class="fragment" data-fragment="3" data-fragment-animation="fade">Body</p>');
+    expect(fragmentCount).to.equal(1);
+    expect(html).to.contain('<h1>Title</h1>');
+    expect(html).to.contain('<h2>Section</h2>');
+    expect(html).to.contain('<p class="fragment" data-fragment="1" data-fragment-animation="fade">Body</p>');
+  });
+
+  it('still fragments a heading that opts in with <!-- .fragment -->', () => {
+    const { html, fragmentCount } = processFragments('<h1>Title <!-- .fragment --></h1><p>Body</p>');
+    expect(fragmentCount).to.equal(2);
+    expect(html).to.contain('<h1 class="fragment" data-fragment="1" data-fragment-animation="fade">Title </h1>');
+    expect(html).to.contain('<p class="fragment" data-fragment="2" data-fragment-animation="fade">Body</p>');
   });
 
   it('auto-fragments list containers as a single step', () => {
@@ -68,10 +75,10 @@ describe('processFragments', () => {
     const { html, fragmentCount } = processFragments(
       '<h2>Title</h2><ul><li>A<!-- .fragment-each --></li><li>B</li></ul>',
     );
-    expect(fragmentCount).to.equal(3);
-    expect(html).to.contain('<h2 class="fragment" data-fragment="1"');
-    expect(html).to.contain('<li class="fragment" data-fragment="2" data-fragment-animation="fade">A</li>');
-    expect(html).to.contain('<li class="fragment" data-fragment="3" data-fragment-animation="fade">B</li>');
+    expect(fragmentCount).to.equal(2);
+    expect(html).to.contain('<h2>Title</h2>');
+    expect(html).to.contain('<li class="fragment" data-fragment="1" data-fragment-animation="fade">A</li>');
+    expect(html).to.contain('<li class="fragment" data-fragment="2" data-fragment-animation="fade">B</li>');
   });
 
   it('preserves explicit fragment animation names', () => {
@@ -131,10 +138,10 @@ describe('processFragments', () => {
       '<p>Body</p>',
     ].join('\n');
     const { html: out, fragmentCount } = processFragments(html);
-    expect(fragmentCount).to.equal(3);
-    expect(out).to.contain('<h1 class="fragment" data-fragment="1" data-fragment-animation="fade">Title</h1>');
-    expect(out).to.contain('<figure class="diagram-block diagram-block--loading fragment" data-render-id="diagram-0-0" data-fragment="2" data-fragment-animation="fade"></figure>');
-    expect(out).to.contain('<p class="fragment" data-fragment="3" data-fragment-animation="fade">Body</p>');
+    expect(fragmentCount).to.equal(2);
+    expect(out).to.contain('<h1>Title</h1>');
+    expect(out).to.contain('<figure class="diagram-block diagram-block--loading fragment" data-render-id="diagram-0-0" data-fragment="1" data-fragment-animation="fade"></figure>');
+    expect(out).to.contain('<p class="fragment" data-fragment="2" data-fragment-animation="fade">Body</p>');
   });
 
   it('assigns fragments in document order around wrapper fragments', () => {

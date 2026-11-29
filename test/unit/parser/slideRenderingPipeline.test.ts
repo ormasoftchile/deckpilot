@@ -59,8 +59,7 @@ describe('slideRenderingPipeline — <!-- center --> layout', () => {
   it('should render heading inside <!-- center --> correctly', () => {
     const html = renderSlide('<!-- center -->\n# Title\n<!-- /center -->');
     expect(html).to.contain('class="layout-center"');
-    expect(html).to.contain('<h1 class="fragment"');
-    expect(html).to.contain('Title');
+    expect(html).to.contain('<h1>Title</h1>');
   });
 });
 
@@ -187,9 +186,9 @@ describe('slideRenderingPipeline — <!-- optional --> layout', () => {
 // ---------------------------------------------------------------------------
 
 describe('slideRenderingPipeline — plain slide (no layout directive)', () => {
-  it('should render a heading without any layout wrapper', () => {
+  it('should render a heading without any layout wrapper (visible at slide entry)', () => {
     const html = renderSlide('# Hello World');
-    expect(html).to.contain('<h1 class="fragment" data-fragment="1" data-fragment-animation="fade">Hello World</h1>');
+    expect(html).to.contain('<h1>Hello World</h1>');
     expect(html).not.to.contain('layout-center');
     expect(html).not.to.contain('layout-columns');
     expect(html).not.to.contain('disclosure-advanced');
@@ -231,10 +230,10 @@ describe('slideRenderingPipeline — diagram fences', () => {
       '## Diagrams Work\n\nHere\'s a flow:\n\n```diagram:mermaid\ngraph TD\n  A-->B\n```',
     );
     expect(slides).to.have.lengthOf(1);
-    expect(slides[0].html).to.contain('<h2 class="fragment" data-fragment="1" data-fragment-animation="fade">Diagrams Work</h2>');
-    expect(slides[0].html).to.contain('<p class="fragment" data-fragment="2" data-fragment-animation="fade">Here’s a flow:</p>');
+    expect(slides[0].html).to.contain('<h2>Diagrams Work</h2>');
+    expect(slides[0].html).to.contain('<p class="fragment" data-fragment="1" data-fragment-animation="fade">Here’s a flow:</p>');
     expect(slides[0].html).to.contain('class="diagram-block diagram-block--loading fragment"');
-    expect(slides[0].html).to.contain('data-fragment="3"');
+    expect(slides[0].html).to.contain('data-fragment="2"');
   });
 });
 
@@ -313,7 +312,7 @@ describe('slideRenderingPipeline — edge cases', () => {
   it('should render a slide that mixes a layout directive and a plain heading', () => {
     const markdown = '# Intro\n\n<!-- center -->\nCentered bit\n<!-- /center -->';
     const html = renderSlide(markdown);
-    expect(html).to.contain('<h1 class="fragment" data-fragment="1" data-fragment-animation="fade">Intro</h1>');
+    expect(html).to.contain('<h1>Intro</h1>');
     expect(html).to.contain('layout-center');
     expect(html).to.contain('Centered bit');
   });
