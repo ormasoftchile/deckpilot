@@ -371,6 +371,17 @@ the walkthrough by their measured timing instead. **Deckpilot: Check Recording
 Setup** shows the full checklist (capture command, ffmpeg, cues, takes) before
 you start.
 
+### Recording polish (automatic)
+
+- Narration takes are scheduled by their **audible** span — breathing room at
+  the take edges is trimmed from the staged copies the assembler reads
+  (originals are never modified), so clips pack tightly and bullets land on
+  their spoken words.
+- Auto-driven recordings run in **Zen Mode** (sidebars/status bar hidden, slide
+  framed) and the built-in captures hide the idle mouse cursor. The clean
+  frame is entered before the recorder starts and left after it stops — the
+  recording never shows the layout changes.
+
 ### Record only the VS Code window on Windows
 
 Install FFmpeg on `PATH` and run **Deckpilot: Render Narrated Video** (or
