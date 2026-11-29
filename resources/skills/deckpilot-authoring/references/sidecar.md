@@ -69,6 +69,12 @@ or `:::video` item IDs. The legacy `slides[]` key remains supported.
 |-------|------|-------|
 | `title` | string | Optional. The `.deck.md` frontmatter title takes precedence. |
 | `theme` | string | `dark` or `light`. |
+| `appearance` | object | Color/font overrides: `{style, mode: auto\|light\|dark, contrast}`. |
+| `diagrams` | object | Deck-wide diagram defaults: `{theme: …}`; fence attributes override. |
+| `basePath` | string | Resolve relative action/render paths against this directory. |
+| `heading` | object | Slide-title look: `{align: center\|left, rule: true\|false}`. |
+| `listFragmentMode` | string | `all` (lists reveal as one block, default) or `each` (item by item). |
+| `slideBreak` | string | Slide splitting: `blank`, `marker`, `heading`, `h1`, `h2`, … |
 
 ### `items[]`
 
@@ -81,6 +87,9 @@ Each entry corresponds to a slide or video item by `id`.
 | `actions` | action[] | Same shape as inline actions. Rendered as interactive elements and driven by Auto-Pilot. |
 | `duration` | string | Authored target duration (`8s`, `1m30s`). Stored as metadata; Auto-Pilot currently paces from cue word count instead. |
 | `checkpoint` | string | Named checkpoint for retake/recovery during recording. |
+| `notes` | string | Speaker notes (used when the slide has no inline notes). |
+| `layout` | string | Slide layout wrapper: `center`, `columns`, `left`, `right`, `group`. |
+| `autoFragment` | bool | `false` suppresses auto-fragmentation for the slide — everything renders visible at once (title/recap/reference slides). Default `true`. |
 
 ### `recording`
 
@@ -91,7 +100,12 @@ settings and invoke a recording command explicitly.
 | Field | Type | Notes |
 |-------|------|-------|
 | `autoStart` | bool | Begin recording when the deck opens. |
+| `maxDuration` | string/number | Duration budget verified after the run. |
+| `outputDir` | string | Directory for recording artifacts. |
 | `format` | string | `mp4` or `webm`. |
+| `codec` | string | Video codec for composition. |
+| `framerate` | number | Capture framerate. |
+| `windowScope` | string | `focused` (VS Code window) or `screen`. |
 
 ### `export`
 
@@ -103,6 +117,20 @@ select exports. Stopping a recording exports all supported narration artifacts.
 | `subtitles` | bool | Generate SRT/VTT from `cues`. |
 | `srtFormat` | string | `srt` or `vtt`. |
 | `video` | bool | Export the recorded video. |
+
+### `env[]`
+
+Environment declarations — referenced as `{{NAME}}` in action parameters and
+resolved from `.deck.env` at run time.
+
+| Field | Type | Notes |
+|-------|------|-------|
+| `name` | string | **Required.** Variable name, referenced as `{{name}}`. |
+| `description` | string | Shown during guided setup and in `.deck.env.example`. |
+| `required` | bool | Error during preflight validation when the value is missing. Default `false`. |
+| `secret` | bool | Masked in the UI and scrubbed from logs/errors. Default `false`. |
+| `validate` | string | Rule applied to the resolved value: `directory`, `file`, `command`, `url`, `port`, `regex:<pattern>`. |
+| `default` | string | Fallback when `.deck.env` does not provide a value. |
 
 ## Authoring guidance
 

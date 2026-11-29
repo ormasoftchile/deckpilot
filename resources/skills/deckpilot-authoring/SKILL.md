@@ -12,7 +12,7 @@ Deckpilot decks are Markdown files split into slides by `#` or `##` headings.
 - Use the named or attached file. For "this deck", use the active editor. If none exists, ask once.
 - A plain `.md` is a deck when the user says it is. Never choose another deck because it already has a sidecar.
 - Read only the target deck, its companion sidecar when present, and files explicitly needed by requested actions.
-- Do not inspect Deckpilot's source code, tests, `package.json`, settings, or Git history to learn the format. This skill and its references are complete. `references/actions.md` is generated from Deckpilot's action schema registry (`deckpilot docs actions`), and CI runs the real parser over every example in these references, so the field tables cannot drift from what the parser accepts.
+- Do not inspect Deckpilot's source code, tests, `package.json`, settings, or Git history to learn the format. This skill and its references are complete. `references/actions.md` is generated from Deckpilot's action schema registry (`deckpilot docs actions`), and CI runs the real parser over every example in these references AND checks that every frontmatter/option field in Deckpilot's data model is documented here — so the field tables cannot drift from what the parser accepts, and no feature can ship undocumented.
 - Do not run repository-wide searches. Make only the requested edits.
 
 ## Load only what the task needs
