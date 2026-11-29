@@ -113,6 +113,47 @@ export function findActionLinks(content: string): ActionLinkMatch[] {
 }
 
 /**
+ * Add data-action-id hooks to inline `[label](action:...)` anchors that lack
+ * one (injected action-block buttons already carry it). Fragment mapping in
+ * auto-pilot and the recording-layout preflight both key off this attribute —
+ * without it an inline-link action is misclassified as a slide-entry action
+ * and fires its demo before the slide's fragments are revealed.
+ */
+export function annotateInlineActionIds(html: string, elements: InteractiveElement[]): string {
+  const queues = new Map<string, string[]>();
+  for (const el of elements) {
+    const hrefMatch = /\]\(([^)]+)\)/.exec(el.rawLink);
+    if (!hrefMatch) {
+      continue;
+    }
+    let href: string;
+    try {
+      href = decodeURIComponent(hrefMatch[1]);
+    } catch {
+      href = hrefMatch[1];
+    }
+    const queue = queues.get(href) ?? [];
+    queue.push(el.action.id);
+    queues.set(href, queue);
+  }
+  return html.replace(/<a\s([^>]*\bhref="action:[^"]*"[^>]*)>/g, (tag, attrs: string) => {
+    if (/\bdata-action-id=/.test(tag)) {
+      return tag;
+    }
+    const hrefMatch = /\bhref="([^"]*)"/.exec(attrs);
+    let href = hrefMatch?.[1] ?? '';
+    try {
+      href = decodeURIComponent(href);
+    } catch {
+      // Keep the raw href when it is not valid URI encoding.
+    }
+    const queue = queues.get(href);
+    const id = queue?.shift();
+    return id ? `<a ${attrs} data-action-id="${id}">` : tag;
+  });
+}
+
+/**
  * Parse action links from Markdown content
  */
 export function parseActionLinks(content: string, slideIndex: number): InteractiveElement[] {

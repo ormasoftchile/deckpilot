@@ -13,6 +13,8 @@ import {
   extractSlideText,
   extractFragmentTexts,
 } from '../../../packages/extension/src/recording/autoPilot';
+import { parseDeck } from '../../../packages/core/src/parser/deckParser';
+import { annotateInlineActionIds } from '../../../packages/core/src/parser/actionLinkParser';
 import { createSlide } from '../../../packages/core/src/models/slide';
 import type { InteractiveElement } from '../../../packages/core/src/models/slide';
 
@@ -172,6 +174,42 @@ describe('auto-pilot pacing — fragments', () => {
     expect(display2, 'the fragment must be displayed before its action auto-fires').to.be.lessThan(trigger);
     expect(trigger).to.be.lessThan(view);
     expect(plan[view].durationMs).to.be.at.least(3000);
+  });
+});
+
+describe('inline action links — fragment placement (regression)', () => {
+  it('annotates bare action anchors with data-action-id', () => {
+    const html = '<p data-fragment="3"><a href="action:file.open?path=a%20b.txt">Open</a></p>';
+    const elements = [{
+      id: 'el', label: 'Open', position: { line: 1, column: 1 }, rawLink: '[Open](action:file.open?path=a b.txt)',
+      action: { id: 'act-9', type: 'file.open', params: { path: 'a b.txt' }, status: 'pending', slideIndex: 0 },
+    } as never];
+    const out = annotateInlineActionIds(html, elements as never);
+    expect(out).to.include('data-action-id="act-9"');
+  });
+
+  it('leaves injected block buttons untouched', () => {
+    const html = '<a href="action:file.open?path=x" data-action-id="act-1">X</a>';
+    expect(annotateInlineActionIds(html, [])).to.equal(html);
+  });
+
+  it('parseDeck: the demo fires only after its fragment is revealed (the reported order bug)', async () => {
+    const result = await parseDeck(
+      '## This is the source\n\nThe slide is Markdown.\n\n[Open the deck source](action:file.open?path=demo.deck.md)\n',
+      '/tmp/inline-order.deck.md',
+    );
+    expect(result.deck!.slides[0].html).to.match(/href="action:file\.open[^"]*"[^>]*data-action-id=/);
+
+    const plan = buildAutoPilotPlan(result.deck!.slides, { minDisplayMs: 500 });
+    const labels = plan.map(s => s.label);
+    const trigger = labels.findIndex(l => l.startsWith('Execute action:'));
+    expect(trigger, 'action must be planned').to.be.at.least(0);
+    // Every fragment reveal precedes the auto-fire — never at slide entry.
+    const revealIdx = labels.indexOf('Reveal fragment 3 on slide 1');
+    expect(revealIdx, 'the button fragment must be revealed first').to.be.at.least(0);
+    expect(revealIdx).to.be.lessThan(trigger);
+    // And the slide's own content reveals precede it too.
+    expect(labels.indexOf('Reveal fragment 1 on slide 1')).to.be.lessThan(trigger);
   });
 });
 

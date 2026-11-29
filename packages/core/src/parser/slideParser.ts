@@ -8,7 +8,7 @@ import MarkdownIt from 'markdown-it';
 import yaml from 'js-yaml';
 import { Slide, SlideFrontmatter, createSlide, type HeadingPreferences } from '../models/slide';
 import type { VideoAudioPolicy, VideoItemSpec } from '../models/deckItem';
-import { parseActionLinks } from './actionLinkParser';
+import { parseActionLinks, annotateInlineActionIds } from './actionLinkParser';
 import { parseActionBlocks } from './actionBlockParser';
 import { annotateHeadingStyle, resolveHeadingPreferences } from './headingStyle';
 import { parseDiagramBlocks } from './diagramBlockParser';
@@ -343,6 +343,13 @@ function parseSlideContent(index: number, rawContent: string, options: ParseSlid
   // Strip position markers — they must not appear in the final slide HTML
   html = html.replace(/<!--\s*__vcm-\d+\s*-->/g, '');
 
+  // Step 6 (hoisted): inline action links are parsed from the original
+  // content, and their anchors get the same data-action-id hooks as injected
+  // action-block buttons — fragment mapping and the auto-pilot demo timing
+  // key off that attribute.
+  const inlineElements = parseActionLinks(content, index);
+  html = annotateInlineActionIds(html, inlineElements);
+
   // Create base slide
   const slide = createSlide(index, content, html, frontmatter, checkpoint);
   // Set id from comment if found (prevents parseSlides from overwriting it)
@@ -354,9 +361,6 @@ function parseSlideContent(index: number, rawContent: string, options: ParseSlid
   if (voiceCues.length > 0) {
     slide.voiceCues = voiceCues;
   }
-  
-  // Step 6: Parse interactive action links from original content (inline links still parsed)
-  const inlineElements = parseActionLinks(content, index);
   
   // Step 7: Merge block elements and inline elements into interactiveElements
   slide.interactiveElements = [...actionBlockResult.elements, ...inlineElements];
