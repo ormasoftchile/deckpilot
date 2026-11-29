@@ -13,6 +13,7 @@ import {
   extractSlideText,
   extractFragmentTexts,
   extractFragmentDiagramSet,
+  computeFragmentRevealOffsets,
 } from '../../../packages/extension/src/recording/autoPilot';
 import { parseDeck } from '../../../packages/core/src/parser/deckParser';
 import { annotateInlineActionIds } from '../../../packages/core/src/parser/actionLinkParser';
@@ -236,14 +237,13 @@ describe('inline action links — fragment placement (regression)', () => {
 });
 
 describe('auto-pilot cue-driven fragment scheduling', () => {
-  it('plays each script cue AFTER the fragments it covers are revealed (audio never leads content)', async () => {
+  it('reveals each bullet INSIDE its narrated clip, with no dead-air beats', async () => {
     const result = await parseDeck(
       '---\nslideBreak: marker\n---\n' +
       '## Title\n\nFirst prose block.\n\nSecond prose block.\n\n[Open](action:file.open?path=a.ts)\n',
       '/tmp/cue-slice.deck.md',
     );
     const slide = result.deck!.slides[0];
-    // Script cues (sidecar-style): 2 plain-string cues over the slide's blocks.
     slide.cues = [
       'First sentence covering the title and first block.',
       'Second sentence covering the second block.',
@@ -251,19 +251,74 @@ describe('auto-pilot cue-driven fragment scheduling', () => {
 
     const plan = buildAutoPilotPlan([slide], { minDisplayMs: 500 });
     const labels = plan.map(s => s.label);
-    const firstCue = labels.findIndex(l => l.startsWith('Cue 1:'));
-    const secondCue = labels.findIndex(l => l.startsWith('Cue 2:'));
+    const cue1 = labels.findIndex(l => l.startsWith('Cue 1:'));
+    const cue2 = labels.findIndex(l => l.startsWith('Cue 2:'));
 
-    expect(firstCue, 'cue 1 must be planned').to.be.at.least(0);
-    // Everything cue 1 narrates (title + first block) is revealed first...
-    expect(labels.indexOf('Reveal fragment 1 on slide 1')).to.be.lessThan(firstCue);
-    expect(labels.indexOf('Reveal fragment 2 on slide 1')).to.be.lessThan(firstCue);
-    // ...and cue 1 finishes before the content only cue 2 narrates appears.
-    expect(firstCue).to.be.lessThan(labels.indexOf('Reveal fragment 3 on slide 1'));
-    expect(secondCue).to.be.greaterThan(labels.indexOf('Reveal fragment 3 on slide 1'));
-    // The demo fires after its narration, not before.
+    expect(cue1, 'cue 1 must be planned').to.be.at.least(0);
+    // The clip drives the reveals: cue 1 starts with its first fragment and
+    // its second fragment reveals mid-clip — never before the clip, never in
+    // a silent beat after it.
+    expect(labels.indexOf('Reveal fragment 1 on slide 1')).to.be.lessThan(cue1);
+    expect(cue1).to.be.lessThan(labels.indexOf('Reveal fragment 2 on slide 1'));
+    expect(cue2).to.be.lessThan(labels.indexOf('Reveal fragment 4 on slide 1'));
+    // No flat "Fragment N: display" silence beats remain in cue-driven slices.
+    expect(labels.some(l => /^Fragment \d+: display$/.test(l))).to.equal(false);
+    // The demo fires after its narration.
     const trigger = labels.findIndex(l => l.startsWith('Execute action:'));
-    expect(secondCue).to.be.lessThan(trigger);
+    expect(trigger).to.be.greaterThan(cue2);
+  });
+
+  it('spans each cue group exactly across the clip (no gaps between cues)', async () => {
+    const result = await parseDeck(
+      '---\nslideBreak: marker\n---\n## Title\n\nAlpha block.\n\nBeta block.\n',
+      '/tmp/cue-span.deck.md',
+    );
+    const slide = result.deck!.slides[0];
+    const cueTexts = [
+      'First sentence covering the title and alpha block.',
+      'Second sentence covering the beta block.',
+    ];
+    slide.cues = cueTexts as never;
+
+    const plan = buildAutoPilotPlan([slide], { minDisplayMs: 500 });
+    const cue1Waits = plan.filter(s => s.label.startsWith('Cue 1'));
+    expect(cue1Waits.length).to.be.at.least(2); // one per fragment in the slice
+    const span = cue1Waits.reduce((n, s) => n + s.durationMs, 0);
+    expect(span).to.equal(calculateDisplayTime(cueTexts[0]));
+    // only the first wait of the group carries the narration marker
+    expect(cue1Waits.filter(s => s.narrationCues?.length).length).to.equal(1);
+  });
+});
+
+describe('computeFragmentRevealOffsets', () => {
+  it('reveals fragments at the clip position of their words', () => {
+    const offsets = computeFragmentRevealOffsets(
+      ['introduction', 'prepared actions', 'version control'],
+      'You get one workspace with prepared actions and files under version control.',
+      1000,
+    );
+    expect(offsets[0]).to.equal(0);
+    // "prepared actions" is spoken before "version control"
+    expect(offsets[1]).to.be.lessThan(offsets[2]!);
+    expect(offsets[1]!).to.be.greaterThan(0);
+    expect(offsets[2]!).to.be.at.most(1000);
+  });
+
+  it('falls back to an even split and stays monotonic', () => {
+    const offsets = computeFragmentRevealOffsets(
+      ['zzz', 'qqq', 'yyy'],
+      'Nothing here matches any fragment words at all.',
+      900,
+    );
+    expect(offsets).to.deep.equal([0, 300, 600]);
+    const monotonic = computeFragmentRevealOffsets(
+      ['alpha beta gamma', 'x', 'alpha'],
+      'alpha alpha alpha',
+      400,
+    );
+    for (let i = 1; i < monotonic.length; i++) {
+      expect(monotonic[i]).to.be.greaterThan(monotonic[i - 1]);
+    }
   });
 });
 

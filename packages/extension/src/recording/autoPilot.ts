@@ -311,8 +311,28 @@ export function buildAutoPilotPlan(
         let covered = 0;
         for (let ci = 0; ci < slideCues.length; ci++) {
           const boundary = Math.ceil(((ci + 1) * slide.fragmentCount) / slideCues.length);
-          // Reveal this cue's slice first — content before narration.
+          const slice: number[] = [];
           for (let fi = covered + 1; fi <= boundary; fi++) {
+            slice.push(fi);
+          }
+          const cue = slideCues[ci];
+          const cueMs = Math.min(
+            calculateDisplayTime(cue.text, cfg, measuredDurations.get(cue)),
+            MAX_SLIDE_DISPLAY_MS,
+          );
+          // Tight coupling: the narration clip IS the timeline. Each fragment
+          // reveals at the moment the clip reaches its words (word-position
+          // matching against the cue text) — no flat beats before the clip,
+          // and the next clip starts as this one ends: no dead air between
+          // cues, bullets exactly when spoken.
+          const revealOffsets = computeFragmentRevealOffsets(
+            slice.map(fi => fragmentTexts.get(fi) ?? ''),
+            cue.text,
+            cueMs,
+          );
+          let last = 0;
+          for (let j = 0; j < slice.length; j++) {
+            const fi = slice[j];
             notableOrdinal++;
             steps.push({
               type: 'advance',
@@ -321,30 +341,23 @@ export function buildAutoPilotPlan(
               fragmentIndex: fi,
               label: `Reveal fragment ${fi} on slide ${si + 1}`,
             });
+            const until = j + 1 < slice.length ? revealOffsets[j + 1] : cueMs;
             steps.push({
               type: 'wait',
-              durationMs: cfg.minDisplayMs,
+              durationMs: Math.max(0, until - last),
               slideIndex: si,
               fragmentIndex: fi,
-              label: `Fragment ${fi}: display`,
+              label: j === 0
+                ? `Cue ${ci + 1}: "${truncate(cue.text, 40)}"`
+                : `Cue ${ci + 1} continues`,
+              ...(j === 0 ? {
+                narrationCues: [{ cueIndex: cues.indexOf(cue) + 1, offsetMs: 0 }],
+              } : {}),
             });
+            last = until;
           }
-          // Narrate the slice with all of its content visible.
-          const cue = slideCues[ci];
-          const cueMs = Math.min(
-            calculateDisplayTime(cue.text, cfg, measuredDurations.get(cue)),
-            MAX_SLIDE_DISPLAY_MS,
-          );
-          steps.push({
-            type: 'wait',
-            durationMs: cueMs,
-            slideIndex: si,
-            fragmentIndex: Math.max(boundary, 1),
-            label: `Cue ${ci + 1}: "${truncate(cue.text, 40)}"`,
-            narrationCues: [{ cueIndex: cues.indexOf(cue) + 1, offsetMs: 0 }],
-          });
           // The slice's demos fire after their narration, not before.
-          for (let fi = covered + 1; fi <= boundary; fi++) {
+          for (const fi of slice) {
             triggerForFragment(fi, true);
           }
           covered = boundary;
@@ -450,6 +463,55 @@ export function buildAutoPilotPlan(
     timelineStartMs += step.durationMs;
   }
   return steps;
+}
+
+/**
+ * Compute when each fragment of a cue's slice should reveal, relative to the
+ * cue's clip (0 = clip start, cueMs = clip end). Tightly ties bullets to the
+ * narrated audio: a fragment reveals when the clip REACHES ITS WORDS — the
+ * first occurrence of any of its significant words in the cue text — falling
+ * back to an even split when nothing matches. Always monotonic, first
+ * fragment at 0.
+ */
+export function computeFragmentRevealOffsets(
+  fragmentTexts: readonly string[],
+  cueText: string,
+  cueMs: number,
+): number[] {
+  const n = fragmentTexts.length;
+  const offsets = new Array<number>(n).fill(0);
+  if (n <= 1 || cueMs <= 0) {
+    return offsets;
+  }
+  const words = (text: string): string[] =>
+    text.toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 0);
+  const cueWords = words(cueText);
+
+  for (let j = 1; j < n; j++) {
+    // Even-split slot as the default target for this fragment.
+    let target = Math.round((cueMs * j) / n);
+    const fragWords = words(fragmentTexts[j] ?? '');
+    let found = -1;
+    for (const word of fragWords) {
+      if (word.length < 3) {
+        continue;
+      }
+      const idx = cueWords.indexOf(word);
+      if (idx !== -1 && (found === -1 || idx < found)) {
+        found = idx;
+      }
+    }
+    if (found !== -1 && cueWords.length > 0) {
+      target = Math.round((found / cueWords.length) * cueMs);
+    }
+    offsets[j] = target;
+  }
+
+  // Monotonic: every reveal lands, strictly after the previous one.
+  for (let j = 1; j < n; j++) {
+    offsets[j] = Math.min(cueMs, Math.max(offsets[j], offsets[j - 1] + 1));
+  }
+  return offsets;
 }
 
 /**
