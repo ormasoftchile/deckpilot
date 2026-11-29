@@ -175,6 +175,8 @@ export class RecorderOrchestrator {
   private stopped = false;
   private outputReady = false;
   private error: string | undefined;
+  private spawnedAtMs = 0;
+  private outputReadyAtMs = 0;
 
   constructor(
     private config: RecorderConfig,
@@ -245,6 +247,7 @@ export class RecorderOrchestrator {
       // against the shell (which inherits the user session) rather than
       // Code Helper (Plugin) directly.  The shell execs into ffmpeg, so
       // stdin still reaches the recorder process for graceful quit.
+      this.spawnedAtMs = Date.now();
       this.process = cp.spawn(this.resolvedStartCmd, [], {
         shell: true,
         detached: false,
@@ -319,6 +322,7 @@ export class RecorderOrchestrator {
         return false;
       }
       this.outputReady = true;
+      this.outputReadyAtMs = Date.now();
       this.outputChannel.appendLine('[Recorder] Output media ready');
       return true;
     } catch (err) {
@@ -438,6 +442,15 @@ export class RecorderOrchestrator {
 
   hasConfirmedOutputReady(): boolean {
     return this.outputReady;
+  }
+
+  /**
+   * Best wall-clock estimate of the capture's t=0: the moment the output
+   * media first appeared (≈ first captured frame), falling back to the
+   * spawn instant. Used to align the session timeline to the capture clock.
+   */
+  captureAnchorMs(): number | undefined {
+    return this.outputReadyAtMs || this.spawnedAtMs || undefined;
   }
 
   /**
