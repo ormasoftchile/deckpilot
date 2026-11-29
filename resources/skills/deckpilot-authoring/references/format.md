@@ -103,6 +103,71 @@ Only the slide title is affected — `###`+ sub-headings (e.g. inside
 `deckPilot.heading.align` / `deckPilot.heading.rule` change the default for
 all decks; frontmatter overrides the settings.
 
+## Deck frontmatter reference
+
+```yaml
+---
+title: My Talk
+author: Your Name
+---
+```
+
+| Field | Purpose |
+|-------|---------|
+| `title` | Deck title (window, toolbar, exports). |
+| `author` | Author name (metadata, export scripts). |
+| `basePath` | Resolve relative action/render paths against this directory. |
+| `content` | Import the slide body from an external markdown file. |
+| `slideBreak` | How slides split: `blank` (2+ blank lines), `marker` (`<!-- slide -->`), `heading`/`h1`/`h2`… (default: `heading`, splits on `#`/`##`). |
+| `heading` | Slide-title look: `{align: center\|left, rule: true\|false}`. |
+| `listFragmentMode` | `all` (lists reveal as one block, default) or `each` (item by item). |
+| `options` | Presentation options (next table). |
+| `appearance` | Color/font overrides: `{style, mode: auto\|light\|dark, contrast: auto\|normal\|high}`. |
+| `theme` | Diagram theme name. |
+| `diagrams` | Deck-wide diagram defaults: `{theme: …}`; fence attributes override. |
+| `scenes` | Named scene anchors: `- {name: proof, slide: 6}`. |
+| `autoRecord` | Auto-recording pacing: `{wordsPerMinute, minDisplayMs, fileViewMs, actionDelayMs, postActionMs, initialDelayMs, finalDelayMs, narrationGapMs}`. |
+| `recording` | `{maxDuration, windowScope}` recording bounds and capture scope. |
+| `export` | `{outputDir}` for exported artifacts. |
+| `env` | Environment declarations (see `sidecar.md`). |
+
+### `options:`
+
+| Field | Purpose |
+|-------|---------|
+| `toolbar` | Floating toolbar: `false`, `true`, or a list of buttons (`sidebar`, `panel`, `terminal`, `activityBar`, `zenMode`). |
+| `zenMode` | Enter Zen Mode when the presentation starts. |
+| `showSlideNumbers` | Slide counter in the navigation bar. |
+| `showProgress` | Progress bar. |
+| `fontSize` | `small`, `medium` (default), or `large`. |
+| `theme` | `dark` or `light`. |
+| `transition` | `slide` or `fade`. |
+| `mode` | `presentation` or `onboarding`. |
+
+### Slide frontmatter
+
+Placed at the top of a slide (or a frontmatter-only block above it):
+
+| Field | Purpose |
+|-------|---------|
+| `id` | Stable slide id for sidecar references (overrides the heading slug). |
+| `title` | Slide title metadata. |
+| `notes` | Speaker notes. |
+| `onEnter` | Actions to run automatically when the slide becomes active. |
+| `checkpoint` | Named onboarding checkpoint. |
+| `heading` | Per-slide slide-title override (wins over the deck's `heading:`). |
+
+### Video items
+
+A slide that is a `:::video` block carries:
+
+| Field | Purpose |
+|-------|---------|
+| `id` | Item id (sidecar references). |
+| `src` | Video file path. |
+| `trimStartMs` / `trimEndMs` | Trim the clip to this range. |
+| `audio` | `mute`, `preserve`, or `duck` (duck narration-friendly). |
+
 ## Fragments
 
 By default, **each block-level element on a slide reveals one step at a time** as the presenter presses `→`. Use `<!-- group -->` to reveal multiple blocks together. There is no opt-in marker — fragments are the default.
