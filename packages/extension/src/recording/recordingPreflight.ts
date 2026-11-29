@@ -69,6 +69,8 @@ export interface RecordingChecklistInput {
   platform: NodeJS.Platform;
   /** Resolved capture start command (platform built-in default applied) */
   captureCommand: string;
+  /** Configured capture screen (macOS built-in capture, e.g. "2:none") */
+  captureScreen?: string;
   /** Whether `ffmpeg` was found on PATH (undefined when not applicable) */
   ffmpegAvailable: boolean | undefined;
   /** Number of narration cues authored in the deck */
@@ -93,7 +95,7 @@ export function buildRecordingChecklist(input: RecordingChecklistInput): Recordi
       ok: hasCapture,
       required: true,
       detail: hasCapture
-        ? `${input.captureCommand === getBuiltInCaptureCommand(input.platform) ? 'built-in capture' : 'custom command'} configured`
+        ? `${input.captureCommand === getBuiltInCaptureCommand(input.platform) ? 'built-in capture' : 'custom command'} configured${input.captureScreen ? ` · screen ${input.captureScreen}` : ''}`
         : `no capture command configured (deckPilot.recording.startCommand)`,
     },
     {
@@ -217,6 +219,7 @@ export async function gatherRecordingChecklist(
   return buildRecordingChecklist({
     platform: process.platform,
     captureCommand: config.startCommand,
+    captureScreen: config.screenDevice,
     ffmpegAvailable,
     cueCount,
     narrationProjectExists,
