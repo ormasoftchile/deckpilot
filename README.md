@@ -371,6 +371,14 @@ the walkthrough by their measured timing instead. **Deckpilot: Check Recording
 Setup** shows the full checklist (capture command, ffmpeg, cues, takes) before
 you start.
 
+### Multi-monitor setups
+
+The built-in macOS capture records a whole display. On multi-monitor
+machines, run **Deckpilot: Select Capture Screen** to pick which one —
+each screen is listed with its resolution (e.g. `Capture screen 1 —
+1920x1080`) and the choice is saved to `deckPilot.recording.screenDevice`.
+Also available as a button in **Deckpilot: Check Recording Setup**.
+
 ### Recording polish (automatic)
 
 - Narration takes are scheduled by their **audible** span — breathing room at

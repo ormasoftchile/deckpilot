@@ -41,6 +41,9 @@ import {
     getRecorderConfig,
 } from './recording/recorderOrchestrator';
 import {
+    listCaptureScreens,
+} from './recording/captureDevices';
+import {
     enforceRecordingPreflight,
     formatChecklist,
     gatherRecordingChecklist,
@@ -978,6 +981,46 @@ export function activate(context: vscode.ExtensionContext): DeckpilotDiagramAPI 
         () => runAutoRecordPipeline('narrated'),
     );
 
+    const selectCaptureScreenDisposable = vscode.commands.registerCommand(
+        'deckPilot.selectCaptureScreen',
+        async () => {
+            if (process.platform !== 'darwin') {
+                void vscode.window.showInformationMessage(
+                    'Capture screen selection applies to the built-in macOS capture. ' +
+                    'On other platforms configure deckPilot.recording.startCommand.',
+                );
+                return;
+            }
+            const config = vscode.workspace.getConfiguration('deckPilot.recording');
+            const current = config.get<string>('screenDevice') ?? '';
+            const screens = await vscode.window.withProgress(
+                { location: vscode.ProgressLocation.Notification, title: 'Detecting capture screens…' },
+                () => listCaptureScreens(),
+            );
+            if (screens.length === 0) {
+                void vscode.window.showWarningMessage('No capture screens detected — is ffmpeg installed?');
+                return;
+            }
+            const selection = await vscode.window.showQuickPick(
+                screens.map(screen => ({
+                    label: `${screen.name}${screen.resolution ? ` — ${screen.resolution}` : ''}`,
+                    description: `${screen.index}:none`,
+                    detail: `${screen.index}:none` === current ? 'currently selected' : undefined,
+                    screen,
+                })),
+                { placeHolder: `Select the display to record (current: ${current || 'default'})` },
+            );
+            if (!selection) {
+                return;
+            }
+            const value = `${selection.screen.index}:none`;
+            await config.update('screenDevice', value, vscode.ConfigurationTarget.Global);
+            void vscode.window.showInformationMessage(
+                `Recording screen set to ${selection.screen.name}${selection.screen.resolution ? ` (${selection.screen.resolution})` : ''}.`,
+            );
+        },
+    );
+
     const checkRecordingSetupDisposable = vscode.commands.registerCommand(
         'deckPilot.checkRecordingSetup',
         async () => {
@@ -994,7 +1037,9 @@ export function activate(context: vscode.ExtensionContext): DeckpilotDiagramAPI 
                 content = fs.readFileSync(deckPath, 'utf-8');
             }
             const items = await gatherRecordingChecklist(deckPath, content);
-            const actions = ['Open Recording Settings'];
+            const actions = process.platform === 'darwin'
+                ? ['Open Recording Settings', 'Select Capture Screen']
+                : ['Open Recording Settings'];
             if (items.find(i => i.id === 'cues')?.ok) {
                 actions.push('Record Narration');
             }
@@ -1007,6 +1052,8 @@ export function activate(context: vscode.ExtensionContext): DeckpilotDiagramAPI 
             );
             if (choice === 'Open Recording Settings') {
                 await vscode.commands.executeCommand('workbench.action.openSettings', 'deckPilot.recording');
+            } else if (choice === 'Select Capture Screen') {
+                await vscode.commands.executeCommand('deckPilot.selectCaptureScreen');
             } else if (choice === 'Record Narration') {
                 await vscode.commands.executeCommand('deckPilot.recordNarration');
             }
@@ -1325,6 +1372,7 @@ export function activate(context: vscode.ExtensionContext): DeckpilotDiagramAPI 
         renderNarratedVideoDisposable,
         autoRecordDisposable,
         checkRecordingSetupDisposable,
+        selectCaptureScreenDisposable,
         recordNarrationDisposable,
         cancelAutoRecordDisposable,
         extractMetadataToSidecarDisposable,

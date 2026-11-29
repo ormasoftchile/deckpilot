@@ -142,6 +142,10 @@
         "title": "Deckpilot: Check Recording Setup"
       },
       {
+        "command": "deckPilot.selectCaptureScreen",
+        "title": "Deckpilot: Select Capture Screen"
+      },
+      {
         "command": "deckPilot.chooseAppearance",
         "title": "Deckpilot: Choose Appearance"
       },
