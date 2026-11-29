@@ -22,8 +22,8 @@ export interface TakeAudioExtent {
   audibleMs: number;
 }
 
-const SILENCE_THRESHOLD_DB = -45;
-const SILENCE_MIN_MS = 50;
+const SILENCE_THRESHOLD_DB = -40;
+const SILENCE_MIN_MS = 80;
 
 /** Parse silencedetect output into edge silences. Pure — unit-tested. */
 export function parseSilenceEdges(
