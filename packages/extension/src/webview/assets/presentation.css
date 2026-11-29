@@ -369,12 +369,50 @@ html, body {
   font-weight: 600;
   text-align: center;
   letter-spacing: -0.02em;
+  /* Title section separator (frontmatter `heading: {rule: false}` opts out) */
+  border-bottom: 2px solid var(--border-color);
+  padding-bottom: 0.5rem;
 }
 
 #slide-content h2 {
   font-size: 2.25rem;
   margin-bottom: 1.25rem;
   font-weight: 500;
+  text-align: center;
+  border-bottom: 2px solid var(--border-color);
+  padding-bottom: 0.5rem;
+}
+
+/* Heading properties from frontmatter (`heading:` block).
+   Base look above = {align: center, rule: true}. Per-slide data attributes
+   are emitted at parse time and win over the deck-wide settings classes. */
+body.heading-align-left #slide-content h1,
+body.heading-align-left #slide-content h2 {
+  text-align: left;
+}
+body.heading-rule-off #slide-content h1,
+body.heading-rule-off #slide-content h2 {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+body #slide-content h1[data-heading-align="left"],
+body #slide-content h2[data-heading-align="left"] {
+  text-align: left;
+}
+body #slide-content h1[data-heading-align="center"],
+body #slide-content h2[data-heading-align="center"] {
+  text-align: center;
+}
+body #slide-content h1[data-heading-rule="off"],
+body #slide-content h2[data-heading-rule="off"] {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+body #slide-content h1[data-heading-rule="on"],
+body #slide-content h2[data-heading-rule="on"] {
+  border-bottom: 2px solid var(--border-color);
+  padding-bottom: 0.5rem;
 }
 
 #slide-content h3 {

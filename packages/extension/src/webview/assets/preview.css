@@ -236,6 +236,35 @@ html, body {
 .preview-slide-body h3,
 .preview-slide-body h4 { margin: 0.6em 0 0.3em; }
 
+/* Slide titles: sectioned look (centered + separator rule), matching the
+   presentation webview. Frontmatter `heading:` data attributes override. */
+.preview-slide-body h1,
+.preview-slide-body h2 {
+  text-align: center;
+  border-bottom: 2px solid var(--vscode-panel-border, #444);
+  padding-bottom: 0.35em;
+}
+body.heading-align-left .preview-slide-body h1,
+body.heading-align-left .preview-slide-body h2 {
+  text-align: left;
+}
+body.heading-rule-off .preview-slide-body h1,
+body.heading-rule-off .preview-slide-body h2 {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+body .preview-slide-body h1[data-heading-align="left"],
+body .preview-slide-body h2[data-heading-align="left"] { text-align: left; }
+body .preview-slide-body h1[data-heading-align="center"],
+body .preview-slide-body h2[data-heading-align="center"] { text-align: center; }
+body .preview-slide-body h1[data-heading-rule="off"],
+body .preview-slide-body h2[data-heading-rule="off"] { border-bottom: none; padding-bottom: 0; }
+body .preview-slide-body h1[data-heading-rule="on"],
+body .preview-slide-body h2[data-heading-rule="on"] {
+  border-bottom: 2px solid var(--vscode-panel-border, #444);
+  padding-bottom: 0.35em;
+}
+
 .preview-slide-body p { margin: 0.4em 0; }
 
 .preview-slide-body code {

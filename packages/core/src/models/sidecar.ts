@@ -43,6 +43,8 @@ export type SidecarItem = SidecarSlide;
 
 export interface SidecarDeck {
   appearance?: import('./appearance').AppearancePreferences;
+  /** Slide-title presentation defaults (mirrors DeckMetadata.heading) */
+  heading?: import('./slide').HeadingPreferences;
   title?: string;
   theme?: string;
   /** Base path for resolving relative file references in the deck (mirrors DeckMetadata.basePath) */
