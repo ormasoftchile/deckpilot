@@ -274,7 +274,9 @@ export function buildAutoPilotPlan(
       // cues, each cue covers a proportional slice of the fragments: reveal
       // the whole slice first (quick beats), then play the cue with its
       // content on screen. Actions inside the slice fire after their cue.
-      const cueDriven = sequenceCuesAfterReveals && slideCues.length > 1;
+      // Script cues pace the slide: with cues present, reveals spread INSIDE
+      // the clips (see the cueDriven branch below).
+      const cueDriven = sequenceCuesAfterReveals;
 
       // Fire the actions whose button lives in fragment fi (after a minimum
       // on-screen beat when no narration covers them).
@@ -316,10 +318,25 @@ export function buildAutoPilotPlan(
             slice.push(fi);
           }
           const cue = slideCues[ci];
-          const cueMs = Math.min(
+          const cueMs = Math.round(Math.min(
             calculateDisplayTime(cue.text, cfg, measuredDurations.get(cue)),
             MAX_SLIDE_DISPLAY_MS,
-          );
+          ));
+          if (slice.length === 0) {
+            // More cues than fragments: the clip still plays (over the
+            // already-visible content) — cues are never dropped from the
+            // timeline or the assembled audio.
+            notableOrdinal++;
+            steps.push({
+              type: 'wait',
+              durationMs: cueMs,
+              slideIndex: si,
+              fragmentIndex: slide.fragmentCount,
+              label: `Cue ${cues.indexOf(cue) + 1}: "${truncate(cue.text, 40)}"`,
+              narrationCues: [{ cueIndex: cues.indexOf(cue) + 1, offsetMs: 0 }],
+            });
+            continue;
+          }
           // Tight coupling: the narration clip IS the timeline. Each fragment
           // reveals at the moment the clip reaches its words (word-position
           // matching against the cue text) — no flat beats before the clip,
@@ -342,16 +359,17 @@ export function buildAutoPilotPlan(
               label: `Reveal fragment ${fi} on slide ${si + 1}`,
             });
             const until = j + 1 < slice.length ? revealOffsets[j + 1] : cueMs;
+            const cueNumber = cues.indexOf(cue) + 1;
             steps.push({
               type: 'wait',
               durationMs: Math.max(0, until - last),
               slideIndex: si,
               fragmentIndex: fi,
               label: j === 0
-                ? `Cue ${ci + 1}: "${truncate(cue.text, 40)}"`
-                : `Cue ${ci + 1} continues`,
+                ? `Cue ${cueNumber}: "${truncate(cue.text, 40)}"`
+                : `Cue ${cueNumber} continues`,
               ...(j === 0 ? {
-                narrationCues: [{ cueIndex: cues.indexOf(cue) + 1, offsetMs: 0 }],
+                narrationCues: [{ cueIndex: cueNumber, offsetMs: 0 }],
               } : {}),
             });
             last = until;
@@ -412,22 +430,6 @@ export function buildAutoPilotPlan(
         // Fire all elements whose button is inside this specific fragment
         triggerForFragment(fi, fragCue !== undefined);
       }
-      }
-
-      if (sequenceCuesAfterReveals && !cueDriven) {
-        // A single script cue narrates the whole slide: play it after the
-        // slide has built up (cueDriven above handles multi-cue scripts).
-        const trailingCues = slideCues;
-        for (const cue of trailingCues) {
-          steps.push({
-            type: 'wait',
-            durationMs: calculateDisplayTime(cue.text, cfg, measuredDurations.get(cue)),
-            slideIndex: si,
-            fragmentIndex: slide.fragmentCount,
-            label: `Slide ${si + 1}: "${truncate(cue.text, 40)}"`,
-            narrationCues: [{ cueIndex: cues.indexOf(cue) + 1, offsetMs: 0 }],
-          });
-        }
       }
     } else {
       // No fragments — trigger all interactive elements on slide load
