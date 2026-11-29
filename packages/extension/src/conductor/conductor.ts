@@ -182,6 +182,7 @@ export class Conductor implements vscode.Disposable {
   private captureLeadMs: number | undefined;
   private recordingZenEntered = false;
   private autoPilotPlanOriginMs: number | undefined;
+  private narrationClipEndWallMs: number | undefined;
   private autoPilotRunning = false;
   private editorDemo: {
     existingTabs: Set<vscode.Tab>;
@@ -1260,6 +1261,12 @@ export class Conductor implements vscode.Disposable {
 
     let firstStepIndex = 0;
     const initialStep = plan[0];
+
+    // The plan clock's origin is the FIRST step's start — timelineStartMs[0]
+    // is 0 there, so every later step can resync against it.
+    this.autoPilotPlanOriginMs = Date.now();
+    this.narrationClipEndWallMs = undefined;
+
     if (initialStep?.type === 'wait' && initialStep.label === 'Initial delay') {
       await this.executeAutoPilotStep(initialStep);
       firstStepIndex = 1;
@@ -1268,12 +1275,6 @@ export class Conductor implements vscode.Disposable {
     // Re-enter the first item after pre-roll. This event is the exact anchor
     // for its narration and restarts a video that may have previewed on open.
     await this.goToSlide(0);
-
-    // Execute the plan against its own clock: any real time an earlier step
-    // overran (advance round-trips, demo cleanups, render lateness) is
-    // absorbed by the next timed step instead of accumulating — otherwise
-    // every later clip drifts late and the gaps between narration grow.
-    this.autoPilotPlanOriginMs = Date.now();
 
     // Execute the plan
     try {
@@ -1345,6 +1346,7 @@ export class Conductor implements vscode.Disposable {
   private async cleanupAutoPilotRun(): Promise<void> {
     this.autoPilotRunning = false;
     this.autoPilotPlanOriginMs = undefined;
+    this.narrationClipEndWallMs = undefined;
     this.notifyStatus();
     await this.flushDemoCleanup();
     await this.restoreEditorDemo();
@@ -1447,12 +1449,31 @@ export class Conductor implements vscode.Disposable {
     this.outputChannel.appendLine(`[AutoPilot] >> ${step.type} (${step.durationMs}ms) — ${step.label}`);
 
     if (step.type !== 'play-video') {
+      const markers = step.narrationCues ?? [];
+      if (markers.length > 0 && this.narrationClipEndWallMs !== undefined) {
+        // HARD BOUNDARY: a narration clip may never start before the
+        // previous clip's audio finishes — the plan clock can resync
+        // scheduling, but it cannot shorten audio that is already placed.
+        const holdMs = this.narrationClipEndWallMs - Date.now();
+        if (holdMs > 0) {
+          this.outputChannel.appendLine(`[AutoPilot]   holding ${Math.round(holdMs)}ms — previous clip still playing`);
+          await this.delay(holdMs);
+        }
+      }
       const stepStartMs = this.recordingState.getElapsedMs();
-      for (const cue of step.narrationCues ?? []) {
+      for (const cue of markers) {
         this.recordingState.recordEventAt(
           createNarrationCueStartedEvent(step.slideIndex, cue.cueIndex),
           stepStartMs + cue.offsetMs,
         );
+      }
+      if (markers.length > 0) {
+        const first = markers[0];
+        const measured =
+          this.narrationTimings.find(timing => timing.cueIndex === first.cueIndex)?.durationMs ??
+          first.durationMs ??
+          0;
+        this.narrationClipEndWallMs = Date.now() + (first.offsetMs ?? 0) + Math.max(0, measured);
       }
     }
 

@@ -318,6 +318,31 @@ describe('auto-pilot cue-driven fragment scheduling', () => {
   });
 });
 
+describe('narration markers carry clip spans', () => {
+  it('every marker in every scheduling path knows its clip length', async () => {
+    const result = await parseDeck(
+      '---\nslideBreak: marker\n---\n## Static\n\nText.\n\n<!-- slide -->\n\n## Driven\n\nAlpha.\n\nBeta.\n',
+      '/tmp/markers.deck.md',
+    );
+    const slides = result.deck!.slides;
+    slides[0].fragmentCount = 0;
+    slides[0].cues = ['Static cue one.', 'Static cue two.'] as never;
+    slides[1].cues = ['First sentence for alpha.', 'Second sentence for beta.'] as never;
+    const plan = buildAutoPilotPlan(slides, {}, [
+      { cueIndex: 1, text: 'Static cue one.', durationMs: 1000 },
+      { cueIndex: 2, text: 'Static cue two.', durationMs: 1000 },
+      { cueIndex: 3, text: 'First sentence for alpha.', durationMs: 1000 },
+      { cueIndex: 4, text: 'Second sentence for beta.', durationMs: 1000 },
+    ]);
+    const markers = plan.flatMap(s => s.narrationCues ?? []);
+    expect(markers.length).to.be.at.least(4);
+    for (const marker of markers) {
+      expect(marker.durationMs, `cue ${marker.cueIndex} must know its clip length`).to.be.a('number');
+      expect(marker.durationMs!).to.be.greaterThan(0);
+    }
+  });
+});
+
 describe('computeFragmentRevealOffsets', () => {
   it('reveals fragments at the clip position of their words', () => {
     const offsets = computeFragmentRevealOffsets(
