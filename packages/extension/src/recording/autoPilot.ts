@@ -355,6 +355,10 @@ export function buildAutoPilotPlan(
           const demoReturns: Array<{ el: (typeof allElements)[number]; triggerOffset: number }> = [];
           const cueNumber = cues.indexOf(cue) + 1;
           let last = 0;
+          // Wall time inserted by trigger-action steps (UI settle + post-action
+          // pause) that is not part of the clip clock: subtract it from the
+          // surrounding waits so demos never push later narration off schedule.
+          let triggerDebtMs = 0;
           // When the slice's single fragment is mentioned mid-clip, the clip
           // starts over the previous state and the reveal lands at its words.
           // The narration marker always sits at the clip's start.
@@ -398,12 +402,16 @@ export function buildAutoPilotPlan(
                 label: `Execute action: ${el.label}`,
               });
               demoReturns.push({ el, triggerOffset: last });
+              triggerDebtMs += AUTOPILOT_TRIGGER_COST_MS + cfg.postActionMs;
             }
             const until = j + 1 < slice.length ? revealOffsets[j + 1] : cueMs;
             const markerStep = revealOffsets[0] === 0 && j === 0;
+            const segmentMs = Math.max(0, until - last);
+            const waitMs = Math.max(0, segmentMs - triggerDebtMs);
+            triggerDebtMs = Math.max(0, triggerDebtMs - segmentMs);
             steps.push({
               type: 'wait',
-              durationMs: Math.max(0, until - last),
+              durationMs: waitMs,
               slideIndex: si,
               fragmentIndex: fi,
               label: markerStep
@@ -846,6 +854,15 @@ export function extractSlideText(content: string): string {
 
 /** Upper bound for a cue-less slide's reading-pace display time. */
 const MAX_SLIDE_DISPLAY_MS = 30_000;
+
+/**
+ * Real wall time a trigger-action step consumes beyond its planned 0ms:
+ * the executor settles the UI before the action fires (see conductor's
+ * executeAction) and pauses after it. The cue-driven scheduler subtracts
+ * this from the clip-clocked waits so demos do not push later narration
+ * off schedule. Keep in sync with AUTOPILOT_TRIGGER_SETTLE_MS in conductor.
+ */
+export const AUTOPILOT_TRIGGER_COST_MS = 300;
 
 /**
  * Calculate display time for a text based on word count and WPM.

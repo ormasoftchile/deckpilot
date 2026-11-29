@@ -15,6 +15,7 @@ import {
   extractFragmentDiagramSet,
   computeFragmentRevealOffsets,
   markDeferredReturns,
+  AUTOPILOT_TRIGGER_COST_MS,
 } from '../../../packages/extension/src/recording/autoPilot';
 import { parseDeck } from '../../../packages/core/src/parser/deckParser';
 import { annotateInlineActionIds } from '../../../packages/core/src/parser/actionLinkParser';
@@ -346,6 +347,28 @@ describe('computeFragmentRevealOffsets', () => {
     for (let i = 1; i < monotonic.length; i++) {
       expect(monotonic[i]).to.be.greaterThan(monotonic[i - 1]);
     }
+  });
+  it('keeps cue groups on the clip clock even with demos (trigger cost absorbed)', async () => {
+    const result = await parseDeck(
+      '---\nslideBreak: marker\n---\n## Title\n\nAlpha prose.\n\n[Open](action:file.open?path=a.ts)\n',
+      '/tmp/trigger-debt.deck.md',
+    );
+    const slide = result.deck!.slides[0];
+    slide.cues = [
+      'First sentence covering the title and alpha prose.',
+      'When I say the word, the link opens the fixture right here.',
+    ] as never;
+
+    const plan = buildAutoPilotPlan([slide], { minDisplayMs: 500, fileViewMs: 3000, postActionMs: 1200 });
+    const cue2Steps = plan.filter(s => s.label.startsWith('Cue 2'));
+    const span = cue2Steps.reduce((n, s) => n + s.durationMs, 0);
+    // The plan's waits plus the trigger's real cost (settle + postAction)
+    // total exactly the clip — the cost is absorbed, so later narration
+    // never drifts late.
+    const clip = Math.round(calculateDisplayTime(
+      'When I say the word, the link opens the fixture right here.',
+    ));
+    expect(span + AUTOPILOT_TRIGGER_COST_MS + 1200).to.equal(clip);
   });
 });
 
