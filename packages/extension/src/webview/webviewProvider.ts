@@ -41,6 +41,7 @@ import { Deck } from '@deckpilot/core/models/deck';
 import { ActionType } from '@deckpilot/core/models/action';
 import { injectBlockElements } from '@deckpilot/core/renderer/blockElementRenderer';
 import { SequenceErrorDetail } from '../actions/errors';
+import { headingSettingsClass } from '../utils/headingClass';
 import { appearanceCss, type ResolvedAppearance } from '@deckpilot/core/models/appearance';
 import type { AppearanceService } from '../services/appearanceService';
 
@@ -595,6 +596,7 @@ export class WebviewProvider implements vscode.Disposable {
     })();
     const fontSizeClass = `font-${(options.fontSize as string) || 'medium'}`;
     const modeClass = deckMode === 'onboarding' ? 'mode-onboarding' : 'mode-presentation';
+    const headingClass = headingSettingsClass();
     const appearance = this.currentDeck && this.appearanceService?.get(this.currentDeck);
     const appearanceStyle = appearance ? appearanceCss(appearance).replace(/"/g, '&quot;') : '';
     const fontUri = webview.asWebviewUri(vscode.Uri.joinPath(this.extensionUri,
@@ -610,7 +612,7 @@ export class WebviewProvider implements vscode.Disposable {
   <link href="${fontUri}" rel="stylesheet">
   <title>Presentation</title>
 </head>
-<body class="${themeClass} ${fontSizeClass} ${modeClass}${appearance ? ' adaptive-appearance' : ''}" style="${appearanceStyle}">
+<body class="${themeClass} ${fontSizeClass} ${modeClass}${headingClass ? ` ${headingClass}` : ''}${appearance ? ' adaptive-appearance' : ''}" style="${appearanceStyle}">
   ${appearance ? '<button id="appearance-menu" title="Appearance" aria-label="Appearance">Appearance</button>' : ''}
   <div id="presentation-container">
     <div id="progress-bar" class="hidden"></div>

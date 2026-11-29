@@ -74,6 +74,35 @@ Prints a greeting.
 <!-- /columns -->
 ```
 
+## Heading style
+
+Slide titles (`#` / `##`) render centered with a separator line under them,
+like a section header. Control it with a `heading:` property block — deck-wide
+in frontmatter, or per slide (the slide wins):
+
+```yaml
+---
+heading:
+  align: left     # center (default) | left
+  rule: false     # true (default) — separator line under the title
+---
+```
+
+Per slide, put the same block at the top of that slide:
+
+```markdown
+---
+heading:
+  align: left
+---
+# This title is left-aligned without a rule
+```
+
+Only the slide title is affected — `###`+ sub-headings (e.g. inside
+`<!-- columns -->`) stay left-aligned. Workspace settings
+`deckPilot.heading.align` / `deckPilot.heading.rule` change the default for
+all decks; frontmatter overrides the settings.
+
 ## Fragments
 
 By default, **each block-level element on a slide reveals one step at a time** as the presenter presses `→`. Use `<!-- group -->` to reveal multiple blocks together. There is no opt-in marker — fragments are the default.

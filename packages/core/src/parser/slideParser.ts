@@ -6,10 +6,11 @@
 import { matter } from './frontmatter';
 import MarkdownIt from 'markdown-it';
 import yaml from 'js-yaml';
-import { Slide, SlideFrontmatter, createSlide } from '../models/slide';
+import { Slide, SlideFrontmatter, createSlide, type HeadingPreferences } from '../models/slide';
 import type { VideoAudioPolicy, VideoItemSpec } from '../models/deckItem';
 import { parseActionLinks } from './actionLinkParser';
 import { parseActionBlocks } from './actionBlockParser';
+import { annotateHeadingStyle, resolveHeadingPreferences } from './headingStyle';
 import { parseDiagramBlocks } from './diagramBlockParser';
 import { parseRenderDirectives } from '../renderer';
 import { processLayoutComments } from './layoutCommentProcessor';
@@ -36,6 +37,9 @@ export interface ParseSlidesOptions {
   listFragmentMode?: ListFragmentMode;
   /** Line offset from stripped deck frontmatter. */
   lineOffset?: number;
+  /** Deck-level heading preferences (from deck frontmatter `heading:`).
+   *  Slide frontmatter `heading:` overrides these per slide. */
+  heading?: HeadingPreferences;
 }
 
 // Initialize markdown-it renderer
@@ -153,6 +157,15 @@ export function parseSlides(content: string, options: ParseSlidesOptions = {}): 
         slide.idExplicit = true;
       }
     }
+  }
+
+  // Apply heading style (deck `heading:` defaults, slide `heading:` wins).
+  // Done here so pending-frontmatter merging above is already reflected.
+  for (const slide of slides) {
+    slide.html = annotateHeadingStyle(
+      slide.html,
+      resolveHeadingPreferences(options.heading, slide.frontmatter?.heading),
+    );
   }
 
   // Validate for duplicate explicit IDs before uniquification renames them.
@@ -329,7 +342,7 @@ function parseSlideContent(index: number, rawContent: string, options: ParseSlid
   }
   // Strip position markers — they must not appear in the final slide HTML
   html = html.replace(/<!--\s*__vcm-\d+\s*-->/g, '');
-  
+
   // Create base slide
   const slide = createSlide(index, content, html, frontmatter, checkpoint);
   // Set id from comment if found (prevents parseSlides from overwriting it)

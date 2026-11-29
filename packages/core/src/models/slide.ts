@@ -10,6 +10,18 @@ import type { VideoItemSpec } from './deckItem';
 import type { SidecarCue } from './sidecar';
 
 /**
+ * Slide-title (h1/h2) presentation preferences from frontmatter.
+ * Declared deck-wide in `heading:` and per slide in slide frontmatter;
+ * the slide value wins.
+ */
+export interface HeadingPreferences {
+  /** Title alignment. Default: 'center'. */
+  align?: 'left' | 'center';
+  /** Separator line under the title. Default: true. */
+  rule?: boolean;
+}
+
+/**
  * YAML frontmatter structure for a slide
  */
 export interface SlideFrontmatter {
@@ -21,6 +33,8 @@ export interface SlideFrontmatter {
   onEnter?: ActionDefinition[];
   /** Checkpoint identifier for onboarding mode */
   checkpoint?: string;
+  /** Slide-title presentation override (wins over the deck's `heading:`) */
+  heading?: HeadingPreferences;
   /** Extensible properties */
   [key: string]: unknown;
 }

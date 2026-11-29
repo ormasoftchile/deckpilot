@@ -22,6 +22,8 @@ export interface RenderPreviewOptions {
   timing?: TimingSummary;
   initialBlocks?: Array<{ blockId: string; html: string }>;
   appearance?: ResolvedAppearance;
+  /** Heading settings classes (e.g. 'heading-align-left heading-rule-off') */
+  headingClass?: string;
   fontsUri?: vscode.Uri;
   webview: vscode.Webview;
   cspSource: string;
@@ -56,7 +58,7 @@ export function renderPreviewHtml(deck: Deck, opts: RenderPreviewOptions): strin
   <style id="appearance-tokens">${opts.appearance ? `.preview-body.adaptive-appearance .preview-slide-body{${appearanceCss(opts.appearance)}}` : ''}</style>
   <title>Preview: ${title}</title>
 </head>
-<body class="preview-body${opts.appearance ? ' adaptive-appearance' : ''}" data-deck-theme="${opts.appearance ? 'auto' : deckTheme}">
+<body class="preview-body${opts.headingClass ? ` ${opts.headingClass}` : ''}${opts.appearance ? ' adaptive-appearance' : ''}" data-deck-theme="${opts.appearance ? 'auto' : deckTheme}">
   <header class="preview-header">
     <span class="preview-title">${title}</span>
     <span class="preview-meta">

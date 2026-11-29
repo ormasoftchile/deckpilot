@@ -3,7 +3,7 @@
  * Per data-model.md and contracts/navigation-protocol.md
  */
 
-import { Slide } from './slide';
+import { Slide, type HeadingPreferences } from './slide';
 import { EnvDeclaration } from './env';
 import { DeckItem } from './deckItem';
 import type { AppearancePreferences } from './appearance';
@@ -87,6 +87,8 @@ export interface PresentationOptions {
  */
 export interface DeckMetadata {
   appearance?: AppearancePreferences;
+  /** Slide-title presentation defaults (overridable per slide) */
+  heading?: HeadingPreferences;
   /** Presentation title */
   title?: string;
   /** Author name */

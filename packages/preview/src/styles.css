@@ -95,6 +95,21 @@
   padding: 0 0.35em 1.3em;
 }
 .reveal h1, .reveal h2, .reveal h3 { text-transform: none; letter-spacing: -0.01em; }
+/* Slide titles: sectioned look (centered + separator rule), matching the
+   Deckpilot presentation webview. Frontmatter `heading:` data attributes
+   override per deck / per slide. */
+.reveal h1, .reveal h2 {
+  text-align: center;
+  border-bottom: 2px solid rgba(128, 128, 128, 0.35);
+  padding-bottom: 0.35em;
+}
+.reveal h1[data-heading-align="left"], .reveal h2[data-heading-align="left"] { text-align: left; }
+.reveal h1[data-heading-align="center"], .reveal h2[data-heading-align="center"] { text-align: center; }
+.reveal h1[data-heading-rule="off"], .reveal h2[data-heading-rule="off"] { border-bottom: none; padding-bottom: 0; }
+.reveal h1[data-heading-rule="on"], .reveal h2[data-heading-rule="on"] {
+  border-bottom: 2px solid rgba(128, 128, 128, 0.35);
+  padding-bottom: 0.35em;
+}
 .reveal p,
 .reveal li {
   font-size: 1em;

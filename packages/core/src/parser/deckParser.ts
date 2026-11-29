@@ -120,6 +120,7 @@ async function parseMarkdownDeck(
       headingLevels: breakCfg.headingLevels,
       listFragmentMode: resolveListFragmentMode(mergedMetadata.listFragmentMode),
       lineOffset: effectiveOffset,
+      heading: mergedMetadata.heading,
     });
 
     if (slides.length === 0) {
@@ -291,6 +292,7 @@ async function parseYamlDeck(
     headingLevels: breakCfg.headingLevels,
     listFragmentMode: resolveListFragmentMode(manifest.deck?.listFragmentMode),
     lineOffset: bodyOffset,
+    heading: manifest.deck?.heading,
   });
 
   if (slides.length === 0) {

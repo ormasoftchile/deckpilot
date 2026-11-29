@@ -201,6 +201,22 @@
     "configuration": {
       "title": "Deckpilot",
       "properties": {
+        "deckPilot.heading.align": {
+          "type": "string",
+          "default": "center",
+          "enum": [
+            "center",
+            "left"
+          ],
+          "scope": "resource",
+          "description": "Default alignment of slide titles (h1/h2). A deck or slide frontmatter `heading: {align: ...}` overrides this."
+        },
+        "deckPilot.heading.rule": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Show the separator line under slide titles (h1/h2). A deck or slide frontmatter `heading: {rule: false}` overrides this."
+        },
         "deckPilot.appearance.style": {
           "type": "string",
           "default": "default",

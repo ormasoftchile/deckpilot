@@ -12,6 +12,7 @@ import { readDeckContentImport } from '@deckpilot/core/parser';
 import { matter } from '@deckpilot/core/parser/frontmatter';
 import { collectWatchPaths } from './collectWatchPaths';
 import { renderPreviewError, renderPreviewHtml, RenderPreviewOptions } from './previewRenderer';
+import { headingSettingsClass } from '../utils/headingClass';
 import { WatchedSources } from './watchedSources';
 import { DiagramRendererRegistry } from '../renderer/diagram/registry';
 import { RenderBlockUpdatePayload } from '../webview/messages';
@@ -246,6 +247,7 @@ export class PreviewProvider implements vscode.Disposable {
       appearance,
       initialBlocks,
       timing: timingReport?.timing,
+      headingClass: headingSettingsClass(),
     });
     if (!waitForDiagrams) {
       void this.resolvePreviewDiagrams(result.deck.slides.map((slide) => slide.html), refreshVersion);

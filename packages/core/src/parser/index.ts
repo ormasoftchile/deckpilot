@@ -5,6 +5,7 @@
 export { parseDeck, isValidDeckFile, readDeckContentImport, type ParseResult } from './deckParser';
 export { parseSlides, renderMarkdown, getLastParseWarnings, getLastValidationDiagnostics } from './slideParser';
 export { parseActionLinks, parseActionUri, findActionLinks, type ActionLinkMatch, type ActionLinkParam } from './actionLinkParser';
+export { annotateHeadingStyle, resolveHeadingPreferences } from './headingStyle';
 export { parseActionBlocks, type ActionBlockParseResult, type ActionBlockParseError } from './actionBlockParser';
 export { resolveSidecarPath, sidecarExists, loadSidecar } from './sidecarLoader';
 export { mergeSidecarIntoSlides, mergeSidecarDeckMetadata } from './mergeEngine';
