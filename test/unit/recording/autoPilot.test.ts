@@ -147,7 +147,7 @@ describe('AutoPilot narration timing', () => {
   });
 
   it('reveals slide content INSIDE a single sidecar cue (clip-driven)', async () => {
-    const result = await parseDeck('## Some Slide\n\nContent', 'single-cue.md');
+    const result = await parseDeck('## Some Slide\n\nFirst block.\n\nSecond block.', 'single-cue.md');
     result.deck!.slides[0].cues = ['Narrate the complete slide.'];
 
     const plan = buildAutoPilotPlan(result.deck!.slides, {
@@ -169,7 +169,7 @@ describe('AutoPilot narration timing', () => {
   });
 
   it('reveals one content beat before each of multiple sidecar cues', async () => {
-    const result = await parseDeck('## Some Slide\n\nContent', 'multi-cue.md');
+    const result = await parseDeck('## Some Slide\n\nAlpha block.\n\nBeta block.', 'multi-cue.md');
     result.deck!.slides[0].cues = ['Heading cue.', 'Content cue.'];
 
     const plan = buildAutoPilotPlan(result.deck!.slides, {

@@ -4,14 +4,14 @@ Welcome the audience and explain the dual
 authoring model
 
 2
-00:00:34,300 --> 00:00:34,300
+00:00:31,800 --> 00:00:31,800
 Walk through the dependency installation
 output
 
 3
-00:00:50,800 --> 00:00:50,800
+00:00:45,800 --> 00:00:45,800
 Show the application starting up
 
 4
-00:00:50,800 --> 00:00:53,600
+00:00:45,800 --> 00:00:48,600
 Point out the port it binds to

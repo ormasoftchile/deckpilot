@@ -174,11 +174,10 @@ function tagElements(seg: string, options: ProcessFragmentsOptions): string {
 }
 
 function tagAutoElements(seg: string): string {
-  for (const heading of ['h1', 'h2', 'h3', 'h4', 'h5', 'h6']) {
-    const pattern = new RegExp(`(<${heading}\\b)(?![^>]*__frag)(?![^>]*data-no-fragment)([^>]*>)`, 'g');
-    seg = seg.replace(pattern, (_m, start: string, rest: string) => `${start}${rest.slice(0, -1)} __frag="fade">`);
-  }
-
+  // Headings do NOT auto-fragment: the slide title is its anchor and must be
+  // visible the moment the slide appears (a hidden title leaves a blank
+  // slide between transitions and during the first narration beats). Authors
+  // opt a heading into the reveal sequence with `<!-- .fragment -->`.
   for (const tag of ['p', 'ul', 'ol', 'blockquote', 'table', 'pre', 'figure']) {
     const pattern = new RegExp(`(<${tag}\\b)(?![^>]*__frag)(?![^>]*data-no-fragment)([^>]*>)`, 'g');
     seg = seg.replace(pattern, (_m, start: string, rest: string) => `${start}${rest.slice(0, -1)} __frag="fade">`);

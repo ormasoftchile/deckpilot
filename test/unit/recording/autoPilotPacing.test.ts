@@ -229,11 +229,11 @@ describe('inline action links — fragment placement (regression)', () => {
     const labels = plan.map(s => s.label);
     const trigger = labels.findIndex(l => l.startsWith('Execute action:'));
     expect(trigger, 'action must be planned').to.be.at.least(0);
-    // Every fragment reveal precedes the auto-fire — never at slide entry.
-    const revealIdx = labels.indexOf('Reveal fragment 3 on slide 1');
+    // The button is the second fragment (headings stay visible at slide
+    // entry): every reveal precedes the auto-fire, never at slide entry.
+    const revealIdx = labels.indexOf('Reveal fragment 2 on slide 1');
     expect(revealIdx, 'the button fragment must be revealed first').to.be.at.least(0);
     expect(revealIdx).to.be.lessThan(trigger);
-    // And the slide's own content reveals precede it too.
     expect(labels.indexOf('Reveal fragment 1 on slide 1')).to.be.lessThan(trigger);
   });
 });
@@ -248,7 +248,7 @@ describe('auto-pilot cue-driven fragment scheduling', () => {
     const slide = result.deck!.slides[0];
     slide.cues = [
       'First sentence covering the title and first block.',
-      'Second sentence covering the second block.',
+      'When I say the word, the link opens the demo fixture right here.',
     ] as never;
 
     const plan = buildAutoPilotPlan([slide], { minDisplayMs: 500 });
@@ -262,10 +262,11 @@ describe('auto-pilot cue-driven fragment scheduling', () => {
     // a silent beat after it.
     expect(labels.indexOf('Reveal fragment 1 on slide 1')).to.be.lessThan(cue1);
     expect(cue1).to.be.lessThan(labels.indexOf('Reveal fragment 2 on slide 1'));
-    expect(cue2).to.be.lessThan(labels.indexOf('Reveal fragment 4 on slide 1'));
+    // cue 2's lone fragment reveals DURING its clip (word-tied), not before.
+    expect(cue2).to.be.lessThan(labels.indexOf('Reveal fragment 3 on slide 1'));
     // No flat "Fragment N: display" silence beats remain in cue-driven slices.
     expect(labels.some(l => /^Fragment \d+: display$/.test(l))).to.equal(false);
-    // The demo fires after its narration.
+    // The demo fires with its narration, inside cue 2's clip.
     const trigger = labels.findIndex(l => l.startsWith('Execute action:'));
     expect(trigger).to.be.greaterThan(cue2);
   });

@@ -386,6 +386,18 @@ export function buildAutoPilotPlan(
             // Plain demos fire WITH their narration — at the moment their
             // fragment appears inside the clip. The clip continues over the
             // demo view; the (trimmed) return step closes it afterwards.
+            if (revealOffsets[0] === 0 && j === 0) {
+              // Clip starts exactly at this reveal: a zero-length marked wait
+              // anchors the narration at the reveal, BEFORE any trigger cost.
+              steps.push({
+                type: 'wait',
+                durationMs: 0,
+                slideIndex: si,
+                fragmentIndex: fi,
+                label: `Cue ${cueNumber}: "${truncate(cue.text, 40)}"`,
+                narrationCues: [{ cueIndex: cueNumber, offsetMs: 0 }],
+              });
+            }
             for (const el of allElements.filter(el => fragMap.get(el.action.id) === fi)) {
               if (actionCues.has(el.action.id)) {
                 continue; // explicit choreography keeps its post-clip hold
@@ -405,7 +417,6 @@ export function buildAutoPilotPlan(
               triggerDebtMs += AUTOPILOT_TRIGGER_COST_MS + cfg.postActionMs;
             }
             const until = j + 1 < slice.length ? revealOffsets[j + 1] : cueMs;
-            const markerStep = revealOffsets[0] === 0 && j === 0;
             const segmentMs = Math.max(0, until - last);
             const waitMs = Math.max(0, segmentMs - triggerDebtMs);
             triggerDebtMs = Math.max(0, triggerDebtMs - segmentMs);
@@ -414,12 +425,7 @@ export function buildAutoPilotPlan(
               durationMs: waitMs,
               slideIndex: si,
               fragmentIndex: fi,
-              label: markerStep
-                ? `Cue ${cueNumber}: "${truncate(cue.text, 40)}"`
-                : `Cue ${cueNumber} continues`,
-              ...(markerStep ? {
-                narrationCues: [{ cueIndex: cueNumber, offsetMs: 0 }],
-              } : {}),
+              label: `Cue ${cueNumber} continues`,
             });
             last = until;
           }
