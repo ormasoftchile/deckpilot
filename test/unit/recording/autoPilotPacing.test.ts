@@ -288,6 +288,32 @@ describe('auto-pilot cue-driven fragment scheduling', () => {
     // only the first wait of the group carries the narration marker
     expect(cue1Waits.filter(s => s.narrationCues?.length).length).to.equal(1);
   });
+  it('fires demos inside their narrated clip and trims the return hold (no demo blackouts)', async () => {
+    const result = await parseDeck(
+      '---\nslideBreak: marker\n---\n' +
+      '## Title\n\nProse here.\n\n[Open](action:file.open?path=a.ts)\n',
+      '/tmp/inline-demo.deck.md',
+    );
+    const slide = result.deck!.slides[0];
+    slide.cues = [
+      'First sentence for the title and prose.',
+      'When I say the word, the link opens the fixture right here.',
+    ] as never;
+
+    const plan = buildAutoPilotPlan([slide], { minDisplayMs: 500, fileViewMs: 3000 });
+    const labels = plan.map(s => s.label);
+    const trigger = labels.findIndex(l => l.startsWith('Execute action:'));
+    const cue2 = labels.findIndex(l => l.startsWith('Cue 2:'));
+
+    // The demo fires INSIDE cue 2's clip — with its narration, not after it.
+    expect(trigger).to.be.greaterThan(cue2);
+    const afterGroup = labels.findIndex((l, i) => i > trigger && l.startsWith('Advance to slide'));
+    expect(trigger).to.be.lessThan(afterGroup === -1 ? plan.length : afterGroup);
+    // The return step is trimmed by the clip tail: never a full silent hold.
+    const ret = plan.find(s => s.type === 'refocus');
+    expect(ret, 'expected a demo return step').to.not.equal(undefined);
+    expect(ret!.durationMs).to.be.at.most(3000);
+  });
 });
 
 describe('computeFragmentRevealOffsets', () => {

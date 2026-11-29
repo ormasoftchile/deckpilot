@@ -347,7 +347,23 @@ export function buildAutoPilotPlan(
             cue.text,
             cueMs,
           );
+          const demoReturns: Array<{ el: (typeof allElements)[number]; triggerOffset: number }> = [];
+          const cueNumber = cues.indexOf(cue) + 1;
           let last = 0;
+          // When the slice's single fragment is mentioned mid-clip, the clip
+          // starts over the previous state and the reveal lands at its words.
+          // The narration marker always sits at the clip's start.
+          if (revealOffsets[0] > 0) {
+            steps.push({
+              type: 'wait',
+              durationMs: revealOffsets[0],
+              slideIndex: si,
+              fragmentIndex: slice[0],
+              label: `Cue ${cueNumber}: "${truncate(cue.text, 40)}"`,
+              narrationCues: [{ cueIndex: cueNumber, offsetMs: 0 }],
+            });
+            last = revealOffsets[0];
+          }
           for (let j = 0; j < slice.length; j++) {
             const fi = slice[j];
             notableOrdinal++;
@@ -358,25 +374,60 @@ export function buildAutoPilotPlan(
               fragmentIndex: fi,
               label: `Reveal fragment ${fi} on slide ${si + 1}`,
             });
+            // Plain demos fire WITH their narration — at the moment their
+            // fragment appears inside the clip. The clip continues over the
+            // demo view; the (trimmed) return step closes it afterwards.
+            for (const el of allElements.filter(el => fragMap.get(el.action.id) === fi)) {
+              if (actionCues.has(el.action.id)) {
+                continue; // explicit choreography keeps its post-clip hold
+              }
+              notableOrdinal++;
+              const restoreEditors = (el.action.params?.autoRecord as { returnToDeck?: boolean } | undefined)?.returnToDeck === true;
+              steps.push({
+                type: 'trigger-action',
+                durationMs: 0,
+                slideIndex: si,
+                fragmentIndex: fi,
+                actionId: el.action.id,
+                ...(restoreEditors ? { restoreEditors: true } : {}),
+                label: `Execute action: ${el.label}`,
+              });
+              demoReturns.push({ el, triggerOffset: last });
+            }
             const until = j + 1 < slice.length ? revealOffsets[j + 1] : cueMs;
-            const cueNumber = cues.indexOf(cue) + 1;
+            const markerStep = revealOffsets[0] === 0 && j === 0;
             steps.push({
               type: 'wait',
               durationMs: Math.max(0, until - last),
               slideIndex: si,
               fragmentIndex: fi,
-              label: j === 0
+              label: markerStep
                 ? `Cue ${cueNumber}: "${truncate(cue.text, 40)}"`
                 : `Cue ${cueNumber} continues`,
-              ...(j === 0 ? {
+              ...(markerStep ? {
                 narrationCues: [{ cueIndex: cueNumber, offsetMs: 0 }],
               } : {}),
             });
             last = until;
           }
-          // The slice's demos fire after their narration, not before.
+          // Explicitly cued demos (autoRecord: {cue: N}) keep their post-clip
+          // choreography: the reserved cue plays over the demo hold.
           for (const fi of slice) {
-            triggerForFragment(fi, true);
+            for (const el of allElements.filter(el => fragMap.get(el.action.id) === fi)) {
+              const cued = actionCues.get(el.action.id);
+              if (!cued) {
+                continue;
+              }
+              notableOrdinal++;
+              addActionSteps(
+                steps, el, si, fi, cfg, cued.text, measuredDurations.get(cued),
+                cues.indexOf(cued) + 1,
+              );
+            }
+          }
+          // The clip tail already covered part of each demo's view hold.
+          for (const { el, triggerOffset } of demoReturns) {
+            pushDemoReturn(steps, el, si, cfg, cueMs - triggerOffset);
           }
           covered = boundary;
         }
@@ -482,23 +533,30 @@ export function computeFragmentRevealOffsets(
 ): number[] {
   const n = fragmentTexts.length;
   const offsets = new Array<number>(n).fill(0);
-  if (n <= 1 || cueMs <= 0) {
+  if (n === 0 || cueMs <= 0) {
     return offsets;
   }
   const words = (text: string): string[] =>
     text.toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 0);
   const cueWords = words(cueText);
 
-  for (let j = 1; j < n; j++) {
+  for (let j = 0; j < n; j++) {
+    // Multi-fragment slices anchor their first fragment at clip start (the
+    // slide's new content begins with the narration); single-fragment slices
+    // follow their words wherever they fall mid-clip.
+    if (j === 0 && n > 1) {
+      continue;
+    }
     // Even-split slot as the default target for this fragment.
     let target = Math.round((cueMs * j) / n);
+    const stem = (w: string): string => (w.length > 3 && w.endsWith('s') ? w.slice(0, -1) : w);
     const fragWords = words(fragmentTexts[j] ?? '');
     let found = -1;
     for (const word of fragWords) {
       if (word.length < 3) {
         continue;
       }
-      const idx = cueWords.indexOf(word);
+      const idx = cueWords.findIndex(cw => stem(cw) === stem(word));
       if (idx !== -1 && (found === -1 || idx < found)) {
         found = idx;
       }
@@ -606,6 +664,54 @@ function extractElementFragmentMap(html: string): Map<string, number> {
     }
   }
   return map;
+}
+
+/**
+ * Push the demo-return steps (view hold + cleanup) for an action whose demo
+ * already ran during a narration clip. The clip's tail covered part of the
+ * hold, so the return duration is trimmed by clipTailMs — no dead air after
+ * the narration ends.
+ */
+function pushDemoReturn(
+  steps: AutoPilotStep[],
+  el: { action: { id: string; type: string; params?: Record<string, unknown> }; label: string },
+  slideIndex: number,
+  cfg: AutoPilotConfig,
+  clipTailMs: number,
+): void {
+  const editorDemo = el.action.params?.autoRecord as { viewMs?: number; returnToDeck?: boolean } | undefined;
+  const restoreEditors = editorDemo?.returnToDeck === true;
+  const trim = (ms: number): number => Math.max(0, ms - clipTailMs);
+  if (restoreEditors) {
+    const requestedMs = typeof editorDemo?.viewMs === 'number' && Number.isFinite(editorDemo.viewMs) && editorDemo.viewMs >= 0
+      ? editorDemo.viewMs : cfg.fileViewMs;
+    steps.push({
+      type: 'restore-editors',
+      durationMs: trim(requestedMs),
+      slideIndex,
+      label: `View demo (${el.label}) then return to deck`,
+    });
+  } else if (el.action.type === 'terminal.run') {
+    steps.push({
+      type: 'wait',
+      durationMs: trim(cfg.fileViewMs),
+      slideIndex,
+      label: `View terminal output (${el.label})`,
+    });
+    steps.push({
+      type: 'close-panel',
+      durationMs: 0,
+      slideIndex,
+      label: 'Close terminal panel',
+    });
+  } else if (el.action.type === 'file.open' || el.action.type === 'editor.highlight') {
+    steps.push({
+      type: 'refocus',
+      durationMs: trim(cfg.fileViewMs),
+      slideIndex,
+      label: `View file (${el.label}) then return to deck`,
+    });
+  }
 }
 
 /**
