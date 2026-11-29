@@ -45,6 +45,7 @@ import {
     formatChecklist,
     gatherRecordingChecklist,
     hasBlockingGap,
+    loadNarrationFacts,
 } from './recording/recordingPreflight';
 import { recordingDeckName } from './recording/outputLayout';
 import { isExplicitDeckPath } from './deckRecognition';
@@ -686,13 +687,17 @@ export function activate(context: vscode.ExtensionContext): DeckpilotDiagramAPI 
 
                 // Fail BEFORE the show runs when capture prerequisites are
                 // missing — the full checklist, one modal, one-click fixes.
+                // One parse pass feeds both the checklist and narration loading.
                 let deckContent: string | undefined;
                 try {
                     deckContent = fs.readFileSync(targetDeckUri.fsPath, 'utf-8');
                 } catch {
                     deckContent = undefined;
                 }
-                if (!await enforceRecordingPreflight(targetDeckUri.fsPath, deckContent)) {
+                const narrationFacts = deckContent !== undefined
+                    ? await loadNarrationFacts(targetDeckUri.fsPath, deckContent, getRecorderConfig().outputDir)
+                    : undefined;
+                if (!await enforceRecordingPreflight(targetDeckUri.fsPath, deckContent, narrationFacts)) {
                     narrationWorkflowRunning = false;
                     return;
                 }
@@ -713,12 +718,23 @@ export function activate(context: vscode.ExtensionContext): DeckpilotDiagramAPI 
                         // timing instead of bouncing to Record Narration.
                         const noNarration = { project: undefined, timings: [] };
                         try {
-                            const document = await vscode.workspace.openTextDocument(targetDeckUri);
-                            const narrationSetup = await loadDeckNarrationSetup(
+                            const facts = narrationFacts ?? await loadNarrationFacts(
                                 targetDeckUri.fsPath,
-                                document.getText(),
+                                (await vscode.workspace.openTextDocument(targetDeckUri)).getText(),
                                 getRecorderConfig().outputDir,
                             );
+                            // Walkthrough never scaffolds a narration project:
+                            // without an existing one there is nothing to measure.
+                            if (mode === 'walkthrough' && !facts.narrationProjectExists) {
+                                return noNarration;
+                            }
+                            const narrationSetup = facts.setup;
+                            if (!narrationSetup) {
+                                if (mode === 'walkthrough') {
+                                    return noNarration;
+                                }
+                                throw new Error('This deck has no narration cues to record.');
+                            }
                             const project = await createNarrationProject(
                                 narrationSetup.cues,
                                 narrationSetup.narrationDirectory,
@@ -784,21 +800,27 @@ export function activate(context: vscode.ExtensionContext): DeckpilotDiagramAPI 
                         );
                         return choice === 'Start';
                     },
-                    openPresentation: async () => {
-                        const activeDeckPath = conductor?.getDeck()?.filePath;
-                        if (conductor?.isActive() && activeDeckPath &&
-                            path.normalize(activeDeckPath) === path.normalize(targetDeckUri.fsPath)) {
-                            await conductor.refreshDeckFromDisk();
-                        } else {
-                            await vscode.commands.executeCommand(
-                                'deckPilot.openPresentation',
-                                targetDeckUri,
-                            );
-                        }
-                        return conductor?.isActive() === true &&
-                            path.normalize(conductor.getDeck()?.filePath ?? '') ===
-                                path.normalize(targetDeckUri.fsPath);
-                    },
+                    openPresentation: async () => vscode.window.withProgress(
+                        {
+                            location: vscode.ProgressLocation.Notification,
+                            title: 'Opening presentation…',
+                        },
+                        async () => {
+                            const activeDeckPath = conductor?.getDeck()?.filePath;
+                            if (conductor?.isActive() && activeDeckPath &&
+                                path.normalize(activeDeckPath) === path.normalize(targetDeckUri.fsPath)) {
+                                await conductor.refreshDeckFromDisk();
+                            } else {
+                                await vscode.commands.executeCommand(
+                                    'deckPilot.openPresentation',
+                                    targetDeckUri,
+                                );
+                            }
+                            return conductor?.isActive() === true &&
+                                path.normalize(conductor.getDeck()?.filePath ?? '') ===
+                                    path.normalize(targetDeckUri.fsPath);
+                        },
+                    ),
                 });
                 if (!prepared || !conductor?.isActive()) {
                     return;

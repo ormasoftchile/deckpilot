@@ -1174,45 +1174,58 @@ export class Conductor implements vscode.Disposable {
         : [];
       return { slideHtml, diagramBlocks };
     }));
-    const renderedLayouts = await this.webviewProvider.prepareRecordingLayout(layoutSlides);
 
-    // Build the plan from slides
-    const maxDurationMs = parseMaxDuration(this.deck.metadata.recording?.maxDuration);
-    if (maxDurationMs !== undefined) {
-      const summary = buildTimingSummary(this.deck.slides, this.autoPilotConfig, narrationTimings, maxDurationMs, videoDurations, renderedLayouts);
-      this.outputChannel.appendLine(`[AutoPilot] Duration estimate: ${summary.plannedMs}ms; limit: ${maxDurationMs}ms. Final video verification required.`);
-      requirePlanWithinBudget(summary);
-    }
-    const plan = buildAutoPilotPlan(
-      this.deck.slides,
-      this.autoPilotConfig,
-      narrationTimings,
-      videoDurations,
-      renderedLayouts,
+    // Everything from layout preflight to recorder startup runs under one
+    // progress notification — this stretch used to be silent and felt like
+    // the run had stalled.
+    const plan = await vscode.window.withProgress(
+      {
+        location: vscode.ProgressLocation.Notification,
+        title: 'Preparing recording…',
+      },
+      async () => {
+        const renderedLayouts = await this.webviewProvider.prepareRecordingLayout(layoutSlides);
+
+        // Build the plan from slides
+        const maxDurationMs = parseMaxDuration(this.deck!.metadata.recording?.maxDuration);
+        if (maxDurationMs !== undefined) {
+          const summary = buildTimingSummary(this.deck!.slides, this.autoPilotConfig, narrationTimings, maxDurationMs, videoDurations, renderedLayouts);
+          this.outputChannel.appendLine(`[AutoPilot] Duration estimate: ${summary.plannedMs}ms; limit: ${maxDurationMs}ms. Final video verification required.`);
+          requirePlanWithinBudget(summary);
+        }
+        const builtPlan = buildAutoPilotPlan(
+          this.deck!.slides,
+          this.autoPilotConfig,
+          narrationTimings,
+          videoDurations,
+          renderedLayouts,
+        );
+        this.pendingVideoNarrationCues = new Map(
+          builtPlan
+            .filter(step => step.type === 'play-video')
+            .map(step => [step.slideIndex, step.narrationCues ?? []]),
+        );
+        this.narrationTimings = narrationTimings;
+        this.outputChannel.appendLine(`[AutoPilot] Plan: ${builtPlan.length} steps`);
+        for (const step of builtPlan) {
+          this.outputChannel.appendLine(`  ${step.type} (${step.durationMs}ms) — ${step.label}`);
+        }
+
+        // Start recording (with external recorder if configured)
+        await this.startRecording(outputDirectory, windowTarget);
+
+        if (
+          this.recorderOrchestrator?.getMetadata().started &&
+          !this.recorderOrchestrator.hasConfirmedOutputReady()
+        ) {
+          this.outputChannel.appendLine(
+            `[AutoPilot] Waiting ${RECORDER_STARTUP_ALLOWANCE_MS}ms for recorder media startup`,
+          );
+          await this.delay(RECORDER_STARTUP_ALLOWANCE_MS);
+        }
+        return builtPlan;
+      },
     );
-    this.pendingVideoNarrationCues = new Map(
-      plan
-        .filter(step => step.type === 'play-video')
-        .map(step => [step.slideIndex, step.narrationCues ?? []]),
-    );
-    this.narrationTimings = narrationTimings;
-    this.outputChannel.appendLine(`[AutoPilot] Plan: ${plan.length} steps`);
-    for (const step of plan) {
-      this.outputChannel.appendLine(`  ${step.type} (${step.durationMs}ms) — ${step.label}`);
-    }
-
-    // Start recording (with external recorder if configured)
-    await this.startRecording(outputDirectory, windowTarget);
-
-    if (
-      this.recorderOrchestrator?.getMetadata().started &&
-      !this.recorderOrchestrator.hasConfirmedOutputReady()
-    ) {
-      this.outputChannel.appendLine(
-        `[AutoPilot] Waiting ${RECORDER_STARTUP_ALLOWANCE_MS}ms for recorder media startup`,
-      );
-      await this.delay(RECORDER_STARTUP_ALLOWANCE_MS);
-    }
 
     let firstStepIndex = 0;
     const initialStep = plan[0];
