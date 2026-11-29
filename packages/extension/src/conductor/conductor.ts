@@ -181,6 +181,7 @@ export class Conductor implements vscode.Disposable {
   private recordingOutputDirectory: string | undefined;
   private captureLeadMs: number | undefined;
   private recordingZenEntered = false;
+  private autoPilotPlanOriginMs: number | undefined;
   private autoPilotRunning = false;
   private editorDemo: {
     existingTabs: Set<vscode.Tab>;
@@ -1268,6 +1269,12 @@ export class Conductor implements vscode.Disposable {
     // for its narration and restarts a video that may have previewed on open.
     await this.goToSlide(0);
 
+    // Execute the plan against its own clock: any real time an earlier step
+    // overran (advance round-trips, demo cleanups, render lateness) is
+    // absorbed by the next timed step instead of accumulating — otherwise
+    // every later clip drifts late and the gaps between narration grow.
+    this.autoPilotPlanOriginMs = Date.now();
+
     // Execute the plan
     try {
       for (const step of plan.slice(firstStepIndex)) {
@@ -1337,6 +1344,7 @@ export class Conductor implements vscode.Disposable {
 
   private async cleanupAutoPilotRun(): Promise<void> {
     this.autoPilotRunning = false;
+    this.autoPilotPlanOriginMs = undefined;
     this.notifyStatus();
     await this.flushDemoCleanup();
     await this.restoreEditorDemo();
@@ -1415,6 +1423,26 @@ export class Conductor implements vscode.Disposable {
     }
   }
 
+  /**
+   * Wait out a planned step duration against the PLAN clock: if earlier
+   * steps overran, the excess is subtracted so the plan's timeline (and the
+   * narration placed on it) stays on schedule.
+   */
+  private async waitPlanned(step: AutoPilotStep): Promise<void> {
+    const plannedMs = step.durationMs;
+    if (this.autoPilotPlanOriginMs === undefined) {
+      await this.delay(plannedMs);
+      return;
+    }
+    const plannedStartMs = step.timelineStartMs ?? 0;
+    const driftMs = Date.now() - (this.autoPilotPlanOriginMs + plannedStartMs);
+    const remainingMs = Math.max(0, plannedMs - driftMs);
+    if (driftMs > 0) {
+      this.outputChannel.appendLine(`[AutoPilot]   absorbed ${Math.round(driftMs)}ms of drift`);
+    }
+    await this.delay(remainingMs);
+  }
+
   private async executeAutoPilotStep(step: AutoPilotStep): Promise<void> {
     this.outputChannel.appendLine(`[AutoPilot] >> ${step.type} (${step.durationMs}ms) — ${step.label}`);
 
@@ -1464,7 +1492,7 @@ export class Conductor implements vscode.Disposable {
 
       case 'restore-editors':
         try {
-          await this.delay(step.durationMs);
+          await this.waitPlanned(step);
         } finally {
           if (step.deferReturn) {
             // Close after the next slide lands — never flash the old slide.
@@ -1480,7 +1508,7 @@ export class Conductor implements vscode.Disposable {
         // the action opened, restore the editor layout, and reveal the
         // presentation. (The old closeEditorsInOtherGroups assumed files open
         // beside the webview and broke for files already open elsewhere.)
-        await this.delay(step.durationMs);
+        await this.waitPlanned(step);
         if (step.deferReturn) {
           this.pendingDemoCleanup = () => this.restoreEditorDemo();
         } else {
@@ -1490,7 +1518,7 @@ export class Conductor implements vscode.Disposable {
         break;
 
       case 'wait':
-        await this.delay(step.durationMs);
+        await this.waitPlanned(step);
         break;
 
       case 'play-video':
