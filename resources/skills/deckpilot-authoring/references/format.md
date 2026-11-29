@@ -115,6 +115,18 @@ A **bullet/numbered list reveals in one step** (the list is a single block). To 
 - Finally
 ```
 
+To make **every list in the deck reveal item by item** — the deck-wide default, no per-list markers needed — set `listFragmentMode: each` in frontmatter (or `deck: {listFragmentMode: each}` in the sidecar):
+
+```yaml
+---
+listFragmentMode: each
+---
+```
+
+Under `listFragmentMode: each`, an individual list can still opt out (write it as
+raw HTML with `data-no-fragment`), and `<!-- .fragment -->` on a single `<li>`
+makes just that item a step.
+
 For finer control, put `<!-- .fragment -->` on individual items to fragment only those. Both accept an optional animation name, e.g. `<!-- .fragment-each slide-up -->`.
 
 ## Speaker notes

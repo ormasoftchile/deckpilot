@@ -497,6 +497,7 @@ command:
 
 - `basePath` frontmatter — resolve relative paths when the deck lives in a subdirectory
 - `heading:` frontmatter — slide-title look: centered with a separator rule by default; `{align: left, rule: false}` opts out per deck or per slide (see `references/format.md`)
+- `listFragmentMode: each` frontmatter — reveal bullet/numbered lists item by item instead of as one block (see `references/format.md`)
 - IDE authoring assistance — syntax highlighting, autocomplete, hover docs, real-time diagnostics inside ` ```action ` blocks
 
 ### Headless validation & schema export
