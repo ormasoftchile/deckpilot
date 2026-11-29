@@ -204,7 +204,7 @@ export class Conductor implements vscode.Disposable {
 
   private appearanceService = new AppearanceService();
 
-  constructor(extensionUri: vscode.Uri) {
+  constructor(extensionUri: vscode.Uri, private readonly deckpilotVersion?: string) {
     this.stateStack = new StateStack();
     this.snapshotFactory = new SnapshotFactory();
     this.navigationHistory = new NavigationHistory();
@@ -1023,6 +1023,7 @@ export class Conductor implements vscode.Disposable {
     }
     if (session && this.deck) {
       session.outputDirectory = this.recordingOutputDirectory;
+      session.deckpilotVersion = this.deckpilotVersion;
 
       // Stop external recorder and attach metadata
       if (this.recorderOrchestrator) {
@@ -1328,6 +1329,7 @@ export class Conductor implements vscode.Disposable {
   private async cleanupAutoPilotRun(): Promise<void> {
     this.autoPilotRunning = false;
     this.notifyStatus();
+    await this.flushDemoCleanup();
     await this.restoreEditorDemo();
     this.pendingVideoNarrationCues.clear();
     this.narrationTimings = [];
@@ -1382,6 +1384,22 @@ export class Conductor implements vscode.Disposable {
   /**
    * Execute a single auto-pilot step.
    */
+  private pendingDemoCleanup: (() => Promise<void>) | undefined;
+
+  /**
+   * Run a deferred demo cleanup (close the demo file/panel, reveal the deck).
+   * Deferral exists so a demo's return never flashes the OUTGOING slide
+   * between the demo and the next slide: the advance lands first (behind the
+   * demo), then the cleanup reveals the INCOMING slide.
+   */
+  private async flushDemoCleanup(): Promise<void> {
+    const cleanup = this.pendingDemoCleanup;
+    this.pendingDemoCleanup = undefined;
+    if (cleanup) {
+      await cleanup();
+    }
+  }
+
   private async executeAutoPilotStep(step: AutoPilotStep): Promise<void> {
     this.outputChannel.appendLine(`[AutoPilot] >> ${step.type} (${step.durationMs}ms) — ${step.label}`);
 
@@ -1403,6 +1421,9 @@ export class Conductor implements vscode.Disposable {
         if (!advanced) {
           this.outputChannel.appendLine('[AutoPilot]   advance timed out');
         }
+        // Close any demo AFTER the new slide landed behind it — the return
+        // must never flash the outgoing slide before the transition.
+        await this.flushDemoCleanup();
         break;
       }
 
@@ -1430,7 +1451,12 @@ export class Conductor implements vscode.Disposable {
         try {
           await this.delay(step.durationMs);
         } finally {
-          await this.restoreEditorDemo();
+          if (step.deferReturn) {
+            // Close after the next slide lands — never flash the old slide.
+            this.pendingDemoCleanup = () => this.restoreEditorDemo();
+          } else {
+            await this.restoreEditorDemo();
+          }
         }
         break;
 
@@ -1440,8 +1466,12 @@ export class Conductor implements vscode.Disposable {
         // presentation. (The old closeEditorsInOtherGroups assumed files open
         // beside the webview and broke for files already open elsewhere.)
         await this.delay(step.durationMs);
-        await this.restoreEditorDemo();
-        await this.delay(500);
+        if (step.deferReturn) {
+          this.pendingDemoCleanup = () => this.restoreEditorDemo();
+        } else {
+          await this.restoreEditorDemo();
+          await this.delay(500);
+        }
         break;
 
       case 'wait':
@@ -1460,9 +1490,16 @@ export class Conductor implements vscode.Disposable {
         break;
 
       case 'close-panel':
-        await vscode.commands.executeCommand('workbench.action.closePanel');
-        await this.restoreEditorDemo();
-        await this.delay(500);
+        if (step.deferReturn) {
+          this.pendingDemoCleanup = async () => {
+            await vscode.commands.executeCommand('workbench.action.closePanel');
+            await this.restoreEditorDemo();
+          };
+        } else {
+          await vscode.commands.executeCommand('workbench.action.closePanel');
+          await this.restoreEditorDemo();
+          await this.delay(500);
+        }
         break;
     }
   }

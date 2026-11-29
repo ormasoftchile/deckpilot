@@ -72,6 +72,8 @@ export interface RecordingSession {
   durationMs?: number;
   /** Directory containing all artifacts produced for this recording session. */
   outputDirectory?: string;
+  /** Extension build that produced this session — identifies the scheduling behavior. */
+  deckpilotVersion?: string;
   /** Ordered list of all recorded events */
   events: RecordingEvent[];
   /** Derived script segments (populated at export time) */

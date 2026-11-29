@@ -14,6 +14,7 @@ import {
   extractFragmentTexts,
   extractFragmentDiagramSet,
   computeFragmentRevealOffsets,
+  markDeferredReturns,
 } from '../../../packages/extension/src/recording/autoPilot';
 import { parseDeck } from '../../../packages/core/src/parser/deckParser';
 import { annotateInlineActionIds } from '../../../packages/core/src/parser/actionLinkParser';
@@ -345,6 +346,24 @@ describe('computeFragmentRevealOffsets', () => {
     for (let i = 1; i < monotonic.length; i++) {
       expect(monotonic[i]).to.be.greaterThan(monotonic[i - 1]);
     }
+  });
+});
+
+describe('markDeferredReturns', () => {
+  it('defers demo cleanup only when a slide advance follows (no outgoing-slide flash)', () => {
+    const ret = (type: string) => ({ type, durationMs: 100, slideIndex: 0, label: 'ret' });
+    const steps = [
+      ret('refocus'),
+      { type: 'advance', durationMs: 0, slideIndex: 1, label: 'a' },
+      ret('restore-editors'),
+      { type: 'wait', durationMs: 1, slideIndex: 1, label: 'w' },
+      ret('close-panel'),
+      { type: 'advance', durationMs: 0, slideIndex: 1, fragmentIndex: 2, label: 'reveal' },
+    ] as Parameters<typeof markDeferredReturns>[0];
+    markDeferredReturns(steps);
+    expect(steps[0].deferReturn).to.equal(true); // followed by a slide advance
+    expect(steps[2].deferReturn).to.equal(undefined); // followed by a wait
+    expect(steps[4].deferReturn).to.equal(undefined); // followed by a fragment reveal
   });
 });
 
