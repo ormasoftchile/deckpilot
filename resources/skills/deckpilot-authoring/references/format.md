@@ -170,7 +170,13 @@ A slide that is a `:::video` block carries:
 
 ## Fragments
 
-By default, **each block-level element on a slide reveals one step at a time** as the presenter presses `→`. Use `<!-- group -->` to reveal multiple blocks together. There is no opt-in marker — fragments are the default.
+**The slide title (`#`/`##` and deeper headings) is visible the moment the
+slide appears** — it is the slide's anchor. To reveal a heading as a step
+like other content, opt it in with `<!-- .fragment -->` on the heading.
+
+Each **content block** (paragraph, list, blockquote, table, code block,
+figure) reveals one step at a time as the presenter presses `→`. Use
+`<!-- group -->` to reveal multiple blocks together.
 
 A **bullet/numbered list reveals in one step** (the list is a single block). To make each item reveal on its own step, add `<!-- .fragment-each -->` anywhere in the list:
 
@@ -191,6 +197,15 @@ listFragmentMode: each
 Under `listFragmentMode: each`, an individual list can still opt out (write it as
 raw HTML with `data-no-fragment`), and `<!-- .fragment -->` on a single `<li>`
 makes just that item a step.
+
+### Reveal timing with narration
+
+When a slide has sidecar cues, the reveals are timed **to the narration
+itself**: each cue covers a slice of the slide's blocks and each block
+appears at the moment the cue reaches its words. Author cues as a spoken
+script — the timing is derived automatically. For exact choreography,
+anchor a cue to an action with `autoRecord: {cue: N}` (see
+`docs/auto-record-editor-demos.md`) or use `<!-- voiceN: -->` comments.
 
 For finer control, put `<!-- .fragment -->` on individual items to fragment only those. Both accept an optional animation name, e.g. `<!-- .fragment-each slide-up -->`.
 

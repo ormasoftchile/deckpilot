@@ -50,10 +50,16 @@ referenced by a shifted cue.
 
 The recorder snapshots existing tabs and editor layout before the action.
 After the hold, it closes only unmodified tabs created by that action and
-reveals the presentation. Pre-existing tabs and tabs opened later are retained.
-Dirty demo tabs are also retained without a save prompt; in that case the
+reveals the presentation. Pre-existing tabs and tabs opened later are retained;
+dirty demo tabs are also retained without a save prompt; in that case the
 recorder avoids restoring a layout that would rearrange retained new tabs.
 Cancellation uses the same cleanup path.
+
+During auto-driven recordings, a demo fires **inside the narration clip that
+describes it** (words are matched to the action's content) and its return
+folds into the slide transition — the outgoing slide is never shown between
+the demo and the next slide. `skip: true` keeps an action out of auto-driven
+recordings entirely; it stays clickable in manual playback.
 
 The live-preview open command preloads diagram results so its initial page
 does not depend on early webview update messages. Auto-Record preflights
