@@ -306,6 +306,17 @@ export function buildAutoPilotPlan(
 
         // Fire all elements whose button is inside this specific fragment
         const fragElements = allElements.filter(el => fragMap.get(el.action.id) === fi);
+        if (fragElements.length > 0 && !fragCue && sequenceCuesAfterReveals) {
+          // A fragment carrying an action but no narration cue still needs a
+          // beat on screen before its demo auto-fires.
+          steps.push({
+            type: 'wait',
+            durationMs: cfg.minDisplayMs,
+            slideIndex: si,
+            fragmentIndex: fi,
+            label: `Fragment ${fi}: display`,
+          });
+        }
         for (const el of fragElements) {
           notableOrdinal++;
           const actionCue = actionCues.get(el.action.id) ?? (sequenceCuesAfterReveals
