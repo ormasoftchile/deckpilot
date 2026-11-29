@@ -243,6 +243,8 @@ export function buildAutoPilotPlan(
 
       // Visible text per fragment, for reading-pace fallback timing.
       const fragmentTexts = extractFragmentTexts(slide.html);
+      // Diagram fragments get view time, not reading time.
+      const diagramFragments = extractFragmentDiagramSet(slide.html);
 
       // Elements not enclosed in any fragment → fire after slide-level wait
       const entryElements = allElements.filter(el => !fragMap.has(el.action.id));
@@ -280,10 +282,15 @@ export function buildAutoPilotPlan(
           : findCue(unassignedCues, si, notableOrdinal);
         // Fragments without narration get reading-pace display time from their
         // own visible text — a flat minimum flashes the slide's content by and
-        // fires actions before the audience can read anything.
+        // fires actions before the audience can read anything. Diagram
+        // fragments get view time instead of reading time.
+        const fragText = fragCue?.text ?? fragmentTexts.get(fi);
+        const diagramViewMs = !fragCue && !fragText && diagramFragments.has(fi)
+          ? cfg.fileViewMs
+          : undefined;
         const fragWait = Math.min(
-          calculateDisplayTime(
-            fragCue?.text ?? fragmentTexts.get(fi),
+          diagramViewMs ?? calculateDisplayTime(
+            fragText,
             cfg,
             fragCue ? measuredDurations.get(fragCue) : undefined,
           ),
@@ -390,14 +397,37 @@ export function buildAutoPilotPlan(
  * Extract the visible text of each fragment (data-fragment="N") from the
  * slide's rendered HTML, for reading-pace fallback timing. Tagged elements
  * contribute their inner text; multiple elements per fragment concatenate.
+ * Diagram internals (rendered SVG, source-fallback code, script/style) are
+ * not prose — the audience views the picture, so they don't count.
  */
 export function extractFragmentTexts(html: string): Map<number, string> {
+  return extractFragmentContent(html).texts;
+}
+
+/**
+ * Fragments that contain a diagram block (whose dwell should be view time,
+ * not reading time).
+ */
+export function extractFragmentDiagramSet(html: string): Set<number> {
+  return extractFragmentContent(html).diagrams;
+}
+
+function extractFragmentContent(html: string): { texts: Map<number, string>; diagrams: Set<number> } {
   const texts = new Map<number, string>();
+  const diagrams = new Set<number>();
   const tagPattern = /<(\w+)((?:[^>"']|"[^"]*"|'[^']*')*data-fragment="(\d+)"(?:[^>"']|"[^"]*"|'[^']*')*)>([\s\S]*?)<\/\1>/g;
   let match: RegExpExecArray | null;
   while ((match = tagPattern.exec(html)) !== null) {
     const fragmentIndex = parseInt(match[3], 10);
+    const elementHtml = match[0];
+    if (/class="[^"]*diagram-block/.test(elementHtml) || /<svg[\s\S]*?<\/svg>/.test(elementHtml)) {
+      diagrams.add(fragmentIndex);
+    }
     const inner = match[4]
+      .replace(/<svg[\s\S]*?<\/svg>/gi, ' ')
+      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<pre[^>]*diagram-block__source-fallback[^>]*>[\s\S]*?<\/pre>/gi, ' ')
       .replace(/<[^>]+>/g, ' ')
       .replace(/&[a-z#0-9]+;/gi, ' ')
       .replace(/\s+/g, ' ')
@@ -407,7 +437,7 @@ export function extractFragmentTexts(html: string): Map<number, string> {
     }
     texts.set(fragmentIndex, (texts.get(fragmentIndex) ? texts.get(fragmentIndex) + ' ' : '') + inner);
   }
-  return texts;
+  return { texts, diagrams };
 }
 
 /**

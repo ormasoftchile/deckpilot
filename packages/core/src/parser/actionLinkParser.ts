@@ -120,18 +120,30 @@ export function findActionLinks(content: string): ActionLinkMatch[] {
  * and fires its demo before the slide's fragments are revealed.
  */
 export function annotateInlineActionIds(html: string, elements: InteractiveElement[]): string {
+  /** Normalize an href for matching: HTML entities first (&amp; → &), then
+   *  URI decoding — markdown-it escapes attribute values, so an href written
+   *  as `a?x=1&y=2` arrives as `a?x=1&amp;y=2`. */
+  const normalizeHref = (href: string): string => {
+    const unescaped = href
+      .replace(/&amp;/g, '&')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'");
+    try {
+      return decodeURIComponent(unescaped);
+    } catch {
+      return unescaped;
+    }
+  };
+
   const queues = new Map<string, string[]>();
   for (const el of elements) {
     const hrefMatch = /\]\(([^)]+)\)/.exec(el.rawLink);
     if (!hrefMatch) {
       continue;
     }
-    let href: string;
-    try {
-      href = decodeURIComponent(hrefMatch[1]);
-    } catch {
-      href = hrefMatch[1];
-    }
+    const href = normalizeHref(hrefMatch[1]);
     const queue = queues.get(href) ?? [];
     queue.push(el.action.id);
     queues.set(href, queue);
@@ -141,12 +153,7 @@ export function annotateInlineActionIds(html: string, elements: InteractiveEleme
       return tag;
     }
     const hrefMatch = /\bhref="([^"]*)"/.exec(attrs);
-    let href = hrefMatch?.[1] ?? '';
-    try {
-      href = decodeURIComponent(href);
-    } catch {
-      // Keep the raw href when it is not valid URI encoding.
-    }
+    const href = normalizeHref(hrefMatch?.[1] ?? '');
     const queue = queues.get(href);
     const id = queue?.shift();
     return id ? `<a ${attrs} data-action-id="${id}">` : tag;

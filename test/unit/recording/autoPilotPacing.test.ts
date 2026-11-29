@@ -12,6 +12,7 @@ import {
   calculateDisplayTime,
   extractSlideText,
   extractFragmentTexts,
+  extractFragmentDiagramSet,
 } from '../../../packages/extension/src/recording/autoPilot';
 import { parseDeck } from '../../../packages/core/src/parser/deckParser';
 import { annotateInlineActionIds } from '../../../packages/core/src/parser/actionLinkParser';
@@ -152,6 +153,16 @@ describe('auto-pilot pacing — fragments', () => {
     expect(texts.get(2)).to.include('Open the deck source');
   });
 
+  it('does not count diagram source or SVG internals as reading text', () => {
+    const html =
+      '<figure class="diagram-block diagram-block--loading fragment" data-fragment="2">' +
+      '<pre class="diagram-block__source-fallback">tree "Platform" { node "API" { huge amounts of diagram source code that must not be paced as prose } }</pre>' +
+      '</figure>';
+    const texts = extractFragmentTexts(html);
+    expect(texts.get(2) ?? '').to.not.include('diagram source');
+    expect(extractFragmentDiagramSet(html).has(2)).to.equal(true);
+  });
+
   it('gives cue-less fragments reading-pace time from their own text', () => {
     const plan = buildAutoPilotPlan([makeFragmentedSlide()]);
     const frag1 = plan.find(s => s.label === 'Fragment 1: display');
@@ -186,6 +197,17 @@ describe('inline action links — fragment placement (regression)', () => {
     } as never];
     const out = annotateInlineActionIds(html, elements as never);
     expect(out).to.include('data-action-id="act-9"');
+  });
+
+  it('matches hrefs containing & (markdown-it escapes them as &amp;) — the highlighted-source case', () => {
+    const html = '<p data-fragment="2"><a href="action:editor.highlight?path=demo.deck.md&amp;lines=33-37">Highlight</a></p>';
+    const elements = [{
+      id: 'el', label: 'Highlight', position: { line: 1, column: 1 },
+      rawLink: '[Highlight](action:editor.highlight?path=demo.deck.md&lines=33-37)',
+      action: { id: 'act-7', type: 'editor.highlight', params: {}, status: 'pending', slideIndex: 0 },
+    } as never];
+    const out = annotateInlineActionIds(html, elements as never);
+    expect(out).to.include('data-action-id="act-7"');
   });
 
   it('leaves injected block buttons untouched', () => {
