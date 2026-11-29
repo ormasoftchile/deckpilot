@@ -25,13 +25,24 @@ export interface VideoCompositionPlan {
 export function alignRecordingSessionToCapture(
   session: RecordingSession,
   captureDurationMs: number,
+  captureLeadMs?: number,
 ): number {
   const stopped = session.events.find(
     (event) => event.type === "session.stopped",
   );
   const timelineDurationMs =
     stopped?.relativeTimeMs ?? session.durationMs ?? captureDurationMs;
-  const offsetMs = Math.max(0, timelineDurationMs - captureDurationMs);
+  // Event times are timeline-relative; the final video is capture-relative.
+  // The capture normally STARTS before the timeline clock (the recorder
+  // spawns first), so events must move LATER by that lead — otherwise the
+  // narration audio plays seconds BEFORE the content it narrates. The offset
+  // is negative in that case; the old Math.max(0, …) silently disabled the
+  // correction. A measured lead (recorder anchor vs timeline origin) wins
+  // over the end-anchored duration estimate.
+  const offsetMs =
+    captureLeadMs !== undefined
+      ? -captureLeadMs
+      : timelineDurationMs - captureDurationMs;
   const shift = (value: number): number => Math.max(0, value - offsetMs);
 
   session.recordingStartTime += offsetMs;

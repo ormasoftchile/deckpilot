@@ -178,6 +178,7 @@ export class Conductor implements vscode.Disposable {
   private diagramService: DiagramService;
   private recorderOrchestrator: RecorderOrchestrator | undefined;
   private recordingOutputDirectory: string | undefined;
+  private captureLeadMs: number | undefined;
   private autoPilotRunning = false;
   private editorDemo: {
     existingTabs: Set<vscode.Tab>;
@@ -959,6 +960,7 @@ export class Conductor implements vscode.Disposable {
     });
     this.recordingOutputDirectory = outputDirectory ?? outputLayout.sessionDirectory;
     recorderConfig.outputDir = this.recordingOutputDirectory;
+    this.captureLeadMs = undefined;
     this.outputChannel.appendLine(
       `[Recording] Recorder config — start: "${recorderConfig.startCommand}", stop: "${recorderConfig.stopCommand}", dir: "${recorderConfig.outputDir}", scope: "${recorderConfig.windowScope}"`,
     );
@@ -979,6 +981,10 @@ export class Conductor implements vscode.Disposable {
       this.outputChannel.appendLine('[Recording] No external recorder configured');
     }
 
+    // The capture clock (recorder t=0) starts before the timeline clock:
+    // remember the lead so event/cue times can be aligned to the capture —
+    // otherwise narration audio plays early by exactly this gap.
+    const timelineOriginMs = Date.now();
     this.recordingState.startRecording(
       this.deck.filePath,
       this.deck.title,
@@ -986,6 +992,11 @@ export class Conductor implements vscode.Disposable {
       sessionId,
       { ...appearance, rendererVersions: this.diagramRegistry.getVersions() },
     );
+    const captureAnchorMs = this.recorderOrchestrator?.captureAnchorMs();
+    if (captureAnchorMs !== undefined) {
+      this.captureLeadMs = timelineOriginMs - captureAnchorMs;
+      this.outputChannel.appendLine(`[Recording] Capture leads timeline by ${this.captureLeadMs}ms`);
+    }
 
     this.outputChannel.appendLine('[Recording] Session started');
     this.notifyStatus();
@@ -1023,9 +1034,9 @@ export class Conductor implements vscode.Disposable {
       if (session.recorder?.stopped && session.recorder.outputPath) {
         try {
           const captureDurationMs = await probeRecordedMediaDuration(session.recorder.outputPath);
-          const offsetMs = alignRecordingSessionToCapture(session, captureDurationMs);
+          const offsetMs = alignRecordingSessionToCapture(session, captureDurationMs, this.captureLeadMs);
           this.outputChannel.appendLine(
-            `[Recording] Aligned event clock to capture (${offsetMs}ms startup offset)`,
+            `[Recording] Aligned event clock to capture (capture lead ${this.captureLeadMs ?? Math.max(0, -offsetMs)}ms)`,
           );
         } catch (error) {
           this.outputChannel.appendLine(
