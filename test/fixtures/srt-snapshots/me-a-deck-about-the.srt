@@ -21,28 +21,28 @@ generating a key, configuring the CLI, and
 verifying the setup.
 
 5
-00:01:49,000 --> 00:01:55,000
+00:01:51,500 --> 00:01:57,500
 The first step is to generate an
 encryption key using your preferred key
 management tool.
 
 6
-00:02:13,500 --> 00:02:18,300
+00:02:18,500 --> 00:02:23,300
 Next, update the Copilot CLI configuration
 file to use the generated key.
 
 7
-00:02:40,500 --> 00:02:44,100
+00:02:48,000 --> 00:02:51,600
 Finally, verify the setup by running the
 provided command.
 
 8
-00:03:02,200 --> 00:03:06,200
+00:03:12,200 --> 00:03:16,200
 Copilot CLI also supports local models
 hosted on your infrastructure.
 
 9
-00:03:30,600 --> 00:03:36,600
+00:03:43,100 --> 00:03:49,100
 In summary, BYOK enhances security and
 compliance by giving you full control over
 encryption keys.

@@ -265,6 +265,91 @@ export function buildAutoPilotPlan(
         );
       }
 
+      // Fragment/cue scheduling.
+      //
+      // Sidecar cues are a per-slide narration SCRIPT (2–3 sentences) while
+      // fragments are content blocks — the counts rarely match 1:1. Mapping
+      // cue N to fragment N made narration play over content it does not
+      // describe yet ("the audio is visibly before the content"). For script
+      // cues, each cue covers a proportional slice of the fragments: reveal
+      // the whole slice first (quick beats), then play the cue with its
+      // content on screen. Actions inside the slice fire after their cue.
+      const cueDriven = sequenceCuesAfterReveals && slideCues.length > 1;
+
+      // Fire the actions whose button lives in fragment fi (after a minimum
+      // on-screen beat when no narration covers them).
+      const triggerForFragment = (fi: number, coveredByCue: boolean): void => {
+        const fragElements = allElements.filter(el => fragMap.get(el.action.id) === fi);
+        if (fragElements.length > 0 && !coveredByCue) {
+          steps.push({
+            type: 'wait',
+            durationMs: cfg.minDisplayMs,
+            slideIndex: si,
+            fragmentIndex: fi,
+            label: `Fragment ${fi}: display`,
+          });
+        }
+        for (const el of fragElements) {
+          notableOrdinal++;
+          const actionCue = actionCues.get(el.action.id) ?? (sequenceCuesAfterReveals
+            ? undefined
+            : findCue(unassignedCues, si, notableOrdinal));
+          addActionSteps(
+            steps,
+            el,
+            si,
+            fi,
+            cfg,
+            actionCue?.text,
+            actionCue ? measuredDurations.get(actionCue) : undefined,
+            actionCue ? cues.indexOf(actionCue) + 1 : undefined,
+          );
+        }
+      };
+
+      if (cueDriven) {
+        let covered = 0;
+        for (let ci = 0; ci < slideCues.length; ci++) {
+          const boundary = Math.ceil(((ci + 1) * slide.fragmentCount) / slideCues.length);
+          // Reveal this cue's slice first — content before narration.
+          for (let fi = covered + 1; fi <= boundary; fi++) {
+            notableOrdinal++;
+            steps.push({
+              type: 'advance',
+              durationMs: 0,
+              slideIndex: si,
+              fragmentIndex: fi,
+              label: `Reveal fragment ${fi} on slide ${si + 1}`,
+            });
+            steps.push({
+              type: 'wait',
+              durationMs: cfg.minDisplayMs,
+              slideIndex: si,
+              fragmentIndex: fi,
+              label: `Fragment ${fi}: display`,
+            });
+          }
+          // Narrate the slice with all of its content visible.
+          const cue = slideCues[ci];
+          const cueMs = Math.min(
+            calculateDisplayTime(cue.text, cfg, measuredDurations.get(cue)),
+            MAX_SLIDE_DISPLAY_MS,
+          );
+          steps.push({
+            type: 'wait',
+            durationMs: cueMs,
+            slideIndex: si,
+            fragmentIndex: Math.max(boundary, 1),
+            label: `Cue ${ci + 1}: "${truncate(cue.text, 40)}"`,
+            narrationCues: [{ cueIndex: cues.indexOf(cue) + 1, offsetMs: 0 }],
+          });
+          // The slice's demos fire after their narration, not before.
+          for (let fi = covered + 1; fi <= boundary; fi++) {
+            triggerForFragment(fi, true);
+          }
+          covered = boundary;
+        }
+      } else {
       for (let fi = 1; fi <= slide.fragmentCount; fi++) {
         // Advance (reveals next fragment) — counts as a notable event
         notableOrdinal++;
@@ -312,40 +397,14 @@ export function buildAutoPilotPlan(
         }
 
         // Fire all elements whose button is inside this specific fragment
-        const fragElements = allElements.filter(el => fragMap.get(el.action.id) === fi);
-        if (fragElements.length > 0 && !fragCue && sequenceCuesAfterReveals) {
-          // A fragment carrying an action but no narration cue still needs a
-          // beat on screen before its demo auto-fires.
-          steps.push({
-            type: 'wait',
-            durationMs: cfg.minDisplayMs,
-            slideIndex: si,
-            fragmentIndex: fi,
-            label: `Fragment ${fi}: display`,
-          });
-        }
-        for (const el of fragElements) {
-          notableOrdinal++;
-          const actionCue = actionCues.get(el.action.id) ?? (sequenceCuesAfterReveals
-            ? undefined
-            : findCue(unassignedCues, si, notableOrdinal));
-          addActionSteps(
-            steps,
-            el,
-            si,
-            fi,
-            cfg,
-            actionCue?.text,
-            actionCue ? measuredDurations.get(actionCue) : undefined,
-            actionCue ? cues.indexOf(actionCue) + 1 : undefined,
-          );
-        }
+        triggerForFragment(fi, fragCue !== undefined);
+      }
       }
 
-      if (sequenceCuesAfterReveals) {
-        const trailingCues = slideCues.length === 1
-          ? slideCues
-          : slideCues.slice(slide.fragmentCount);
+      if (sequenceCuesAfterReveals && !cueDriven) {
+        // A single script cue narrates the whole slide: play it after the
+        // slide has built up (cueDriven above handles multi-cue scripts).
+        const trailingCues = slideCues;
         for (const cue of trailingCues) {
           steps.push({
             type: 'wait',
