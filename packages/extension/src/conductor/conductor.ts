@@ -52,6 +52,7 @@ import {
   buildAutoPilotPlan,
   AutoPilotStep,
   AutoPilotConfig,
+  AUTOPILOT_TRIGGER_COST_MS,
   NarrationTiming,
   resolveAutoPilotConfig,
 } from '../recording/autoPilot';
@@ -2160,7 +2161,7 @@ export class Conductor implements vscode.Disposable {
     // chance to render the 'running' button state and any showCommand preview,
     // causing recordings to show the action result before the command label.
     if (this.autoPilotRunning) {
-      await this.delay(300);
+      await this.delay(AUTOPILOT_TRIGGER_COST_MS);
     }
 
     // Record action.triggered if recording (scrub sensitive params)
