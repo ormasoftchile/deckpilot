@@ -45,6 +45,8 @@ const vscodeMock = {
   window: {
     showErrorMessage: () => {},
     showInformationMessage: () => {},
+    withProgress: async (_options, task) =>
+      task({ report: () => {} }, { isCancellationRequested: false, onCancellationRequested: () => ({ dispose: () => {} }) }),
     createOutputChannel: () => ({ appendLine: () => {}, show: () => {}, dispose: () => {} }),
     activeColorTheme: { kind: 2 },
     onDidChangeTextEditorSelection: () => ({ dispose: () => {} }),
@@ -69,6 +71,7 @@ const vscodeMock = {
     }),
   },
   env: { shell: '' },
+  ProgressLocation: { SourceControl: 1, Window: 10, Notification: 15 },
   EventEmitter: class { on() {} off() {} fire() {} },
   Disposable: class { dispose() {} },
   ThemeColor: class { constructor(id) { this.id = id; } },

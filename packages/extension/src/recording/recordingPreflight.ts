@@ -19,8 +19,40 @@ import * as vscode from 'vscode';
 import { parseDeck } from '@deckpilot/core/parser/deckParser';
 import { parseCues } from './cueParser';
 import { getRecorderConfig, getBuiltInCaptureCommand } from './recorderOrchestrator';
-import { loadDeckNarrationSetup } from '../dubbing/narrationProject';
+import { loadDeckNarrationSetup, type DeckNarrationSetup } from '../dubbing/narrationProject';
 import { resolveDubbingExecutable } from '../dubbing/dubbingDiscovery';
+
+/** Narration facts derived from a single parse pass (reusable across the
+ *  preflight checklist and the narration loading, so the deck is parsed once). */
+export interface NarrationFacts {
+  /** Parsed narration setup (undefined when the deck has no cues) */
+  setup?: DeckNarrationSetup;
+  cueCount: number;
+  narrationProjectExists: boolean;
+}
+
+/**
+ * Parse the deck ONCE and gather every narration fact the recording pipeline
+ * needs. Never throws — cue-less or unparseable decks yield zeroed facts.
+ */
+export async function loadNarrationFacts(
+  deckPath: string,
+  content: string,
+  recorderOutputDir = '',
+): Promise<NarrationFacts> {
+  try {
+    const setup = await loadDeckNarrationSetup(deckPath, content, recorderOutputDir);
+    return {
+      setup,
+      cueCount: setup.cues.length,
+      narrationProjectExists: fs.existsSync(
+        path.join(setup.narrationDirectory, 'narration-project.json'),
+      ),
+    };
+  } catch {
+    return { cueCount: 0, narrationProjectExists: false };
+  }
+}
 
 export type ChecklistItemId = 'capture' | 'ffmpeg' | 'cues' | 'narration' | 'srt-dubber';
 
@@ -139,18 +171,21 @@ async function checkFfmpeg(): Promise<boolean> {
  *
  * @param deckPath  Deck file to inspect for cues / narration project
  *                  (optional — capture checks run regardless).
+ * @param facts     Precomputed narration facts (single-parse reuse); when
+ *                  given, the deck is not parsed again.
  */
 export async function gatherRecordingChecklist(
   deckPath?: string,
   content?: string,
+  facts?: NarrationFacts,
 ): Promise<RecordingChecklistItem[]> {
   const config = getRecorderConfig();
   const usesFfmpeg = /\bffmpeg\b/.test(config.startCommand);
   const ffmpegAvailable = usesFfmpeg ? await checkFfmpeg() : undefined;
 
-  let cueCount = 0;
-  let narrationProjectExists = false;
-  if (deckPath && content !== undefined) {
+  let cueCount = facts?.cueCount ?? 0;
+  let narrationProjectExists = facts?.narrationProjectExists ?? false;
+  if (!facts && deckPath && content !== undefined) {
     try {
       const parsed = await parseDeck(content, deckPath);
       if (parsed.deck) {
@@ -193,8 +228,12 @@ export async function gatherRecordingChecklist(
  * Blocking failure modal: the full checklist plus a one-click fix.
  * Returns true when recording may proceed.
  */
-export async function enforceRecordingPreflight(deckPath?: string, content?: string): Promise<boolean> {
-  const items = await gatherRecordingChecklist(deckPath, content);
+export async function enforceRecordingPreflight(
+  deckPath?: string,
+  content?: string,
+  facts?: NarrationFacts,
+): Promise<boolean> {
+  const items = await gatherRecordingChecklist(deckPath, content, facts);
   if (!hasBlockingGap(items)) {
     return true;
   }
