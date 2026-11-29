@@ -83,7 +83,7 @@ Each entry corresponds to a slide or video item by `id`.
 | Field | Type | Notes |
 |-------|------|-------|
 | `id` | string | **Required.** Must match the parsed slide ID, normally its heading slug. |
-| `cues` | array | Ordered narration beats. Slides use strings for entry/fragment/action events. Videos use a first string plus `{ at, text }` timed cues. |
+| `cues` | array | Ordered narration script. Slides use plain strings; each block reveals as the cue reaches its words. Videos use a first string plus `{ at, text }` timed cues. |
 | `actions` | action[] | Same shape as inline actions. Rendered as interactive elements and driven by Auto-Pilot. |
 | `duration` | string | Authored target duration (`8s`, `1m30s`). Stored as metadata; Auto-Pilot currently paces from cue word count instead. |
 | `checkpoint` | string | Named checkpoint for retake/recovery during recording. |
