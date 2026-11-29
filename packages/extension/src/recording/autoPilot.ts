@@ -62,8 +62,12 @@ export interface AutoPilotStep {
   label: string;
   /** Intentional start on the published presentation timeline. */
   timelineStartMs?: number;
-  /** Narration cues starting during this step, relative to its start. */
-  narrationCues?: Array<{ cueIndex: number; offsetMs: number }>;
+  /**
+   * Narration cues starting during this step, relative to its start.
+   * durationMs is the clip's span — the runtime clamps later markers so a
+   * clip can never start before the previous clip's audio ends.
+   */
+  narrationCues?: Array<{ cueIndex: number; offsetMs: number; durationMs?: number }>;
   /**
    * When true, the step's demo cleanup (close file/panel, reveal the deck)
    * is deferred until after the next slide advance lands — so the outgoing
@@ -190,12 +194,13 @@ export function buildAutoPilotPlan(
       slideCues.every(cue => cue.source !== 'comment');
     if (sequenceStaticCues) {
       for (const cue of slideCues) {
+        const cueMs = Math.round(calculateDisplayTime(cue.text, cfg, measuredDurations.get(cue)));
         steps.push({
           type: 'wait',
-          durationMs: calculateDisplayTime(cue.text, cfg, measuredDurations.get(cue)),
+          durationMs: cueMs,
           slideIndex: si,
           label: `Slide ${si + 1}: "${truncate(cue.text, 40)}"`,
-          narrationCues: [{ cueIndex: cues.indexOf(cue) + 1, offsetMs: 0 }],
+          narrationCues: [{ cueIndex: cues.indexOf(cue) + 1, offsetMs: 0, durationMs: cueMs }],
         });
       }
     } else if (!sequenceCuesAfterReveals) {
@@ -220,7 +225,11 @@ export function buildAutoPilotPlan(
           ? `Slide ${si + 1}: "${truncate(slideCue.text, 40)}"`
           : `Slide ${si + 1}: display`,
         ...(slideCue ? {
-          narrationCues: [{ cueIndex: cues.indexOf(slideCue) + 1, offsetMs: 0 }],
+          narrationCues: [{
+            cueIndex: cues.indexOf(slideCue) + 1,
+            offsetMs: 0,
+            durationMs: Math.round(calculateDisplayTime(slideCue.text, cfg, measuredDurations.get(slideCue))),
+          }],
         } : {}),
       });
     }
@@ -338,7 +347,7 @@ export function buildAutoPilotPlan(
               slideIndex: si,
               fragmentIndex: slide.fragmentCount,
               label: `Cue ${cues.indexOf(cue) + 1}: "${truncate(cue.text, 40)}"`,
-              narrationCues: [{ cueIndex: cues.indexOf(cue) + 1, offsetMs: 0 }],
+              narrationCues: [{ cueIndex: cues.indexOf(cue) + 1, offsetMs: 0, durationMs: cueMs }],
             });
             continue;
           }
@@ -365,7 +374,7 @@ export function buildAutoPilotPlan(
               slideIndex: si,
               fragmentIndex: slice[0],
               label: `Cue ${cueNumber}: "${truncate(cue.text, 40)}"`,
-              narrationCues: [{ cueIndex: cueNumber, offsetMs: 0 }],
+              narrationCues: [{ cueIndex: cueNumber, offsetMs: 0, durationMs: cueMs }],
             });
             last = revealOffsets[0];
           }
@@ -391,7 +400,7 @@ export function buildAutoPilotPlan(
                 slideIndex: si,
                 fragmentIndex: fi,
                 label: `Cue ${cueNumber}: "${truncate(cue.text, 40)}"`,
-                narrationCues: [{ cueIndex: cueNumber, offsetMs: 0 }],
+                narrationCues: [{ cueIndex: cueNumber, offsetMs: 0, durationMs: cueMs }],
               });
             }
             for (const el of allElements.filter(el => fragMap.get(el.action.id) === fi)) {
@@ -488,7 +497,11 @@ export function buildAutoPilotPlan(
               ? `Fragment ${fi}: "${truncate(fragCue.text, 40)}"`
               : `Fragment ${fi}: display`,
             ...(fragCue ? {
-              narrationCues: [{ cueIndex: cues.indexOf(fragCue) + 1, offsetMs: 0 }],
+              narrationCues: [{
+                cueIndex: cues.indexOf(fragCue) + 1,
+                offsetMs: 0,
+                durationMs: Math.round(calculateDisplayTime(fragCue.text, cfg, measuredDurations.get(fragCue))),
+              }],
             } : {}),
           });
         }
@@ -786,7 +799,7 @@ function addActionSteps(
   const cueMs = calculateDisplayTime(cueText, cfg, measuredDurationMs);
   const viewMs = Math.max(cfg.fileViewMs, cueMs);
   const narrationCues = cueIndex !== undefined
-    ? [{ cueIndex, offsetMs: 0 }]
+    ? [{ cueIndex, offsetMs: 0, durationMs: Math.round(cueMs) }]
     : undefined;
 
   if (restoreEditors) {

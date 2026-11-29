@@ -24,7 +24,7 @@ describe('AutoPilot narration timing', () => {
     expect(plan.slice(0, trigger).flatMap(step => step.narrationCues ?? []).map(cue => cue.cueIndex))
       .to.deep.equal([1, 2, 3]);
     expect(plan[trigger + 1]).to.include({ type: 'restore-editors', durationMs: 12400 });
-    expect(plan[trigger + 1].narrationCues).to.deep.equal([{ cueIndex: 4, offsetMs: 0 }]);
+    expect(plan[trigger + 1].narrationCues).to.deep.equal([{ cueIndex: 4, offsetMs: 0, durationMs: 12400 }]);
     expect(plan.flatMap(step => step.narrationCues ?? []).map(cue => cue.cueIndex))
       .to.deep.equal([1, 2, 3, 4, 5]);
   });

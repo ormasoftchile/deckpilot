@@ -52,4 +52,37 @@ describe('Conductor plan clock', () => {
     await conductor.executeAutoPilotStep({ type: 'wait', durationMs: 800, timelineStartMs: 0, slideIndex: 0, label: 'w' });
     expect(waits()[0]).to.equal(800);
   });
+
+  it('holds narration markers until the previous clip finishes (no overlap possible)', async () => {
+    const { conductor, waits } = makeConductor();
+    conductor.narrationTimings = [];
+    conductor.narrationClipEndWallMs = Date.now() + 300;
+    await conductor.executeAutoPilotStep({
+      type: 'wait',
+      durationMs: 0,
+      timelineStartMs: 0,
+      slideIndex: 0,
+      label: 'Cue 2',
+      narrationCues: [{ cueIndex: 2, offsetMs: 0, durationMs: 1000 }],
+    });
+    // A wait covering the remaining previous clip…
+    expect(waits().some(ms => ms > 150 && ms <= 320)).to.equal(true);
+    // …and the clip's own end is now tracked for the NEXT marker.
+    expect(conductor.narrationClipEndWallMs).to.be.at.least(Date.now() + 800);
+  });
+
+  it('records markers with no prior clip without holding', async () => {
+    const { conductor } = makeConductor();
+    conductor.narrationTimings = [{ cueIndex: 1, text: 'x', durationMs: 500 }];
+    await conductor.executeAutoPilotStep({
+      type: 'wait',
+      durationMs: 0,
+      timelineStartMs: 0,
+      slideIndex: 0,
+      label: 'Cue 1',
+      narrationCues: [{ cueIndex: 1, offsetMs: 0, durationMs: 1000 }],
+    });
+    // measured timing wins over the plan estimate for the clip end
+    expect(conductor.narrationClipEndWallMs).to.be.at.most(Date.now() + 520);
+  });
 });
