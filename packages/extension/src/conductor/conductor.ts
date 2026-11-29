@@ -599,7 +599,16 @@ export class Conductor implements vscode.Disposable {
     // Auto-stop any active recording session (Feature: Recording Mode — Auto-stop on presentation exit)
     if (this.recordingState.isRecording()) {
       this.outputChannel.appendLine('[Recording] Auto-stopping recording due to presentation close');
-      await this.stopRecording();
+      try {
+        await this.stopRecording();
+      } catch (error) {
+        // close() must never abort mid-way: a failing export/composition would
+        // leave the recording state stuck and block every future recording.
+        this.outputChannel.appendLine(
+          `[Recording] Auto-stop failed: ${error instanceof Error ? error.message : String(error)}`,
+        );
+        this.recordingState.stopRecording(this.currentSlideIndex);
+      }
     }
 
     // Exit Zen Mode
@@ -1340,6 +1349,26 @@ export class Conductor implements vscode.Disposable {
   }
 
   /**
+   * Force-clear stuck recording/auto-pilot state — the recovery path when a
+   * previous run was interrupted (crash, closed window mid-run) and the
+   * workflow mutex no longer reflects reality.
+   */
+  async resetWorkflowState(): Promise<void> {
+    this.cancelAutoPilot();
+    if (this.recordingState.isRecording()) {
+      try {
+        await this.stopRecording();
+      } catch (error) {
+        this.outputChannel.appendLine(
+          `[Recording] Force-stop fallback: ${error instanceof Error ? error.message : String(error)}`,
+        );
+        this.recordingState.stopRecording(this.currentSlideIndex);
+      }
+    }
+    this.notifyStatus();
+  }
+
+  /**
    * Execute a single auto-pilot step.
    */
   private async executeAutoPilotStep(step: AutoPilotStep): Promise<void> {
@@ -1480,12 +1509,24 @@ export class Conductor implements vscode.Disposable {
     }
 
     await new Promise<void>((resolve, reject) => {
-      const timeout = setTimeout(() => {
+      // Fail fast when playback never STARTS (e.g. autoplay blocked in the
+      // webview): without this the plan hangs for the full playback timeout
+      // and the workflow mutex blocks every future recording.
+      const startupTimeout = setTimeout(() => {
+        if (this.videoPlaybackStatus.get(slideIndex) === undefined) {
+          this.videoPlaybackWaiters.delete(slideIndex);
+          clearTimeout(playbackTimeout);
+          reject(new Error(`Video playback never started on item ${slideIndex + 1}`));
+        }
+      }, 20_000);
+      const playbackTimeout = setTimeout(() => {
+        clearTimeout(startupTimeout);
         this.videoPlaybackWaiters.delete(slideIndex);
         reject(new Error(`Video playback timed out on item ${slideIndex + 1}`));
       }, 30 * 60 * 1000);
       this.videoPlaybackWaiters.set(slideIndex, (error) => {
-        clearTimeout(timeout);
+        clearTimeout(startupTimeout);
+        clearTimeout(playbackTimeout);
         if (error) {
           reject(new Error(error));
         } else {
