@@ -655,7 +655,19 @@ export function activate(context: vscode.ExtensionContext): DeckpilotDiagramAPI 
     const runAutoRecordPipeline = async (mode: AutoRecordMode): Promise<void> => {
             const pipelineTitle = mode === 'walkthrough' ? 'Walkthrough recording' : 'Narrated video';
             if (conductor?.isRecording() || conductor?.isAutoPilotActive() || narrationWorkflowRunning) {
-                await vscode.window.showErrorMessage('A recording or narration workflow is already running.', { modal: true });
+                const choice = await vscode.window.showErrorMessage(
+                    'A recording or narration workflow is already running.',
+                    {
+                        modal: true,
+                        detail: 'If nothing is actually running (e.g. a previous run was interrupted), clear the stuck state and start again.',
+                    },
+                    'Clear Stuck State',
+                );
+                if (choice === 'Clear Stuck State') {
+                    narrationWorkflowRunning = false;
+                    await conductor?.resetWorkflowState();
+                    void vscode.window.showInformationMessage('Workflow state cleared — start the recording again.');
+                }
                 return;
             }
 
