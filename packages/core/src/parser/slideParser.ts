@@ -10,6 +10,7 @@ import { Slide, SlideFrontmatter, createSlide, type HeadingPreferences } from '.
 import type { VideoAudioPolicy, VideoItemSpec } from '../models/deckItem';
 import { parseActionLinks, annotateInlineActionIds } from './actionLinkParser';
 import { parseActionBlocks } from './actionBlockParser';
+import { buildOnEnterActions } from './onEnterActions';
 import { annotateHeadingStyle, resolveHeadingPreferences } from './headingStyle';
 import { parseDiagramBlocks } from './diagramBlockParser';
 import { parseRenderDirectives } from '../renderer';
@@ -143,6 +144,13 @@ export function parseSlides(content: string, options: ParseSlidesOptions = {}): 
 
     // Re-index after filtering
     slide.index = slides.length;
+
+    // `onEnter` actions are derived from the (already merged) frontmatter and the
+    // final slide index, so a frontmatter-only block above a slide works too.
+    const onEnter = buildOnEnterActions(slide.frontmatter, slide.index);
+    slide.onEnterActions = onEnter.actions;
+    _lastParseWarnings.push(...onEnter.warnings);
+
     slides.push(slide);
   }
 

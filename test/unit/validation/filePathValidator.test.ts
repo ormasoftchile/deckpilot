@@ -97,6 +97,28 @@ describe('FilePathValidator', () => {
     expect(fileErrors).to.have.length(0);
   });
 
+  it('should resolve action paths against the deck basePath when declared', async () => {
+    // Deck lives in a subdirectory and declares `basePath: '..'` — the shape the
+    // examples use. Paths must resolve the way the executors resolve them.
+    const slide = makeSlideWithAction('file.open', { path: 'package.json' });
+    const context = makeContext([slide], path.join(process.cwd(), 'examples'));
+    context.deck.metadata = { basePath: '..' };
+
+    const issues = await validator.run(context);
+
+    const fileErrors = issues.filter(i => i.severity === 'error' && i.message.includes('not found'));
+    expect(fileErrors).to.have.length(0);
+  });
+
+  it('should fall back to the workspace root when no basePath is declared', async () => {
+    const slide = makeSlideWithAction('file.open', { path: 'package.json' });
+    const context = makeContext([slide], path.join(process.cwd(), 'examples'));
+
+    const issues = await validator.run(context);
+
+    expect(issues.some(i => i.severity === 'error' && i.message.includes('not found'))).to.be.true;
+  });
+
   it('should validate paths from editor.highlight actions', async () => {
     const slide = makeSlideWithAction('editor.highlight', { path: 'missing.ts', lines: '1-5' });
     const context = makeContext([slide], process.cwd());
@@ -104,6 +126,18 @@ describe('FilePathValidator', () => {
     const issues = await validator.run(context);
 
     expect(issues.some(i => i.severity === 'error')).to.be.true;
+  });
+
+  it('should validate paths from onEnter actions', async () => {
+    const slide = makeSlideWithAction('file.open', { path: 'package.json' });
+    slide.onEnterActions = [
+      createAction('editor.highlight', { path: 'missing-on-enter.ts', lines: '1-5' }, 0),
+    ];
+    const context = makeContext([slide], process.cwd());
+
+    const issues = await validator.run(context);
+
+    expect(issues.some(i => i.severity === 'error' && i.message.includes('missing-on-enter.ts'))).to.be.true;
   });
 
   it('should validate paths from render:file directives', async () => {

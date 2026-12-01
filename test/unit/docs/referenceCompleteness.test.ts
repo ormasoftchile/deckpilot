@@ -12,8 +12,9 @@
 import { expect } from 'chai';
 import * as fs from 'fs';
 import * as path from 'path';
+import { repoRoot } from '../helpers/repoRoot';
 
-const REPO = path.resolve(__dirname, '../../..');
+const REPO = repoRoot();
 const MODELS = [
   'packages/core/src/models/deck.ts',
   'packages/core/src/models/slide.ts',

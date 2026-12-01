@@ -7,6 +7,7 @@ import * as vscode from 'vscode';
 import * as path from 'path';
 import { Action, EditorHighlightParams } from '@deckpilot/core/models/action';
 import { ActionExecutor, ExecutionContext, ExecutionResult, BaseActionExecutor } from './types';
+import { openPlacedDocument } from './editorPlacement';
 import { ValidationError } from './errors';
 
 /**
@@ -49,6 +50,14 @@ export class EditorHighlightExecutor extends BaseActionExecutor implements Actio
     if (params.duration !== undefined && (typeof params.duration !== 'number' || params.duration < 0)) {
       throw new ValidationError('editor.highlight', 'duration', 'duration must be a non-negative number');
     }
+
+    if (params.viewColumn !== undefined && (typeof params.viewColumn !== 'number' || params.viewColumn < -2)) {
+      throw new ValidationError('editor.highlight', 'viewColumn', 'viewColumn must be a valid column number');
+    }
+
+    if (params.preserveFocus !== undefined && typeof params.preserveFocus !== 'boolean') {
+      throw new ValidationError('editor.highlight', 'preserveFocus', 'preserveFocus must be a boolean');
+    }
   }
 
   async execute(action: Action, context: ExecutionContext): Promise<ExecutionResult> {
@@ -73,14 +82,15 @@ export class EditorHighlightExecutor extends BaseActionExecutor implements Actio
       const startLine = parseInt(linesMatch[1], 10);
       const endLine = linesMatch[2] ? parseInt(linesMatch[2], 10) : startLine;
 
-      // Open the file if not already open
+      // Open the file if not already open — placed beside the presentation,
+      // never on top of it (see editorPlacement.ts).
       const fileUri = vscode.Uri.file(filePath);
       const document = await vscode.workspace.openTextDocument(fileUri);
-      const editor = await vscode.window.showTextDocument(document, {
-        viewColumn: context.autoPilotMode ? vscode.ViewColumn.Beside : undefined,
-        preserveFocus: context.autoPilotMode ?? false,
-        preview: true,
-      });
+      const editor = await openPlacedDocument(
+        document,
+        { viewColumn: params.viewColumn, preserveFocus: params.preserveFocus, preview: true },
+        context
+      );
 
       // Create decoration type based on style
       const style = params.style ?? 'subtle';
@@ -132,6 +142,7 @@ export class EditorHighlightExecutor extends BaseActionExecutor implements Actio
       );
     }
   }
+
 }
 
 /**

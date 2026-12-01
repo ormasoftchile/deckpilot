@@ -4,6 +4,7 @@
  */
 
 import { expect } from 'chai';
+import * as path from 'path';
 import { LineRangeValidator } from '../../../packages/extension/src/validation/lineRangeValidator';
 import { ValidationContext } from '../../../packages/extension/src/validation/types';
 import { Deck } from '../../../packages/core/src/models/deck';
@@ -74,6 +75,29 @@ describe('LineRangeValidator', () => {
     expect(err).to.exist;
     expect(err!.message).to.include('exceeds file length');
     expect(err!.message).to.match(/\d+ lines/);
+  });
+
+  it('should check line ranges on onEnter actions', async () => {
+    const slide = makeSlideWithHighlight('package.json', '1-5');
+    slide.onEnterActions = [
+      createAction('editor.highlight' as ActionType, { path: 'package.json', lines: '99990-99999' }, 0),
+    ];
+    const context = makeContext([slide], process.cwd());
+
+    const issues = await validator.run(context);
+
+    expect(issues.some(i => i.severity === 'error' && i.message.includes('exceeds file length'))).to.be.true;
+  });
+
+  it('should resolve line ranges against the deck basePath when declared', async () => {
+    const slide = makeSlideWithHighlight('package.json', '99990-99999');
+    const context = makeContext([slide], path.join(process.cwd(), 'examples'));
+    context.deck.metadata = { basePath: '..' };
+
+    const issues = await validator.run(context);
+
+    // Found via basePath, so the range is actually checked and reported.
+    expect(issues.some(i => i.severity === 'error' && i.message.includes('exceeds file length'))).to.be.true;
   });
 
   it('should only run for actions with lines param', async () => {

@@ -2,10 +2,11 @@ import { expect } from 'chai';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as vm from 'vm';
-const { JSDOM } = require('jsdom');
+import { JSDOM } from 'jsdom';
+import { repoRoot } from '../helpers/repoRoot';
 
-const source = fs.readFileSync(path.resolve(__dirname,
-  '../../../packages/extension/src/webview/assets/presentation.js'), 'utf8');
+const source = fs.readFileSync(path.resolve(repoRoot(),
+  'packages/extension/src/webview/assets/presentation.js'), 'utf8');
 
 function implementation(name: string): string {
   const start = source.search(new RegExp(`  (?:async )?function ${name}\\(`));
@@ -16,7 +17,7 @@ function implementation(name: string): string {
 
 function harness() {
   const dom = new JSDOM('<div id="slide-content"><h1>Previous slide</h1></div>');
-  const content = dom.window.document.getElementById('slide-content');
+  const content = dom.window.document.getElementById('slide-content')!;
   const events: string[] = [];
   const posted: any[] = [];
   const frames: Array<() => void> = [];
@@ -84,7 +85,7 @@ describe('slide first paint', () => {
     } });
     expect(commits).to.equal(1);
     expect(events).to.deep.equal(['commit', 'fragments', 'showAll', 'transition']);
-    expect(content.querySelector('figure').getAttribute('data-fragment')).to.equal('1');
+    expect(content.querySelector('figure')!.getAttribute('data-fragment')).to.equal('1');
     expect(posted).to.have.length(0);
     frames[0]();
     expect(posted[0]).to.deep.equal({ type: 'slideRendered', payload: { slideIndex: 1 } });

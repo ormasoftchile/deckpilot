@@ -1,0 +1,32 @@
+1
+00:00:57,000 --> 00:00:57,000
+The source sits beside the presentation
+and this slide's own markdown is
+highlighted. Nothing was clicked: the
+onEnter block above fired when the slide
+became active.
+
+2
+00:01:07,400 --> 00:01:07,400
+Two commands. The second is a sequence: it
+runs git status, waits 2.5 seconds for the
+audience to read it, then hides the
+terminal panel again.
+
+3
+00:01:17,800 --> 00:01:17,800
+Appearance is a session-level choice and
+never edits the deck. Changing the VS Code
+color theme repalettes the deck live.
+
+4
+00:01:25,800 --> 00:01:25,800
+render:command runs outside the terminal,
+so the output lands on the slide. The
+first block falls back gracefully when gh
+is not authenticated.
+
+5
+00:01:35,000 --> 00:01:35,000
+Recap: everything you just saw is plain
+YAML in this file.

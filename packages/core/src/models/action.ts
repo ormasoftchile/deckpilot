@@ -46,6 +46,11 @@ export interface FileOpenParams {
   viewColumn?: number;
   /** Whether to preview or fully open */
   preview?: boolean;
+  /**
+   * Whether the presenter keeps keyboard focus (default: false).
+   * True keeps the presentation driving; false hands focus to the editor.
+   */
+  preserveFocus?: boolean;
 }
 
 /**
@@ -66,6 +71,19 @@ export interface EditorHighlightParams {
   style?: 'subtle' | 'prominent';
   /** Duration in ms (0 = until slide exit) */
   duration?: number;
+  /**
+   * Editor view column to open in when the file is not already visible:
+   * 1, 2, 3... = that group, -1 = Beside, -2 = Active. Default: -1 (Beside).
+   * A file that is already open in a visible editor is revealed where it is
+   * and never moved.
+   */
+  viewColumn?: number;
+  /**
+   * Whether the presenter keeps keyboard focus (default: true).
+   * Highlights are meant to draw the audience's eye while the deck keeps
+   * driving; set false to hand focus over for typing/interaction demos.
+   */
+  preserveFocus?: boolean;
 }
 
 /**
@@ -177,11 +195,25 @@ export type ActionParams =
   | BrowserNavigateParams;
 
 /**
- * Action definition as it appears in YAML frontmatter
+ * Action definition as it appears in YAML — a `sequence` step or a slide's
+ * `onEnter` entry.
+ *
+ * Parameters may be written flat, the ` ```action ` block shape where parameter
+ * keys are siblings of `type`:
+ *
+ *   - type: editor.highlight
+ *     path: src/main.ts
+ *     lines: 10-20
+ *
+ * or nested under `params:`. Parsers and executors normalise both shapes into
+ * `Action.params`.
  */
 export interface ActionDefinition {
   type: ActionType;
-  params: Record<string, unknown>;
+  /** Nested parameter form. */
+  params?: Record<string, unknown>;
+  /** Flat parameter form: parameter keys sit next to `type`. */
+  [key: string]: unknown;
 }
 
 /**

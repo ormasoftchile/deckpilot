@@ -561,6 +561,13 @@ npx deckpilot docs actions --write                    # regenerate the Action Re
 [Open docs](action:browser.open?url=https://example.com&title=Docs&column=2)
 ```
 
+> **Placement while presenting.** `file.open` and `editor.highlight` open the
+> file *beside* the presentation (`viewColumn: -1`) and keep keyboard focus on
+> the deck, so you can show source without losing your place in the slides. A
+> file that is already open is revealed where it is and never moved. Use
+> `viewColumn: 2` for a specific editor group, or `preserveFocus: false` to hand
+> focus to the editor for typing demos.
+
 > **Parameter tables are generated, never hand-written.** The complete field
 > tables (every action type, every parameter, required/optional, defaults,
 > trust level) live in the Action Reference shipped with the authoring skill

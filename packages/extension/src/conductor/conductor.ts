@@ -2270,6 +2270,7 @@ export class Conductor implements vscode.Disposable {
         cancellationToken: this.cancellationTokenSource.token,
         outputChannel: this.outputChannel,
         autoPilotMode: this.autoPilotRunning && !this.editorDemo?.takeover,
+        takeoverDemo: this.autoPilotRunning && this.editorDemo?.takeover === true,
       };
 
       const result = await executor.execute(executionAction, context);

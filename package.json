@@ -350,6 +350,7 @@
   "devDependencies": {
     "@types/chai": "^5.2.3",
     "@types/js-yaml": "^4.0.9",
+    "@types/jsdom": "^30.0.0",
     "@types/markdown-it": "^14.1.2",
     "@types/mocha": "^10.0.10",
     "@types/node": "^20.10.0",
@@ -361,6 +362,7 @@
     "chai": "^4.5.0",
     "esbuild": "^0.25.12",
     "eslint": "^8.54.0",
+    "jsdom": "^29.1.1",
     "mocha": "^10.2.0",
     "prettier": "^3.1.0",
     "rimraf": "^5.0.5",
