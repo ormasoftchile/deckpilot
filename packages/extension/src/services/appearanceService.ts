@@ -90,6 +90,28 @@ export class AppearanceService implements vscode.Disposable {
     if (selected) this.select(entry.deck, selected.preference);
   }
 
+  /**
+   * Apply an appearance preference immediately, with no picker — for scripted
+   * demos (`deckPilot.setAppearance`) where one click should restyle the deck.
+   *
+   * Resolves the deck the same way showMenu does: an explicit file path, or the
+   * deck most recently configured (the running presentation).
+   *
+   * @returns false when no deck is known or the look is frozen for recording.
+   */
+  apply(preferences: AppearancePreferences, filePath?: string): boolean {
+    const entry = filePath ? this.entries.get(this.key(filePath)) : [...this.entries.values()].at(-1);
+    if (!entry) {
+      return false;
+    }
+    if (entry.frozen) {
+      void vscode.window.showInformationMessage('Appearance is frozen for this recording.');
+      return false;
+    }
+    this.select(entry.deck, preferences);
+    return true;
+  }
+
   freeze(deck: Deck, snapshot?: ResolvedAppearance): ResolvedAppearance {
     const current = this.get(deck);
     const entry = this.entries.get(this.key(deck.filePath))!;

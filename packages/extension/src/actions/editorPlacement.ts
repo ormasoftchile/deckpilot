@@ -73,7 +73,12 @@ export async function openPlacedDocument(
   // keeps it — the presenter must be able to keep advancing slides.
   const preserveFocus = context.autoPilotMode || (params.preserveFocus ?? !takeover);
 
-  const existing = takeover
+  // A specific column is an order: the file ends up there even when it is
+  // already open somewhere else. Beside (the default) is a polite preference —
+  // it reveals a tab the presenter has placed instead of moving it.
+  const requested = params.viewColumn;
+  const polite = requested === undefined || requested === -1;
+  const existing = takeover || !polite
     ? undefined
     : vscode.window.visibleTextEditors.find(
         (candidate) => candidate.document.uri.toString() === document.uri.toString()

@@ -4,6 +4,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 import { Conductor } from './conductor';
 import { parseDeck, readDeckContentImport } from '@deckpilot/core/parser';
+import type { AppearancePreferences } from '@deckpilot/core/models/appearance';
 import { registerAllExecutors } from './actions';
 import {
     ActionCompletionProvider,
@@ -220,6 +221,21 @@ async function findDeckImporting(targetFsPath: string): Promise<vscode.Uri | und
 }
 
 /**
+ * Shorthand for scripted appearance demos (`deckPilot.setAppearance`), so a
+ * slide can write `args: dark` instead of `args: '{"mode":"dark"}'`.
+ */
+function appearanceShorthand(token: string): AppearancePreferences | undefined {
+    switch (token.trim().toLowerCase()) {
+        case 'light': return { mode: 'light' };
+        case 'dark': return { mode: 'dark' };
+        case 'auto': return { mode: 'auto', contrast: 'auto' };
+        case 'high': return { contrast: 'high' };
+        case 'normal': return { contrast: 'normal' };
+        default: return undefined;
+    }
+}
+
+/**
  * Resolve a deck URI from an explicit resource (e.g. a file passed by an
  * editor-title / context-menu command) or, when absent, the active editor.
  */
@@ -372,6 +388,22 @@ export function activate(context: vscode.ExtensionContext): DeckpilotDiagramAPI 
         (context.extension?.packageJSON as { version?: string } | undefined)?.version,
     );
     context.subscriptions.push(vscode.commands.registerCommand('deckPilot.chooseAppearance', (filePath?: string) => conductor?.getAppearanceService().showMenu(typeof filePath === 'string' ? filePath : undefined)));
+
+    // One-click appearance change for scripted demos: a slide button can restyle
+    // the deck without opening the picker first.
+    context.subscriptions.push(vscode.commands.registerCommand('deckPilot.setAppearance',
+        (preference?: unknown, filePath?: string) => {
+            const prefs = typeof preference === 'string'
+                ? appearanceShorthand(preference)
+                : (preference && typeof preference === 'object' ? preference as AppearancePreferences : undefined);
+            if (!prefs || Object.keys(prefs).length === 0) {
+                void vscode.window.showWarningMessage(
+                    'setAppearance expects {style, mode, contrast} or a shorthand: light, dark, auto, high, normal.'
+                );
+                return;
+            }
+            conductor?.getAppearanceService().apply(prefs, typeof filePath === 'string' ? filePath : undefined);
+        }));
     context.subscriptions.push(conductor);
 
     // Keep enablement/when context keys in sync with conductor state so the
@@ -435,6 +467,16 @@ export function activate(context: vscode.ExtensionContext): DeckpilotDiagramAPI 
                 } else {
                     void vscode.window.showWarningMessage('No active editor. Open a markdown (.md, .deck.md) file first.');
                 }
+                return;
+            }
+
+            // Already presenting this deck? Bring the panel back instead of
+            // restarting from the first slide — "Deckpilot: Restart
+            // Presentation" is the explicit restart.
+            const activeDeckPath = conductor?.getDeck()?.filePath;
+            if (conductor?.isActive() && activeDeckPath &&
+                path.normalize(activeDeckPath) === path.normalize(deckUri.fsPath)) {
+                conductor.revealPresentation();
                 return;
             }
 

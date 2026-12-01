@@ -261,6 +261,14 @@ export class Conductor implements vscode.Disposable {
   }
 
   /**
+   * Bring the running presentation back to the front without touching its
+   * state — contrast resetPresentation, which reloads the deck and restarts.
+   */
+  revealPresentation(): void {
+    this.webviewProvider.reveal();
+  }
+
+  /**
    * Open a deck for presentation
    */
   async openDeck(deck: Deck): Promise<void> {

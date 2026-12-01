@@ -37,6 +37,31 @@ describe('AppearanceService', () => {
     service.dispose();
   });
 
+  it('applies a preference immediately, without the picker', () => {
+    const service = new AppearanceService();
+    const deck = createDeck('/workspace/demo.deck.md', [], { appearance: { mode: 'auto' } });
+    service.configure(deck);
+
+    expect(service.apply({ mode: 'light' })).to.equal(true);
+    expect(service.get(deck).mode).to.equal('light');
+
+    // Frozen for recording: the look must not move under a running take.
+    service.freeze(deck);
+    expect(service.apply({ mode: 'dark' })).to.equal(false);
+    expect(service.get(deck).mode).to.equal('light');
+
+    service.release(deck);
+    expect(service.apply({ mode: 'dark' })).to.equal(true);
+    expect(service.get(deck).mode).to.equal('dark');
+    service.dispose();
+  });
+
+  it('reports when there is no deck to restyle', () => {
+    const service = new AppearanceService();
+    expect(service.apply({ mode: 'light' })).to.equal(false);
+    service.dispose();
+  });
+
   it('does not overwrite newer preview metadata when presentation reads an older deck', () => {
     const service = new AppearanceService();
     const original = createDeck('/workspace/demo.deck.md', [], { appearance: { mode: 'auto' } });

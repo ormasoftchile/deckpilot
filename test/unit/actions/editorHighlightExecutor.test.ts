@@ -140,13 +140,29 @@ describe('EditorHighlightExecutor', () => {
       ];
 
       await executor.execute(
-        createAction({ path: 'src/app.ts', lines: '10-20', viewColumn: 2 }),
+        createAction({ path: 'src/app.ts', lines: '10-20' }),
         createContext()
       );
 
       expect(calls).to.have.lengthOf(1);
-      // Revealed in the column it already occupies, not the requested one.
+      // Revealed in the column it already occupies, not moved.
       expect(calls[0].options.viewColumn).to.equal(3);
+    });
+
+    it('moves it when the action names a specific column', async () => {
+      vscodeMock.window.visibleTextEditors = [
+        {
+          document: { uri: vscodeMock.Uri.file(resolvedPath) },
+          viewColumn: 3,
+        },
+      ];
+
+      await executor.execute(
+        createAction({ path: 'src/app.ts', lines: '10-20', viewColumn: 1 }),
+        createContext()
+      );
+
+      expect(calls[0].options.viewColumn).to.equal(1);
     });
   });
 

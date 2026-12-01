@@ -23,6 +23,21 @@ the corresponding sidecar fields. Workspace defaults are available under
 `deckPilot.appearance`. Session choices in the **Appearance** menu override authored
 settings without rewriting files and are shared by preview and presentation.
 
+Session choices can also change in one click from a slide: `deckPilot.setAppearance`
+applies `{style, mode, contrast}` immediately — or the shorthand `light`, `dark`,
+`auto`, `high`, `normal` — which makes a theme switch a good thing to demo live.
+`deckPilot.chooseAppearance` opens the full **Appearance** menu instead. Neither
+rewrites the deck.
+
+````markdown
+```action
+type: vscode.command
+id: deckPilot.setAppearance
+args: dark
+label: Dark
+```
+````
+
 The new appearance fields win over legacy `theme` and `options.theme`. Explicit
 legacy light/dark choices remain fixed. Conflicting legacy fields produce a
 diagnostic, with top-level `theme` taking precedence. The initial adaptive slide

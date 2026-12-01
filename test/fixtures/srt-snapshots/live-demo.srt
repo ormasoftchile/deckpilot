@@ -28,5 +28,16 @@ is not authenticated.
 
 5
 00:01:35,000 --> 00:01:35,000
+Press the button: the deck's markdown
+takes the left column, the live preview
+takes the right. Move the cursor in the
+source and the preview follows; edit it
+and the preview re-renders. To return,
+click the Deckpilot tab beside the preview
+— Start Presentation also brings the deck
+back without restarting.
+
+6
+00:01:55,400 --> 00:01:55,400
 Recap: everything you just saw is plain
 YAML in this file.
