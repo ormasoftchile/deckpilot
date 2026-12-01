@@ -85,6 +85,23 @@ into `Slide.onEnterActions` (see `core/src/parser/onEnterActions.ts`) and the
 Conductor executes them once the slide is visible. Same action schema as buttons,
 so they are validated identically by preflight.
 
+## Presentation Commands
+
+Slides drive these through `vscode.command`:
+
+- `deckPilot.setAppearance` — one-click appearance change (args: `light`, `dark`,
+  `auto`, `high`, `normal`, or `{style, mode, contrast}`); session-only
+- `deckPilot.chooseAppearance` — the Appearance QuickPick
+- `deckPilot.openPreview` — the render-only live preview beside the editor
+- `deckPilot.openPresentation` — reveals a running deck **without restarting it**;
+  `deckPilot.resetPresentation` is the explicit restart
+- `deckPilot.closePresentation`, `deckPilot.nextSlide`, `deckPilot.previousSlide`
+
+Editor placement matters while presenting: `file.open` and `editor.highlight`
+open beside the deck and keep keyboard focus (`actions/editorPlacement.ts`).
+A specific `viewColumn` is an order; the Beside default never moves a tab the
+presenter placed.
+
 ## Coding Standards
 
 1. **Three-Layer Architecture**: Webview communicates only via postMessage to Conductor

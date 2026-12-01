@@ -226,16 +226,16 @@
           "name": "id",
           "type": "string",
           "required": true,
-          "description": "VS Code command ID (e.g., \"workbench.action.openSettings\")."
+          "description": "VS Code command ID (e.g., \"workbench.action.openSettings\"). Deckpilot's own commands are what make a deck demo itself: deckPilot.setAppearance (args: light|dark|auto|high|normal), deckPilot.chooseAppearance, deckPilot.openPreview, deckPilot.openPresentation."
         },
         {
           "name": "args",
           "type": "array",
           "required": false,
-          "description": "Arguments to pass to the command."
+          "description": "Arguments to pass to the command. A string is JSON-parsed first (so args: '{\"mode\":\"dark\"}' passes an object), otherwise it is passed through as a single argument."
         }
       ],
-      "example": "type: vscode.command\nid: workbench.action.toggleSidebarVisibility\nlabel: Toggle Sidebar"
+      "example": "type: vscode.command\nid: deckPilot.setAppearance\nargs: dark\nlabel: Dark"
     },
     {
       "type": "wait.condition",

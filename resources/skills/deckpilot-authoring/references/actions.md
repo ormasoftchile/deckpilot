@@ -157,13 +157,14 @@ Trust: **required.** Blocked in untrusted workspaces.
 
 | Field | Required | Type | Default | Notes |
 |-------|----------|------|---------|-------|
-| `id` | yes | `string` | — | VS Code command ID (e.g., "workbench.action.openSettings"). |
-| `args` | no | `array` | — | Arguments to pass to the command. |
+| `id` | yes | `string` | — | VS Code command ID (e.g., "workbench.action.openSettings"). Deckpilot's own commands are what make a deck demo itself: deckPilot.setAppearance (args: light\|dark\|auto\|high\|normal), deckPilot.chooseAppearance, deckPilot.openPreview, deckPilot.openPresentation. |
+| `args` | no | `array` | — | Arguments to pass to the command. A string is JSON-parsed first (so args: '{"mode":"dark"}' passes an object), otherwise it is passed through as a single argument. |
 
 ```action
 type: vscode.command
-id: workbench.action.toggleSidebarVisibility
-label: Toggle Sidebar
+id: deckPilot.setAppearance
+args: dark
+label: Dark
 ```
 
 ## wait.condition
