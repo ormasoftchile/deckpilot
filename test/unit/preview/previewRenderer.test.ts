@@ -10,7 +10,7 @@ import { renderPreviewHtml, renderPreviewError } from '../../../packages/extensi
 import type { Deck } from '../../../packages/core/src/models/deck';
 import type { Slide } from '../../../packages/core/src/models/slide';
 import { buildTimingSummary } from '../../../packages/extension/src/recording/durationBudget';
-const { JSDOM } = require('jsdom');
+import { JSDOM } from 'jsdom';
 
 function makeSlide(
   index: number,
@@ -79,10 +79,10 @@ describe('renderPreviewHtml', () => {
     const dom = new JSDOM(html, { runScripts: 'outside-only' });
     try {
       dom.window.acquireVsCodeApi = () => ({ getState: () => ({}), postMessage: () => {} });
-      dom.window.eval(dom.window.document.querySelector('script[nonce]').textContent);
+      dom.window.eval(dom.window.document.querySelector('script[nonce]')!.textContent!);
       expect(dom.window.document.querySelector('.diagram-block--loading')).to.equal(null);
-      expect(dom.window.document.querySelector('svg text').textContent).to.equal('Ready preview');
-      expect(dom.window.document.querySelector('script[src]').defer).to.equal(true);
+      expect(dom.window.document.querySelector('svg text')!.textContent).to.equal('Ready preview');
+      expect((dom.window.document.querySelector('script[src]') as HTMLScriptElement).defer).to.equal(true);
     } finally {
       dom.window.close();
     }

@@ -26,6 +26,14 @@ export class FilePathValidator implements ValidationCheck {
 
   async run(context: ValidationContext): Promise<ValidationIssue[]> {
     const { deck, workspaceRoot } = context;
+    // Action and render-directive paths resolve against the deck's declared
+    // `basePath` at execution time (see the action executors and the renderers),
+    // falling back to the workspace root — the same rule Conductor.resolvedBasePath()
+    // applies. Without this, a deck that declares `basePath: ..` is checked
+    // against the wrong directory and reports files that exist as missing.
+    const pathBase = typeof deck.metadata.basePath === 'string'
+      ? path.resolve(path.dirname(deck.filePath), deck.metadata.basePath)
+      : workspaceRoot;
     const checks: Array<Promise<ValidationIssue | null>> = [];
 
     for (const slide of deck.slides) {
@@ -39,13 +47,18 @@ export class FilePathValidator implements ValidationCheck {
         );
       }
 
-      // Check interactive elements (actions)
-      for (const el of slide.interactiveElements) {
-        if (FILE_ACTION_TYPES.has(el.action.type)) {
-          const filePath = el.action.params.path as string | undefined;
+      // Check interactive elements (actions) and `onEnter` actions — both are
+      // resolved against the same base path at execution time.
+      const slideActions = [
+        ...slide.interactiveElements.map((el) => el.action),
+        ...slide.onEnterActions,
+      ];
+      for (const action of slideActions) {
+        if (FILE_ACTION_TYPES.has(action.type)) {
+          const filePath = action.params.path as string | undefined;
           if (filePath) {
             checks.push(
-              this.checkPath(filePath, workspaceRoot, slide.index, el.action.type)
+              this.checkPath(filePath, pathBase, slide.index, action.type)
             );
           }
         }
@@ -57,7 +70,7 @@ export class FilePathValidator implements ValidationCheck {
           const paths = this.extractPathsFromDirective(dir.rawDirective);
           for (const p of paths) {
             checks.push(
-              this.checkPath(p, workspaceRoot, slide.index, `render:${dir.type}`)
+              this.checkPath(p, pathBase, slide.index, `render:${dir.type}`)
             );
           }
         }

@@ -22,21 +22,32 @@ export class LineRangeValidator implements ValidationCheck {
 
   async run(context: ValidationContext): Promise<ValidationIssue[]> {
     const { deck, workspaceRoot } = context;
+    // Line ranges are checked against the same base path the executors resolve
+    // `path` against (the deck's `basePath`, else the workspace root) — see
+    // FilePathValidator and Conductor.resolvedBasePath().
+    const pathBase = typeof deck.metadata.basePath === 'string'
+      ? path.resolve(path.dirname(deck.filePath), deck.metadata.basePath)
+      : workspaceRoot;
     const checks: Array<Promise<ValidationIssue | null>> = [];
 
     for (const slide of deck.slides) {
-      for (const el of slide.interactiveElements) {
-        if (!LINE_RANGE_ACTION_TYPES.has(el.action.type)) {
+      // Interactive elements and `onEnter` actions are checked alike.
+      const slideActions = [
+        ...slide.interactiveElements.map((el) => el.action),
+        ...slide.onEnterActions,
+      ];
+      for (const action of slideActions) {
+        if (!LINE_RANGE_ACTION_TYPES.has(action.type)) {
           continue;
         }
-        const linesParam = el.action.params.lines as string | undefined;
-        const filePath = el.action.params.path as string | undefined;
+        const linesParam = action.params.lines as string | undefined;
+        const filePath = action.params.path as string | undefined;
         if (!linesParam || !filePath) {
           continue;
         }
 
         checks.push(
-          this.checkRange(filePath, linesParam, workspaceRoot, slide.index, el.action.type)
+          this.checkRange(filePath, linesParam, pathBase, slide.index, action.type)
         );
       }
 

@@ -7,6 +7,7 @@ import * as vscode from 'vscode';
 import * as path from 'path';
 import { Action, FileOpenParams } from '@deckpilot/core/models/action';
 import { ActionExecutor, ExecutionContext, ExecutionResult, BaseActionExecutor } from './types';
+import { openPlacedDocument } from './editorPlacement';
 import { ValidationError } from './errors';
 
 /**
@@ -38,6 +39,10 @@ export class FileOpenExecutor extends BaseActionExecutor implements ActionExecut
     if (params.viewColumn !== undefined && (typeof params.viewColumn !== 'number' || params.viewColumn < -2)) {
       throw new ValidationError('file.open', 'viewColumn', 'viewColumn must be a valid column number');
     }
+
+    if (params.preserveFocus !== undefined && typeof params.preserveFocus !== 'boolean') {
+      throw new ValidationError('file.open', 'preserveFocus', 'preserveFocus must be a boolean');
+    }
   }
 
   async execute(action: Action, context: ExecutionContext): Promise<ExecutionResult> {
@@ -60,27 +65,10 @@ export class FileOpenExecutor extends BaseActionExecutor implements ActionExecut
         return this.failure(`File not found: ${params.path}`, startTime);
       }
 
-      // Determine view column
-      let viewColumn = vscode.ViewColumn.One;
-      if (context.autoPilotMode) {
-        viewColumn = vscode.ViewColumn.Beside;
-      } else if (params.viewColumn !== undefined) {
-        if (params.viewColumn === -1) {
-          viewColumn = vscode.ViewColumn.Beside;
-        } else if (params.viewColumn === -2) {
-          viewColumn = vscode.ViewColumn.Active;
-        } else {
-          viewColumn = params.viewColumn;
-        }
-      }
-
-      // Open the document
+      // Open the document — placed beside the presentation, never on top of it
+      // (see editorPlacement.ts for the placement rules).
       const document = await vscode.workspace.openTextDocument(fileUri);
-      const editor = await vscode.window.showTextDocument(document, {
-        viewColumn,
-        preview: params.preview ?? true,
-        preserveFocus: context.autoPilotMode ?? false,
-      });
+      const editor = await openPlacedDocument(document, params, context);
 
       // Navigate to specific line/range if specified
       if (params.line !== undefined || params.range !== undefined) {

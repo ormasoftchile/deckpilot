@@ -35,14 +35,22 @@
           "name": "viewColumn",
           "type": "number",
           "required": false,
-          "description": "Editor view column to open in (1 = first, 2 = second, etc.)."
+          "description": "Editor view column to open in (1 = first, 2 = second, etc.). Use -1 for Beside, -2 for Active. Default: -1 (beside the presentation).",
+          "default": -1
         },
         {
           "name": "preview",
           "type": "boolean",
           "required": false,
           "description": "Whether to open as a preview tab.",
-          "default": false
+          "default": true
+        },
+        {
+          "name": "preserveFocus",
+          "type": "boolean",
+          "required": false,
+          "description": "Keep keyboard focus on the presentation (true) or hand it to the editor (false).",
+          "default": true
         }
       ],
       "example": "type: file.open\npath: src/main.ts\nline: 42\nlabel: Open the entry point"
@@ -86,6 +94,20 @@
           "required": false,
           "description": "Duration in ms (0 = until slide exit).",
           "default": 0
+        },
+        {
+          "name": "viewColumn",
+          "type": "number",
+          "required": false,
+          "description": "Editor view column to open in when the file is not already visible (1 = first, 2 = second, etc.). Use -1 for Beside, -2 for Active. Default: -1.",
+          "default": -1
+        },
+        {
+          "name": "preserveFocus",
+          "type": "boolean",
+          "required": false,
+          "description": "Keep keyboard focus on the presentation (true) or hand it to the editor (false).",
+          "default": true
         }
       ],
       "example": "type: editor.highlight\npath: src/main.ts\nlines: 10-20\nlabel: The dispatcher"

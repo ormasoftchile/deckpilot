@@ -29,6 +29,7 @@ const vscodeMock = {
     }),
     fs: {
       readFile: async () => Buffer.from(''),
+      stat: async () => ({ type: 1, size: 0 }),
     },
   },
   Uri: {
@@ -50,10 +51,14 @@ const vscodeMock = {
     createOutputChannel: () => ({ appendLine: () => {}, show: () => {}, dispose: () => {} }),
     activeColorTheme: { kind: 2 },
     onDidChangeTextEditorSelection: () => ({ dispose: () => {} }),
+    visibleTextEditors: [],
+    createTextEditorDecorationType: (options) => ({ options, dispose: () => {} }),
     showTextDocument: async (document) => ({
       document,
+      viewColumn: 1,
       selection: undefined,
       revealRange: () => {},
+      setDecorations: () => {},
     }),
     createWebviewPanel: (_viewType, _title, _column, _options) => ({
       webview: {

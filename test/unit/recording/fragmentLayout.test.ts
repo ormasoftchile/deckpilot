@@ -1,16 +1,17 @@
 import { expect } from 'chai';
 import * as fs from 'fs';
 import * as path from 'path';
-const { JSDOM } = require('jsdom');
+import { JSDOM } from 'jsdom';
+import { repoRoot } from '../helpers/repoRoot';
 
-const css = fs.readFileSync(path.resolve(__dirname,
-  '../../../packages/extension/src/webview/assets/presentation.css'), 'utf8');
+const css = fs.readFileSync(path.resolve(repoRoot(),
+  'packages/extension/src/webview/assets/presentation.css'), 'utf8');
 
 describe('fragment layout stability', () => {
   it('reserves the slide scrollbar gutter without disabling overflow', () => {
     const dom = new JSDOM(`<style>${css}</style><div id="slide-content"><h1>Title</h1></div>`);
     try {
-      const content = dom.window.document.getElementById('slide-content');
+      const content = dom.window.document.getElementById('slide-content')!;
       const style = dom.window.getComputedStyle(content);
       expect(style.getPropertyValue('scrollbar-gutter')).to.equal('stable');
       expect(style.overflow).to.equal('auto');
@@ -26,8 +27,8 @@ describe('fragment layout stability', () => {
       </figure>
     </div>`);
     try {
-      const figure = dom.window.document.querySelector('figure');
-      const viewport = dom.window.document.querySelector('.diagram-block__viewport');
+      const figure = dom.window.document.querySelector('figure')!;
+      const viewport = dom.window.document.querySelector('.diagram-block__viewport')!;
       expect(dom.window.getComputedStyle(figure).transform).to.equal('none');
       expect(dom.window.getComputedStyle(figure).overflow).to.equal('hidden');
       expect(dom.window.getComputedStyle(viewport).transform).to.equal('translateY(30px)');
@@ -44,7 +45,7 @@ describe('fragment layout stability', () => {
       <h1>Title</h1><figure class="diagram-block fragment" data-fragment-animation="slide-up"></figure>
     </div>`);
     try {
-      const figure = dom.window.document.querySelector('figure');
+      const figure = dom.window.document.querySelector('figure')!;
       const hidden = dom.window.getComputedStyle(figure);
       expect(hidden.visibility).to.equal('hidden');
       expect(hidden.display).to.equal('grid');

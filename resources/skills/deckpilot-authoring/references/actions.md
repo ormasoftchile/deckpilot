@@ -51,8 +51,9 @@ Trust: **not required.**
 | `line` | no | `number` | — | 1-based line number to reveal after opening. |
 | `column` | no | `number` | — | 1-based column number to position the cursor. |
 | `range` | no | `string` | — | Line range to select (e.g., "10-20"). |
-| `viewColumn` | no | `number` | — | Editor view column to open in (1 = first, 2 = second, etc.). |
-| `preview` | no | `boolean` | `false` | Whether to open as a preview tab. |
+| `viewColumn` | no | `number` | `-1` | Editor view column to open in (1 = first, 2 = second, etc.). Use -1 for Beside, -2 for Active. Default: -1 (beside the presentation). |
+| `preview` | no | `boolean` | `true` | Whether to open as a preview tab. |
+| `preserveFocus` | no | `boolean` | `true` | Keep keyboard focus on the presentation (true) or hand it to the editor (false). |
 
 ```action
 type: file.open
@@ -74,6 +75,8 @@ Trust: **not required.**
 | `color` | no | `string` | — | CSS color for the highlight decoration. |
 | `style` | no | `string` | — | Highlight style. One of: `subtle`, `prominent`. |
 | `duration` | no | `number` | `0` | Duration in ms (0 = until slide exit). |
+| `viewColumn` | no | `number` | `-1` | Editor view column to open in when the file is not already visible (1 = first, 2 = second, etc.). Use -1 for Beside, -2 for Active. Default: -1. |
+| `preserveFocus` | no | `boolean` | `true` | Keep keyboard focus on the presentation (true) or hand it to the editor (false). |
 
 ```action
 type: editor.highlight

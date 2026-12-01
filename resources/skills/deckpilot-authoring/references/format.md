@@ -157,6 +157,30 @@ Placed at the top of a slide (or a frontmatter-only block above it):
 | `checkpoint` | Named onboarding checkpoint. |
 | `heading` | Per-slide slide-title override (wins over the deck's `heading:`). |
 
+`onEnter` entries use the same flat YAML as an `action` block — copy a block in
+and it fires when the slide is entered, with no button needed. A nested `params:`
+mapping is accepted as well. Entries with an unknown or missing `type` are
+skipped and reported as parse warnings. A `<!-- slide -->` marker in front of the
+block keeps it from being read as a deprecated `---` slide separator.
+
+```markdown
+<!-- slide -->
+---
+onEnter:
+  - type: editor.highlight
+    path: examples/demo.deck.md
+    lines: 20-46
+    style: prominent
+  - type: terminal.run
+    name: demo
+    command: node --version
+notes: |
+  Speaker notes for this slide.
+---
+
+# The slide these actions belong to
+```
+
 ### Video items
 
 A slide that is a `:::video` block carries:

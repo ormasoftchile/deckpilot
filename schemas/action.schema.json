@@ -31,13 +31,19 @@
           "type": "string"
         },
         "viewColumn": {
-          "description": "Editor view column to open in (1 = first, 2 = second, etc.).",
-          "type": "number"
+          "description": "Editor view column to open in (1 = first, 2 = second, etc.). Use -1 for Beside, -2 for Active. Default: -1 (beside the presentation).",
+          "type": "number",
+          "default": -1
         },
         "preview": {
           "description": "Whether to open as a preview tab.",
           "type": "boolean",
-          "default": false
+          "default": true
+        },
+        "preserveFocus": {
+          "description": "Keep keyboard focus on the presentation (true) or hand it to the editor (false).",
+          "type": "boolean",
+          "default": true
         },
         "label": {
           "description": "Button text shown to the audience. Defaults to a sensible string per type.",
@@ -118,6 +124,16 @@
           "description": "Duration in ms (0 = until slide exit).",
           "type": "number",
           "default": 0
+        },
+        "viewColumn": {
+          "description": "Editor view column to open in when the file is not already visible (1 = first, 2 = second, etc.). Use -1 for Beside, -2 for Active. Default: -1.",
+          "type": "number",
+          "default": -1
+        },
+        "preserveFocus": {
+          "description": "Keep keyboard focus on the presentation (true) or hand it to the editor (false).",
+          "type": "boolean",
+          "default": true
         },
         "label": {
           "description": "Button text shown to the audience. Defaults to a sensible string per type.",

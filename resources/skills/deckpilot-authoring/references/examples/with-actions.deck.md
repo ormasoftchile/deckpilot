@@ -22,6 +22,15 @@ A live walkthrough.
 
 [Open the entry point](action:file.open?path=src/conductor/conductor.ts)
 
+<!-- slide -->
+---
+onEnter:
+  - type: editor.highlight
+    path: src/conductor/conductor.ts
+    lines: 40-96
+    style: prominent
+---
+
 # The Dispatcher
 
 ```action

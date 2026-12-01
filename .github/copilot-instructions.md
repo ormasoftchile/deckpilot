@@ -80,6 +80,11 @@ Core MUST NOT import from extension code. If a piece of logic needs `vscode`, `c
 - `debug.start` - Starts debug session (requires Workspace Trust)
 - `sequence` - Executes multiple actions in order
 
+Actions also run unprompted from slide frontmatter: `onEnter: [...]` is parsed
+into `Slide.onEnterActions` (see `core/src/parser/onEnterActions.ts`) and the
+Conductor executes them once the slide is visible. Same action schema as buttons,
+so they are validated identically by preflight.
+
 ## Coding Standards
 
 1. **Three-Layer Architecture**: Webview communicates only via postMessage to Conductor

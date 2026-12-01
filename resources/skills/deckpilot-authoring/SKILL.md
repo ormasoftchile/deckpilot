@@ -1,6 +1,6 @@
 ---
 name: deckpilot-authoring
-description: '**WORKFLOW SKILL** — Author Deckpilot presentations (`.deck.md` + optional `.deck.yaml` sidecar) for VS Code. USE FOR: creating a new deck from a topic/outline/description ("create a deck about X", "make slides for Y"); converting an existing Markdown file into a deck ("turn this README into a presentation"); enriching an existing deck with fragments, layouts, voice cues, narration, audio cues, executable actions, or a `.deck.yaml` sidecar ("add audio cues to this deck", "add narration to these slides", "add a demo step here", "wire this up to run npm test", "extract metadata to a sidecar"). DO NOT USE FOR: presenting/recording a deck (those are Deckpilot extension commands), editing slide prose the user already wrote (just edit it), generating standalone slides for tools other than Deckpilot (use Slidev/Marp/Reveal docs instead).'
+description: '**WORKFLOW SKILL** — Author Deckpilot presentations (`.deck.md` + optional `.deck.yaml` sidecar) for VS Code. USE FOR: creating a new deck from a topic/outline/description ("create a deck about X", "make slides for Y"); converting an existing Markdown file into a deck ("turn this README into a presentation"); enriching an existing deck with fragments, layouts, voice cues, narration, audio cues, executable actions, auto-run slide-entry actions, or a `.deck.yaml` sidecar ("add audio cues to this deck", "add narration to these slides", "add a demo step here", "wire this up to run npm test", "run this automatically when the slide opens", "highlight this code when we reach that slide", "show the slide source beside the presentation", "extract metadata to a sidecar"). DO NOT USE FOR: presenting/recording a deck (those are Deckpilot extension commands), editing slide prose the user already wrote (just edit it), generating standalone slides for tools other than Deckpilot (use Slidev/Marp/Reveal docs instead).'
 ---
 
 # Deckpilot Authoring
@@ -19,6 +19,7 @@ Deckpilot decks are Markdown files split into slides by `#` or `##` headings.
 
 - Narration/audio cues: use the recipe below; no reference file is needed.
 - Actions: read `references/actions.md`.
+- Slide frontmatter (`onEnter` auto-run actions, speaker notes, `id`, `checkpoint`, `heading`): read `references/format.md`.
 - Layouts, fragments, scenes, or render directives: read `references/format.md`.
 - New deck: read `references/format.md` and `references/examples/basic.deck.md`.
 - Markdown conversion: read `references/format.md` and the source document.
@@ -41,6 +42,32 @@ items:
 Do not edit the Markdown to add ID anchors. An explicit `<!-- id: ... -->` is needed only when there is no useful heading or the ID must survive a heading rename. Timed video cues use `{ at: 2s, text: Explain this moment. }`.
 
 Verify directly that the sidecar parses as YAML, every sidecar item ID matches a slide or video item ID, requested cues exist, and unrelated metadata remains. Report only validation failures; do not invoke or search for extension commands.
+
+## Run actions automatically on slide entry
+
+`onEnter` actions fire when their slide becomes active — no button, no click. Use them to stage the IDE as the presenter advances: open a file beside the deck, highlight the lines this slide is about, start a command.
+
+1. Put a slide frontmatter block above the slide's heading, with `onEnter` entries in the same flat YAML as an `action` fence. A `<!-- slide -->` marker in front of the block keeps it from being read as a deprecated `---` slide separator.
+2. Keep the presentation driving: `file.open` and `editor.highlight` already land beside the deck and leave keyboard focus with the slides. Reach for `preserveFocus: false` only when the presenter is meant to type in the opened file, and `viewColumn: <n>` to pin a specific editor group (`-1` Beside, `-2` Active).
+
+```markdown
+<!-- slide -->
+---
+onEnter:
+  - type: editor.highlight
+    path: src/conductor/conductor.ts
+    lines: 40-96
+    style: prominent
+notes: |
+  The dispatcher is already highlighted when this slide appears.
+---
+
+# The Dispatcher
+```
+
+Both parameter shapes work: flat keys as above, or `type:` with a nested `params:` mapping. An entry with an unknown or missing `type` is skipped and reported as a parse warning, so a typo never takes the slide's other actions down.
+
+Verify directly that every `path` exists in the workspace and every `lines` range fits inside the file — the validator reports both, and `onEnter` actions are checked as strictly as buttons because they run unprompted.
 
 ## Other edits
 

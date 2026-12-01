@@ -2,14 +2,15 @@ import { expect } from 'chai';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as vm from 'vm';
+import { repoRoot } from '../helpers/repoRoot';
 
 interface FragmentStub {
   getAttribute(name: string): string | null;
   setAttribute(name: string, value: string): void;
 }
 
-const source = fs.readFileSync(path.resolve(__dirname,
-  '../../../packages/extension/src/webview/assets/presentation.js'), 'utf8');
+const source = fs.readFileSync(path.resolve(repoRoot(),
+  'packages/extension/src/webview/assets/presentation.js'), 'utf8');
 const start = source.indexOf('  function renumberFragments(');
 const implementation = source.slice(start, source.indexOf('  /**', start));
 

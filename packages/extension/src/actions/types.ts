@@ -27,6 +27,13 @@ export interface ExecutionContext {
   outputChannel: vscode.OutputChannel;
   /** When true, file.open/editor.highlight should use ViewColumn.Beside */
   autoPilotMode?: boolean;
+  /**
+   * When true, the result should REPLACE the presentation view instead of
+   * opening beside it — an Auto-Pilot takeover demo (`autoRecord.returnToDeck`),
+   * which returns to the deck when the hold expires. Manual playback always
+   * places results beside the deck unless the action asks for a column.
+   */
+  takeoverDemo?: boolean;
 }
 
 /**
