@@ -65,18 +65,20 @@ export class AppearanceService implements vscode.Disposable {
   select(deck: Deck, preferences: AppearancePreferences): void {
     this.get(deck);
     const entry = this.entries.get(this.key(deck.filePath))!;
-    if (entry.frozen) return;
     entry.session = { ...entry.session, ...preferences };
     this.update(entry);
+    // An explicit look change is the deck's own script speaking — it applies
+    // even mid-recording, since showing the theme change is often the point.
+    // The freeze exists to ignore *incidental* drift (see onDidChangeActiveColorTheme),
+    // so the recording's frozen snapshot follows the deliberate change too.
+    if (entry.frozen) {
+      entry.frozen = JSON.parse(JSON.stringify(entry.resolved)) as ResolvedAppearance;
+    }
   }
 
   async showMenu(filePath?: string): Promise<void> {
     const entry = filePath ? this.entries.get(this.key(filePath)) : [...this.entries.values()].at(-1);
     if (!entry) return;
-    if (entry.frozen) {
-      void vscode.window.showInformationMessage('Appearance is frozen for this recording.');
-      return;
-    }
     const choices: Array<vscode.QuickPickItem & { preference: AppearancePreferences }> = [
       { label: `Auto (${entry.resolved.mode})`, description: 'Follow this window', preference: { mode: 'auto' } },
       { label: 'Light', preference: { mode: 'light' } },
@@ -97,15 +99,11 @@ export class AppearanceService implements vscode.Disposable {
    * Resolves the deck the same way showMenu does: an explicit file path, or the
    * deck most recently configured (the running presentation).
    *
-   * @returns false when no deck is known or the look is frozen for recording.
+   * @returns false when there is no deck to restyle.
    */
   apply(preferences: AppearancePreferences, filePath?: string): boolean {
     const entry = filePath ? this.entries.get(this.key(filePath)) : [...this.entries.values()].at(-1);
     if (!entry) {
-      return false;
-    }
-    if (entry.frozen) {
-      void vscode.window.showInformationMessage('Appearance is frozen for this recording.');
       return false;
     }
     this.select(entry.deck, preferences);

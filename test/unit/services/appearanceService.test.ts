@@ -28,9 +28,12 @@ describe('AppearanceService', () => {
     service.select(deck, { mode: 'auto' });
     const snapshot = service.freeze(deck);
     (vscode.window as any).activeColorTheme = { kind: 1 };
-    service.select(deck, { mode: 'light' });
+    // Host drift alone leaves the frozen look in place…
     expect(service.get(deck)).to.deep.equal(snapshot);
     expect(snapshot.mode).to.equal('dark');
+    // …while an explicit choice is the demo and does apply.
+    service.select(deck, { mode: 'light' });
+    expect(service.get(deck).mode).to.equal('light');
     service.release(deck);
     expect(service.get(deck).mode).to.equal('light');
     expect(changes).to.deep.equal(['light', 'dark', 'light']);
@@ -45,13 +48,13 @@ describe('AppearanceService', () => {
     expect(service.apply({ mode: 'light' })).to.equal(true);
     expect(service.get(deck).mode).to.equal('light');
 
-    // Frozen for recording: the look must not move under a running take.
+    // An explicit change is part of the demo, so it applies even mid-recording
+    // and the recording's frozen snapshot follows it.
     service.freeze(deck);
-    expect(service.apply({ mode: 'dark' })).to.equal(false);
-    expect(service.get(deck).mode).to.equal('light');
+    expect(service.apply({ mode: 'dark' })).to.equal(true);
+    expect(service.get(deck).mode).to.equal('dark');
 
     service.release(deck);
-    expect(service.apply({ mode: 'dark' })).to.equal(true);
     expect(service.get(deck).mode).to.equal('dark');
     service.dispose();
   });
