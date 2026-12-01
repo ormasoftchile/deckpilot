@@ -191,15 +191,25 @@ describe('EditorHighlightExecutor', () => {
   // ── Auto-Pilot ────────────────────────────────────────────────────────────────
 
   describe('auto-pilot', () => {
-    it('keeps the demo contract: beside the deck, focus untouched', async () => {
+    it('keeps the demo contract when the deck is quiet: beside the deck, focus untouched', async () => {
       await executor.execute(
-        createAction({ path: 'src/app.ts', lines: '10-20', viewColumn: 1, preserveFocus: false }),
+        createAction({ path: 'src/app.ts', lines: '10-20' }),
         createContext({ autoPilotMode: true })
       );
 
       expect(calls).to.have.lengthOf(1);
       expect(calls[0].options.viewColumn).to.equal(vscodeMock.ViewColumn.Beside);
       expect(calls[0].options.preserveFocus).to.equal(true);
+    });
+
+    it('honours an explicit layout even while auto-recording', async () => {
+      await executor.execute(
+        createAction({ path: 'src/app.ts', lines: '10-20', viewColumn: 1, preserveFocus: false }),
+        createContext({ autoPilotMode: true })
+      );
+
+      expect(calls[0].options.viewColumn).to.equal(1);
+      expect(calls[0].options.preserveFocus).to.equal(false);
     });
 
     it('replaces the slide view in a takeover demo and hands over the keyboard', async () => {

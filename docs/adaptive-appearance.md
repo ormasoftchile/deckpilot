@@ -68,7 +68,11 @@ when a diagram is replaced; narration and actions are not restarted.
 ## Recording and Export
 
 Recording freezes the resolved appearance before screen capture and waits for
-the webview's paint acknowledgement. Its session JSON stores the palette,
+the webview's paint acknowledgement. The freeze holds the look against
+*incidental* drift — the editor theme changing mid-take — while an explicit
+change driven by the deck (`deckPilot.setAppearance` or the Appearance menu)
+still applies and refreshes the frozen snapshot, so a walkthrough can show the
+theme change on camera. Its session JSON stores the palette,
 typography, font revision, manifest hash, and reported renderer build identities.
 Retakes within the session retain that appearance. Stopping capture resumes Auto.
 Changing the surrounding editor theme during capture produces a warning: Deckpilot

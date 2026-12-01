@@ -61,17 +61,19 @@ export async function openPlacedDocument(
 ): Promise<vscode.TextEditor> {
   const takeover = context.takeoverDemo === true;
 
-  const viewColumn = context.autoPilotMode
-    ? vscode.ViewColumn.Beside
-    : resolveViewColumn(
-        params.viewColumn,
-        takeover ? vscode.ViewColumn.Active : vscode.ViewColumn.Beside
-      );
+  // Explicit beats default: when the deck names a column or hands over the
+  // keyboard it means it, recording or not — a demo that lays the source out
+  // left and the preview right has to be able to say so. Auto-Pilot's contract
+  // (beside the deck, focus left alone) is what happens when the deck is quiet.
+  const viewColumn = resolveViewColumn(
+    params.viewColumn,
+    takeover ? vscode.ViewColumn.Active : vscode.ViewColumn.Beside
+  );
 
   // Auto-recording leaves the deck in control, a takeover demo gives the editor
   // the keyboard (it is what the audience is watching), and a live presentation
   // keeps it — the presenter must be able to keep advancing slides.
-  const preserveFocus = context.autoPilotMode || (params.preserveFocus ?? !takeover);
+  const preserveFocus = params.preserveFocus ?? (context.autoPilotMode || !takeover);
 
   // A specific column is an order: the file ends up there even when it is
   // already open somewhere else. Beside (the default) is a polite preference —
