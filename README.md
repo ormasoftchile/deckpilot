@@ -391,6 +391,10 @@ Also available as a button in **Deckpilot: Check Recording Setup**.
   recording never shows the layout changes. Zen Mode takes VS Code full screen;
   set `deckPilot.recording.zenMode: false` (or `recording: {zenMode: false}` on
   the deck) to record at the window size and layout you have arranged.
+- Demo cleanup follows the *action*, not its container: a `terminal.run`
+  anywhere inside a `sequence` still gets its panel closed after the hold, and
+  file demos are closed and the deck re-revealed. Without this, recordings left
+  stray terminal panels behind.
 
 ### Record only the VS Code window on Windows
 

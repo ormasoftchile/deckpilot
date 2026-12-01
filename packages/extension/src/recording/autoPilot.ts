@@ -727,6 +727,47 @@ function extractElementFragmentMap(html: string): Map<string, number> {
  * hold, so the return duration is trimmed by clipTailMs — no dead air after
  * the narration ends.
  */
+/**
+ * Which surfaces an action can leave open: a terminal panel and/or a file or
+ * highlight demo.
+ *
+ * A `sequence` runs its steps through the same executors, so a `terminal.run`
+ * buried in one shows a panel exactly like a standalone action. The follow-up
+ * cleanup has to look inside sequences too, or recordings end with stray
+ * terminals and open files. Depth-limited because YAML aliases could nest.
+ */
+function actionSurfaces(
+  action: { type: string; params?: Record<string, unknown> },
+  depth = 0,
+): { terminal: boolean; file: boolean } {
+  if (action.type === 'terminal.run') {
+    return { terminal: true, file: false };
+  }
+  if (action.type === 'file.open' || action.type === 'editor.highlight') {
+    return { terminal: false, file: true };
+  }
+  if (action.type !== 'sequence' || depth > 5) {
+    return { terminal: false, file: false };
+  }
+
+  const rawSteps = action.params?.steps;
+  const steps = Array.isArray(rawSteps) ? rawSteps as Array<Record<string, unknown>> : [];
+  const surfaces = { terminal: false, file: false };
+  for (const step of steps) {
+    if (!step || typeof step.type !== 'string') {
+      continue;
+    }
+    // Steps arrive nested (`params: {...}`) or flat (parameter keys next to type).
+    const nested = step.params && typeof step.params === 'object' && !Array.isArray(step.params)
+      ? step.params as Record<string, unknown>
+      : step;
+    const inner = actionSurfaces({ type: step.type, params: nested }, depth + 1);
+    surfaces.terminal = surfaces.terminal || inner.terminal;
+    surfaces.file = surfaces.file || inner.file;
+  }
+  return surfaces;
+}
+
 function pushDemoReturn(
   steps: AutoPilotStep[],
   el: { action: { id: string; type: string; params?: Record<string, unknown> }; label: string },
@@ -736,6 +777,7 @@ function pushDemoReturn(
 ): void {
   const editorDemo = el.action.params?.autoRecord as { viewMs?: number; returnToDeck?: boolean } | undefined;
   const restoreEditors = editorDemo?.returnToDeck === true;
+  const surfaces = actionSurfaces(el.action);
   const trim = (ms: number): number => Math.max(0, ms - clipTailMs);
   if (restoreEditors) {
     const requestedMs = typeof editorDemo?.viewMs === 'number' && Number.isFinite(editorDemo.viewMs) && editorDemo.viewMs >= 0
@@ -746,7 +788,7 @@ function pushDemoReturn(
       slideIndex,
       label: `View demo (${el.label}) then return to deck`,
     });
-  } else if (el.action.type === 'terminal.run') {
+  } else if (surfaces.terminal) {
     steps.push({
       type: 'wait',
       durationMs: trim(cfg.fileViewMs),
@@ -759,7 +801,15 @@ function pushDemoReturn(
       slideIndex,
       label: 'Close terminal panel',
     });
-  } else if (el.action.type === 'file.open' || el.action.type === 'editor.highlight') {
+    if (surfaces.file) {
+      steps.push({
+        type: 'refocus',
+        durationMs: 0,
+        slideIndex,
+        label: `Close demo files (${el.label})`,
+      });
+    }
+  } else if (surfaces.file) {
     steps.push({
       type: 'refocus',
       durationMs: trim(cfg.fileViewMs),
@@ -784,6 +834,7 @@ function addActionSteps(
 ): void {
   const editorDemo = el.action.params?.autoRecord as { viewMs?: number; returnToDeck?: boolean } | undefined;
   const restoreEditors = editorDemo?.returnToDeck === true;
+  const surfaces = actionSurfaces(el.action);
   steps.push({
     type: 'trigger-action',
     durationMs: 0,
@@ -812,7 +863,7 @@ function addActionSteps(
       label: `View demo (${el.label}) then return to deck`,
       narrationCues,
     });
-  } else if (el.action.type === 'terminal.run') {
+  } else if (surfaces.terminal) {
     // Let the terminal command execute and output be visible
     steps.push({
       type: 'wait',
@@ -827,7 +878,15 @@ function addActionSteps(
       slideIndex,
       label: 'Close terminal panel',
     });
-  } else if (el.action.type === 'file.open' || el.action.type === 'editor.highlight') {
+    if (surfaces.file) {
+      steps.push({
+        type: 'refocus',
+        durationMs: 0,
+        slideIndex,
+        label: `Close demo files (${el.label})`,
+      });
+    }
+  } else if (surfaces.file) {
     steps.push({
       type: 'refocus',
       durationMs: viewMs,
