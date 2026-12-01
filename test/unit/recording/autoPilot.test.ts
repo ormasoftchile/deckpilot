@@ -44,6 +44,61 @@ describe('AutoPilot narration timing', () => {
     expect(narrated[0]).to.include({ type: 'restore-editors', durationMs: 8000 });
   });
 
+  it('closes the terminal panel for a standalone terminal.run', async () => {
+    const result = await parseDeck('# Run\n\nText', 'run.deck.md');
+    const slide = result.deck!.slides[0];
+    slide.interactiveElements = mapSidecarActionsToInteractiveElements([{
+      type: 'terminal.run', command: 'npm test',
+    }], 0);
+    const plan = buildAutoPilotPlan([slide]);
+    expect(plan.map(step => step.type)).to.include('close-panel');
+  });
+
+  it('closes the terminal panel for a terminal step buried in a sequence', async () => {
+    const result = await parseDeck('# Run\n\nText', 'run.deck.md');
+    const slide = result.deck!.slides[0];
+    slide.interactiveElements = mapSidecarActionsToInteractiveElements([{
+      type: 'sequence', label: 'Run and show',
+      steps: [
+        { type: 'terminal.run', command: 'npm test' },
+        { type: 'vscode.command', id: 'deckPilot.openPreview' },
+      ],
+    }], 0);
+    const plan = buildAutoPilotPlan([slide]);
+    const types = plan.map(step => step.type);
+    expect(types).to.include('close-panel');
+    // and it comes after the trigger
+    expect(types.lastIndexOf('close-panel')).to.be.greaterThan(types.indexOf('trigger-action'));
+  });
+
+  it('closes the panel and the demo files when a sequence opens both', async () => {
+    const result = await parseDeck('# Run\n\nText', 'run.deck.md');
+    const slide = result.deck!.slides[0];
+    slide.interactiveElements = mapSidecarActionsToInteractiveElements([{
+      type: 'sequence', label: 'Show and run',
+      steps: [
+        { type: 'file.open', file: 'src/main.ts' },
+        { type: 'terminal.run', command: 'npm test' },
+      ],
+    }], 0);
+    const plan = buildAutoPilotPlan([slide]);
+    const types = plan.map(step => step.type);
+    expect(types).to.include('close-panel');
+    expect(types).to.include('refocus');
+  });
+
+  it('adds no panel cleanup to a sequence that never opens one', async () => {
+    const result = await parseDeck('# Note\n\nText', 'note.deck.md');
+    const slide = result.deck!.slides[0];
+    slide.interactiveElements = mapSidecarActionsToInteractiveElements([{
+      type: 'sequence', label: 'Note only',
+      steps: [{ type: 'vscode.command', id: 'deckPilot.chooseAppearance' }],
+    }], 0);
+    const plan = buildAutoPilotPlan([slide]);
+    expect(plan.map(step => step.type)).to.not.include('close-panel');
+    expect(plan.map(step => step.type)).to.not.include('refocus');
+  });
+
   it('rejects invalid or duplicate action cue references before recording', async () => {
     const result = await parseDeck('# Preview', 'preview.deck.md');
     const slide = result.deck!.slides[0];
