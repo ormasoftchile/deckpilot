@@ -1191,8 +1191,12 @@ export class Conductor implements vscode.Disposable {
     try {
     // Clean frame for the recording: Zen Mode hides the sidebars/status bar
     // and centers the slide. Entering BEFORE the recorder starts means the
-    // captured video never shows the layout change.
-    if (!isZenModeActive()) {
+    // captured video never shows the layout change. Zen Mode also takes VS Code
+    // full screen, so `recording: {zenMode: false}` — or the
+    // deckPilot.recording.zenMode setting — leaves the window exactly as
+    // arranged, for recordings that must keep a particular window size.
+    const useZenMode = this.deck.metadata.recording?.zenMode ?? getRecorderConfig().zenMode;
+    if (useZenMode && !isZenModeActive()) {
       await enterZenMode();
       this.recordingZenEntered = true;
     }

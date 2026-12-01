@@ -129,6 +129,8 @@ export interface DeckMetadata {
     codec?: string;
     framerate?: number;
     windowScope?: 'focused' | 'screen';
+    /** Stage the clean Zen Mode frame before auto-driven recordings (default true). */
+    zenMode?: boolean;
   };
   /** Export configuration from sidecar (DA-20) */
   export?: {

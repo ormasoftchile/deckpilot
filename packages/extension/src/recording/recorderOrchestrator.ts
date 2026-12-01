@@ -30,6 +30,12 @@ export interface RecorderConfig {
   /** avfoundation / directshow screen device identifier, e.g. "0:none" or "1" */
   screenDevice: string;
   windowScope: RecordingWindowScope;
+  /**
+   * Whether auto-driven recordings stage a clean frame in Zen Mode (which also
+   * puts VS Code full screen). Turn off to record at whatever window size and
+   * layout you have arranged.
+   */
+  zenMode: boolean;
 }
 
 export type RecordingWindowScope = 'focused' | 'screen';
@@ -160,6 +166,7 @@ export function getRecorderConfig(): RecorderConfig {
     outputExtension: get('outputExtension', 'mp4'),
     screenDevice: get('screenDevice', process.platform === 'darwin' ? '1:none' : '0:none'),
     windowScope: get<RecordingWindowScope>('windowScope', 'focused'),
+    zenMode: get<boolean>('zenMode', true),
   };
 }
 

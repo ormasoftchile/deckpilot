@@ -127,7 +127,7 @@ author: Your Name
 | `diagrams` | Deck-wide diagram defaults: `{theme: …}`; fence attributes override. |
 | `scenes` | Named scene anchors: `- {name: proof, slide: 6}`. |
 | `autoRecord` | Auto-recording pacing: `{wordsPerMinute, minDisplayMs, fileViewMs, actionDelayMs, postActionMs, initialDelayMs, finalDelayMs, narrationGapMs}`. |
-| `recording` | `{maxDuration, windowScope}` recording bounds and capture scope. |
+| `recording` | `{maxDuration, windowScope, zenMode}` recording bounds, capture scope, and whether to stage a clean Zen Mode frame. |
 | `export` | `{outputDir}` for exported artifacts. |
 | `env` | Environment declarations (see `sidecar.md`). |
 

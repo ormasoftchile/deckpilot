@@ -27,8 +27,8 @@ describe('RecorderOrchestrator — metadata model', () => {
       '-c:v libx264 -preset ultrafast -pix_fmt yuv420p "{{outputPath}}"';
     const originalGetConfiguration = vscode.workspace.getConfiguration;
     const originalPlatform = Object.getOwnPropertyDescriptor(process, 'platform')!;
-    let settings: Record<string, string>;
-    let legacySettings: Record<string, string>;
+    let settings: Record<string, unknown>;
+    let legacySettings: Record<string, unknown>;
 
     beforeEach(() => {
       settings = {};
@@ -84,6 +84,16 @@ describe('RecorderOrchestrator — metadata model', () => {
 
       expect(config.startCommand).to.equal(windowsCommand);
       expect(applyWindowScopeToCommand(config.startCommand, 'win32', config.windowScope)).to.equal(windowsCommand);
+    });
+
+    it('stages the clean Zen Mode frame by default', () => {
+      expect(getRecorderConfig().zenMode).to.equal(true);
+    });
+
+    it('leaves the window size alone when zenMode is off', () => {
+      settings.zenMode = false;
+
+      expect(getRecorderConfig().zenMode).to.equal(false);
     });
 
     it('uses the built-in avfoundation capture on macOS, cursor hidden', () => {
