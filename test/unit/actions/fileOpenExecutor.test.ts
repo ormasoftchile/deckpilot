@@ -114,15 +114,26 @@ describe('FileOpenExecutor', () => {
       expect(calls[2].options.viewColumn).to.equal(vscodeMock.ViewColumn.Active);
     });
 
-    it('never moves a file that is already visible', async () => {
+    it('reveals an already-visible file where it is instead of moving it', async () => {
       vscodeMock.window.visibleTextEditors = [
         { document: { uri: vscodeMock.Uri.file(resolvedPath) }, viewColumn: 3 },
       ];
 
-      await executor.execute(createAction({ path: 'src/app.ts', viewColumn: 2 }), createContext());
+      await executor.execute(createAction({ path: 'src/app.ts' }), createContext());
 
       expect(calls).to.have.lengthOf(1);
       expect(calls[0].options.viewColumn).to.equal(3);
+    });
+
+    it('moves it when the action names a specific column', async () => {
+      vscodeMock.window.visibleTextEditors = [
+        { document: { uri: vscodeMock.Uri.file(resolvedPath) }, viewColumn: 3 },
+      ];
+
+      await executor.execute(createAction({ path: 'src/app.ts', viewColumn: 1 }), createContext());
+
+      expect(calls).to.have.lengthOf(1);
+      expect(calls[0].options.viewColumn).to.equal(1);
     });
 
     it('replaces the slide view in a takeover demo', async () => {

@@ -45,7 +45,7 @@ Verify directly that the sidecar parses as YAML, every sidecar item ID matches a
 
 ## Run actions automatically on slide entry
 
-`onEnter` actions fire when their slide becomes active — no button, no click. Use them to stage the IDE as the presenter advances: open a file beside the deck, highlight the lines this slide is about, start a command.
+`onEnter` actions fire when their slide becomes active — no button, no click. Use them to stage the IDE as the presenter advances: open a file beside the deck, highlight the lines this slide is about, start a command, split the window into source plus Deckpilot's live preview (`file.open` then `vscode.command id: deckPilot.openPreview`), or restyle the running deck (`vscode.command id: deckPilot.setAppearance` with `args: light|dark|auto|high|normal`).
 
 1. Put a slide frontmatter block above the slide's heading, with `onEnter` entries in the same flat YAML as an `action` fence. A `<!-- slide -->` marker in front of the block keeps it from being read as a deprecated `---` slide separator.
 2. Keep the presentation driving: `file.open` and `editor.highlight` already land beside the deck and leave keyboard focus with the slides. Reach for `preserveFocus: false` only when the presenter is meant to type in the opened file, and `viewColumn: <n>` to pin a specific editor group (`-1` Beside, `-2` Active).

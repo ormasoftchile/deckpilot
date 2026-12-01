@@ -98,7 +98,7 @@ steps:
 onEnter:
   - type: editor.highlight
     path: examples/live-demo.deck.md
-    lines: 97-126
+    lines: 97-149
     style: prominent
 notes: |
   Appearance is a session-level choice and never edits the deck. Changing the
@@ -107,13 +107,36 @@ notes: |
 
 # 3 · Change the theme mid-presentation
 
-The deck restyles itself live. Pick a look for this session without editing a
-single line of the deck:
+The deck restyles itself live. These change the look of the *running* deck with
+one click each — session only, the file is never edited:
+
+```action
+type: vscode.command
+id: deckPilot.setAppearance
+args: light
+label: Light
+```
+
+```action
+type: vscode.command
+id: deckPilot.setAppearance
+args: dark
+label: Dark
+```
+
+```action
+type: vscode.command
+id: deckPilot.setAppearance
+args: high
+label: High contrast
+```
+
+Want the full menu instead? Same result, more choices:
 
 ```action
 type: vscode.command
 id: deckPilot.chooseAppearance
-label: Change the deck appearance
+label: Open the appearance menu
 ```
 
 Or change the **VS Code** color theme — the deck follows along, because it
@@ -130,7 +153,7 @@ label: Change the VS Code theme
 onEnter:
   - type: editor.highlight
     path: examples/live-demo.deck.md
-    lines: 129-154
+    lines: 152-177
     style: prominent
 notes: |
   render:command runs outside the terminal, so the output lands on the slide.
@@ -158,7 +181,50 @@ Output is a snapshot per slide render — perfect for "and here is the proof".
 onEnter:
   - type: editor.highlight
     path: examples/live-demo.deck.md
-    lines: 157-176
+    lines: 180-220
+    style: prominent
+notes: |
+  Press the button: the deck's markdown takes the left column, the live preview
+  takes the right. Move the cursor in the source and the preview follows; edit
+  it and the preview re-renders. To return, click the Deckpilot tab beside the
+  preview — Start Presentation also brings the deck back without restarting.
+---
+
+# 5 · The live preview, beside the source
+
+`deckPilot.openPreview` renders the deck live beside your editor — without
+executing any actions. The button below puts the markdown in the left column
+and the preview in the right:
+
+```action
+type: sequence
+delay: 500
+label: Markdown left, live preview right
+steps:
+  - type: file.open
+    path: examples/live-demo.deck.md
+    viewColumn: 1
+    preserveFocus: false
+  - type: vscode.command
+    id: deckPilot.openPreview
+```
+
+The preview follows your cursor through the source, and re-renders as you type.
+Click the **Deckpilot** tab beside it to come back here — or run *Start
+Presentation*, which returns to this slide instead of restarting the deck:
+
+```action
+type: vscode.command
+id: deckPilot.openPresentation
+label: Back to the deck
+```
+
+<!-- slide -->
+---
+onEnter:
+  - type: editor.highlight
+    path: examples/live-demo.deck.md
+    lines: 223-243
     style: prominent
 notes: |
   Recap: everything you just saw is plain YAML in this file.
@@ -170,7 +236,8 @@ notes: |
 |---------|-----|
 | Source beside the slides | `onEnter: editor.highlight` + `file.open` with `viewColumn: 2` |
 | Terminal that disappears | `terminal.run` + `vscode.command` in a `sequence` |
-| Live theming | `deckPilot.chooseAppearance`, or any VS Code color theme |
+| Live theming | `deckPilot.setAppearance` in one click, or `deckPilot.chooseAppearance` |
 | Command output on a slide | `render:command` with `onError=fallback` |
+| Live preview beside the source | `file.open` + `deckPilot.openPreview` in a `sequence` |
 
 Every action above is plain YAML in this file — no plugin code, no scripting.
