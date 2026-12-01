@@ -292,6 +292,11 @@
           "default": "focused",
           "description": "Capture only the VS Code window where recording starts, or the full screen. On Windows, focused scope automatically constrains plain gdigrab desktop commands."
         },
+        "deckPilot.recording.zenMode": {
+          "type": "boolean",
+          "default": true,
+          "description": "Stage a clean Zen Mode frame before auto-driven recordings (Record Walkthrough, Render Narrated Video). Zen Mode hides the sidebars and status bar and takes VS Code full screen. Turn off to record at whatever window size and layout you have arranged. A deck can override this with `recording: {zenMode: false}`."
+        },
         "deckPilot.dubbing.executable": {
           "type": "string",
           "default": "srt-dubber",

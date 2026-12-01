@@ -93,9 +93,10 @@ Each entry corresponds to a slide or video item by `id`.
 
 ### `recording`
 
-These fields are parsed as deck metadata but do not currently configure or
-start the external recorder. Configure `deckPilot.recording.*` in VS Code
-settings and invoke a recording command explicitly.
+These fields are parsed as deck metadata and override the matching
+`deckPilot.recording.*` settings where the recording pipeline reads them
+(`windowScope`, `zenMode`, `outputDir`, `maxDuration`). A recording still starts
+only when you invoke a recording command.
 
 | Field | Type | Notes |
 |-------|------|-------|
@@ -106,6 +107,7 @@ settings and invoke a recording command explicitly.
 | `codec` | string | Video codec for composition. |
 | `framerate` | number | Capture framerate. |
 | `windowScope` | string | `focused` (VS Code window) or `screen`. |
+| `zenMode` | bool | Stage the clean Zen Mode frame before auto-driven recordings (default `true`). Set `false` to record at the window size and layout you arranged — Zen Mode takes VS Code full screen. |
 
 ### `export`
 

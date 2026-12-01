@@ -85,6 +85,8 @@ export interface SidecarRecording {
   codec?: string;
   framerate?: number;
   windowScope?: 'focused' | 'screen';
+  /** Stage the clean Zen Mode frame before auto-driven recordings (default true). */
+  zenMode?: boolean;
 }
 
 export interface SidecarExport {

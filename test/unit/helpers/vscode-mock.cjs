@@ -20,6 +20,7 @@ const vscodeMock = {
     workspaceFolders: undefined,
     textDocuments: [],
     onDidChangeTextDocument: () => ({ dispose: () => {} }),
+    getConfiguration: () => ({ get: () => undefined }),
     openTextDocument: async (uri) => ({ uri, lineCount: 1, getText: () => '' }),
     createFileSystemWatcher: () => ({
       onDidChange: () => ({ dispose: () => {} }),

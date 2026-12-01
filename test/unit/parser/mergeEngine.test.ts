@@ -457,10 +457,10 @@ describe('mergeSidecarDeckMetadata', () => {
     it('applies full sidecar recording when metadata has none', () => {
       const metadata: DeckMetadata = {};
       const sidecar: SidecarFile = {
-        recording: { autoStart: true, outputDir: './out', format: 'mp4', codec: 'h264', framerate: 30, windowScope: 'focused' },
+        recording: { autoStart: true, outputDir: './out', format: 'mp4', codec: 'h264', framerate: 30, windowScope: 'focused', zenMode: false },
       };
       const result = mergeSidecarDeckMetadata(metadata, sidecar);
-      expect(result.recording).to.deep.equal({ autoStart: true, outputDir: './out', format: 'mp4', codec: 'h264', framerate: 30, windowScope: 'focused' });
+      expect(result.recording).to.deep.equal({ autoStart: true, outputDir: './out', format: 'mp4', codec: 'h264', framerate: 30, windowScope: 'focused', zenMode: false });
     });
 
     it('does not apply sidecar recording when sidecar has no recording section', () => {
@@ -486,12 +486,13 @@ describe('mergeSidecarDeckMetadata', () => {
     it('sidecar recording field fills in when inline recording omits it', () => {
       const metadata: DeckMetadata = { recording: { outputDir: './out' } };
       const sidecar: SidecarFile = {
-        recording: { autoStart: false, outputDir: './sidecar', windowScope: 'screen' },
+        recording: { autoStart: false, outputDir: './sidecar', windowScope: 'screen', zenMode: false },
       };
       const result = mergeSidecarDeckMetadata(metadata, sidecar);
       expect(result.recording!.outputDir).to.equal('./out');
       expect(result.recording!.autoStart).to.equal(false);
       expect(result.recording!.windowScope).to.equal('screen');
+      expect(result.recording!.zenMode).to.equal(false);
     });
 
     it('does not mutate the original recording object', () => {

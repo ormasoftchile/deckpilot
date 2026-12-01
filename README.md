@@ -388,7 +388,9 @@ Also available as a button in **Deckpilot: Check Recording Setup**.
 - Auto-driven recordings run in **Zen Mode** (sidebars/status bar hidden, slide
   framed) and the built-in captures hide the idle mouse cursor. The clean
   frame is entered before the recorder starts and left after it stops — the
-  recording never shows the layout changes.
+  recording never shows the layout changes. Zen Mode takes VS Code full screen;
+  set `deckPilot.recording.zenMode: false` (or `recording: {zenMode: false}` on
+  the deck) to record at the window size and layout you have arranged.
 
 ### Record only the VS Code window on Windows
 
