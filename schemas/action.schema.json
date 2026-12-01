@@ -412,11 +412,11 @@
           "description": "Action type: vscode.command."
         },
         "id": {
-          "description": "VS Code command ID (e.g., \"workbench.action.openSettings\").",
+          "description": "VS Code command ID (e.g., \"workbench.action.openSettings\"). Deckpilot's own commands are what make a deck demo itself: deckPilot.setAppearance (args: light|dark|auto|high|normal), deckPilot.chooseAppearance, deckPilot.openPreview, deckPilot.openPresentation.",
           "type": "string"
         },
         "args": {
-          "description": "Arguments to pass to the command.",
+          "description": "Arguments to pass to the command. A string is JSON-parsed first (so args: '{\"mode\":\"dark\"}' passes an object), otherwise it is passed through as a single argument.",
           "type": "array"
         },
         "label": {
