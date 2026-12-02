@@ -185,7 +185,9 @@ export class MermaidDiagramRenderer implements IDiagramRenderer {
     if (!this.mermaidPromise) {
       this.mermaidPromise = (this.dependencies.loadMermaid
         ? this.dependencies.loadMermaid()
-        : import(runtimeRequire.resolve('mermaid')).then((module: Record<string, unknown>) => normalizeMermaidModule(module)));
+        // Literal specifier so esbuild bundles Mermaid into dist/extension.js:
+        // the VSIX ships no node_modules, so a runtime require() would fail.
+        : import('mermaid').then((module: Record<string, unknown>) => normalizeMermaidModule(module)));
     }
 
     return this.mermaidPromise;
@@ -303,7 +305,10 @@ export class MermaidDiagramRenderer implements IDiagramRenderer {
     if (!this.jsdomPromise) {
       this.jsdomPromise = this.dependencies.loadJSDOM
         ? this.dependencies.loadJSDOM()
-        : Promise.resolve(runtimeRequire('jsdom') as JSDOMModule);
+        // Literal specifier so esbuild bundles jsdom: the VSIX ships no
+        // node_modules, so `createRequire(...)('jsdom')` failed at runtime with
+        // "Cannot find module 'jsdom'" on the first diagram.
+        : import('jsdom').then((module) => module as unknown as JSDOMModule);
     }
 
     return this.jsdomPromise;

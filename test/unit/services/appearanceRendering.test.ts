@@ -39,6 +39,25 @@ describe('appearance rendering coordination', () => {
     expect((await registry.renderBlock(block, { appearance: resolveAppearance() })).errorMessage).to.equal('Upgrade required');
   });
 
+  it('falls through to another adaptive renderer instead of failing', async () => {
+    // When Triton cannot compile a source (zenuml, or a class diagram with no
+    // members) the diagram must still render — through the appearance-aware
+    // Mermaid engines — rather than surfacing Triton's parse error.
+    const registry = new DiagramRendererRegistry();
+    registry.register({ id: 'triton', appearanceProtocol: 1, priority: 20, supportedFenceLanguages: ['mermaid'],
+      render: async () => ({ ok: false, format: 'svg', rendererId: 'triton', errorMessage: 'Cannot compile zenuml' }),
+    });
+    registry.register({ id: 'mermaid', appearanceProtocol: 1, priority: 10, supportedFenceLanguages: ['mermaid'],
+      render: async () => ({ ok: true, format: 'svg', rendererId: 'mermaid', svg: '<svg>fallback</svg>' }),
+    });
+
+    const result = await registry.renderBlock(block, { appearance: resolveAppearance() });
+
+    expect(result.ok).to.equal(true);
+    expect(result.rendererId).to.equal('mermaid');
+    expect(result.svg).to.equal('<svg>fallback</svg>');
+  });
+
   it('maps inherited Mermaid colors without reading VS Code', () => {
     const appearance = resolveAppearance({}, { kind: 4 });
     const result = mermaidAppearance(appearance);
