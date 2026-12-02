@@ -129,18 +129,37 @@ describe('deckpilot-mermaid coexistence', () => {
     registry.register(tritonRenderer);
     registry.register(mermaidRenderer);
 
-    // Triton.canRender() returns false for block-beta, so the real mermaid.js
-    // engine (priority 10) takes over even though it ranks lower than Triton.
+    // Triton cannot compile zenuml (nor classDiagram / requirementDiagram), so
+    // the real mermaid.js engine (priority 10) takes over even though it ranks
+    // lower than Triton.
     assert.equal(
-      registry.findRenderer('block-beta\n  columns 2\n', { language: 'mermaid' }),
+      registry.findRenderer('zenuml\n  A -> B: hi\n', { language: 'mermaid' }),
       mermaidRenderer,
     );
 
-    const result = await registry.renderBlock(makeBlock('mermaid', 'block-beta\n  columns 2\n'));
+    const result = await registry.renderBlock(makeBlock('mermaid', 'zenuml\n  A -> B: hi\n'));
 
     assert.equal(result.ok, true);
     assert.equal(result.rendererId, 'mermaid');
     assert.match(result.svg ?? '', /diagram-block__mermaid/);
+  });
+
+  it('keeps block-beta and kanban on Triton instead of the Mermaid engine', async () => {
+    const registry = new DiagramRendererRegistry();
+    const mermaidRenderer = createMermaidRenderer();
+    const tritonRenderer = createTritonRenderer(() => '<svg data-renderer="triton"></svg>');
+
+    registry.register(tritonRenderer);
+    registry.register(mermaidRenderer);
+
+    // Regression: these used to sit in Triton's "unsupported mermaid types"
+    // list and lost their clipped connectors to Mermaid's dagre layout.
+    for (const source of ['block-beta\n  columns 2\n', 'kanban\n  Todo\n    [T]\n']) {
+      assert.equal(registry.findRenderer(source, { language: 'mermaid' }), tritonRenderer, source);
+      const result = await registry.renderBlock(makeBlock('mermaid', source));
+      assert.equal(result.rendererId, 'triton', source);
+      assert.match(result.svg ?? '', /data-renderer="triton"/);
+    }
   });
 
   it('keeps Triton active for explicit triton fences', async () => {

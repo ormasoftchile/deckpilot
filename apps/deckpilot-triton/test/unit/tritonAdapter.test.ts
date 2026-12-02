@@ -30,11 +30,27 @@ describe('TritonDiagramRenderer — canRender()', () => {
     assert.ok(adapter.canRender('row\n  cell\n    title: Test\n', { language: 'triton' }));
   });
 
-  it('returns false for Triton-unsupported Mermaid native types', () => {
-    assert.ok(!adapter.canRender('packet-beta\n  title TCP Segment Header\n', { language: 'mermaid' }));
-    assert.ok(!adapter.canRender('xychart-beta\n  title "Monthly Revenue"\n', { language: 'mermaid' }));
-    assert.ok(!adapter.canRender('block-beta\n  columns 2\n', { language: 'mermaid' }));
-    assert.ok(!adapter.canRender('kanban\n  Todo\n    task[Ship it]\n', { language: 'mermaid' }));
+  it('routes mermaid-native block/kanban/packet/xychart to Triton', () => {
+    // Regression: these sat in an "unsupported mermaid types" list and were
+    // handed to the Mermaid engine, where dagre draws the connectors — visibly
+    // worse than Triton's native block/kanban/packet/xychart modules. Verify
+    // against the vendored runtime in test/runtime/tritonRuntime.test.mjs.
+    assert.ok(adapter.canRender('packet-beta\n  title TCP Segment Header\n', { language: 'mermaid' }));
+    assert.ok(adapter.canRender('xychart-beta\n  title "Monthly Revenue"\n', { language: 'mermaid' }));
+    assert.ok(adapter.canRender('block-beta\n  columns 2\n', { language: 'mermaid' }));
+    assert.ok(adapter.canRender('kanban\n  Todo\n    task[Ship it]\n', { language: 'mermaid' }));
+  });
+
+  it('still declines the mermaid type Triton can never compile', () => {
+    assert.ok(!adapter.canRender('zenuml\n  A -> B: hi\n', { language: 'mermaid' }));
+  });
+
+  it('gives Triton first refusal on shape-dependent types', () => {
+    // classDiagram is rejected by Triton only when it has no members; the
+    // registry falls through to the adaptive Mermaid engines in that case, so
+    // it must not be pre-routed away from Triton.
+    assert.ok(adapter.canRender('classDiagram\n  class A\n', { language: 'mermaid' }));
+    assert.ok(adapter.canRender('requirementDiagram\n  requirement r {\n    id: 1\n  }\n', { language: 'mermaid' }));
   });
 
   it('ignores Mermaid frontmatter when detecting the diagram type', () => {

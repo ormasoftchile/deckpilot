@@ -1,9 +1,25 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createRequire } from 'node:module';
-import { renderMermaid } from '../../dist/vendor/triton/index.js';
+import { renderMermaid, compileSync } from '../../dist/vendor/triton/index.js';
 const require = createRequire(import.meta.url);
 const { resolveAppearance } = require('@deckpilot/core/models/appearance');
+
+const SAMPLES = {
+  'block-beta': 'block-beta\n  columns 2\n  A["Alpha"] B["Beta"]\n  A --> B\n',
+  'kanban': 'kanban\n  Todo\n    [Write docs]\n  Done\n    [Ship it]\n',
+  'packet-beta': 'packet-beta\n  0-3: "Source Port"\n',
+  'xychart-beta': 'xychart-beta\n  x-axis [a, b]\n  y-axis "y"\n  bar [1, 2]\n',
+  'flowchart': 'flowchart TD\n  A --> B\n',
+  'sequenceDiagram': 'sequenceDiagram\n  A->>B: hi\n',
+  'stateDiagram-v2': 'stateDiagram-v2\n  [*] --> S1\n',
+  'gantt': 'gantt\n  title T\n  section S\n  Task :a1, 2024-01-01, 30d\n',
+  'pie': 'pie showData\n  "a" : 1\n',
+  'C4Context': 'C4Context\n  title T\n',
+  'classDiagram': 'classDiagram\n  Animal <|-- Duck\n  class Animal {\n    +String name\n    +makeSound()\n  }\n',
+  'requirementDiagram': 'requirementDiagram\n  requirement r {\n    id: 1\n    text: t\n    risk: low\n    verifymethod: test\n  }\n',
+  'zenuml': 'zenuml\n  A -> B: hi\n',
+};
 
 function render(source) {
   const result = renderMermaid(source, { theme: 'executive', format: 'svg' });
@@ -15,6 +31,41 @@ function render(source) {
 test('bundled flowchart edges render native animations', () => {
   const result = render('flowchart LR\n  A[Source] --> B[Output] @anim:particle\n');
   assert.match(result.svg, /<animateMotion\b/);
+});
+
+test('mermaid-native block and kanban render natively, connectors included', () => {
+  // These must never be routed to the Mermaid engine: its dagre connectors are
+  // visibly worse than Triton's clipped edges. The adapter used to decline them.
+  const block = render('block-beta\n  columns 2\n  A["Alpha"] B["Beta"]\n  A --> B\n');
+  assert.match(block.svg, /<svg/);
+  assert.match(block.svg, /Alpha/);
+
+  const kanban = render('kanban\n  Todo\n    [Write docs]\n  Done\n    [Ship it]\n');
+  assert.match(kanban.svg, /<svg/);
+  assert.match(kanban.svg, /Write docs/);
+});
+
+test('mermaid type routing matches what the vendored Triton can compile', () => {
+  // TRITON_UNSUPPORTED_MERMAID_TYPES may hold only types Triton rejects for
+  // every source shape. Everything else gets first refusal, and the registry
+  // falls through to the adaptive Mermaid engines when Triton cannot compile.
+  const supported = ['block-beta', 'kanban', 'packet-beta', 'xychart-beta',
+    'flowchart', 'sequenceDiagram', 'stateDiagram-v2', 'gantt', 'pie', 'C4Context',
+    'requirementDiagram', 'classDiagram'];
+  const unsupported = ['zenuml'];
+
+  for (const type of supported) {
+    assert.equal(compileSync(SAMPLES[type]).ok, true, `Triton should compile ${type}`);
+  }
+  for (const type of unsupported) {
+    assert.equal(compileSync(SAMPLES[type]).ok, false, `Triton should reject ${type}`);
+  }
+
+  // classDiagram is shape-dependent: without members Triton declines, with them
+  // it renders. That is why it is not on the unsupported list — pin the shape
+  // rule so a change here is noticed rather than silently mis-routing.
+  assert.equal(compileSync('classDiagram\n  class A\n').ok, false);
+  assert.equal(compileSync(SAMPLES['classDiagram']).ok, true);
 });
 
 test('architecture renders with an explicit theme without altering its grammar', () => {

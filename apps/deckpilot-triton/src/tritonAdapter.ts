@@ -35,11 +35,20 @@ const TRITON_THEME_PRESETS = new Set([
   'showcase',
 ]);
 
+/**
+ * Mermaid-native diagram types Triton cannot compile at all. Those are routed
+ * straight to the deckpilot-mermaid engine (10) instead of being tried.
+ *
+ * Evidence-based: `test/runtime/tritonRuntime.test.mjs` compiles a corpus of
+ * mermaid types against the vendored runtime. Only `zenuml` fails for every
+ * source shape. `classDiagram` is shape-dependent — a bare `class A` or a
+ * relations-only diagram is rejected while one with members compiles — so it is
+ * deliberately NOT listed: Triton gets first refusal and the registry falls
+ * through to the adaptive Mermaid engines when it cannot compile the source.
+ * Keep this list to types that fail unconditionally.
+ */
 const TRITON_UNSUPPORTED_MERMAID_TYPES = new Set([
-  'block-beta',
-  'kanban',
-  'packet-beta',
-  'xychart-beta',
+  'zenuml',
 ]);
 
 /**
@@ -57,10 +66,10 @@ export class TritonDiagramRenderer implements IDiagramRenderer {
   version: string | undefined;
   readonly id = 'triton';
   // Outranks the deckpilot-mermaid engine (priority 10) so `diagram:mermaid`
-  // fences render through Triton and share its theme presets. Triton's
-  // canRender() still declines the mermaid-native types it can't handle
-  // (block-beta, kanban, packet-beta, xychart-beta); those fall back to the
-  // deckpilot-mermaid engine (10) or the built-in Mermaid fallback (5).
+  // fences render through Triton and share its theme presets. canRender()
+  // declines only the mermaid-native types Triton still can't parse (see
+  // TRITON_UNSUPPORTED_MERMAID_TYPES); those fall back to the deckpilot-mermaid
+  // engine (10) or the built-in Mermaid fallback (5).
   readonly priority = 20;
   readonly supportedFenceLanguages = ['mermaid', 'triton'] as const;
 

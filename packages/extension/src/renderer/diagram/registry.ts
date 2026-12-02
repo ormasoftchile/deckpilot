@@ -58,7 +58,8 @@ export class DiagramRendererRegistry {
 
     let fallbackFailure: DiagramRenderResult | undefined;
 
-    for (const renderer of candidates) {
+    for (let index = 0; index < candidates.length; index++) {
+      const renderer = candidates[index];
       const key = options?.appearance ? JSON.stringify({
         renderer: renderer.id, source: block.source, fence: block.fence,
         options: { ...options, appearance: { ...options.appearance, revision: undefined } },
@@ -78,7 +79,13 @@ export class DiagramRendererRegistry {
         }
         return result;
       }
-      if (options?.appearance && renderer.appearanceProtocol === 1 && renderer.id === 'triton') return result;
+      // An appearance-aware failure must never be hidden behind a *legacy*
+      // renderer, which would draw the diagram with the wrong theme. Falling
+      // through to another appearance-aware renderer is fine — that is how
+      // mermaid types Triton cannot compile (zenuml, or a class diagram with no
+      // members) still get a properly themed render instead of an error.
+      const nextIsAdaptive = candidates.slice(index + 1).some((candidate) => candidate.appearanceProtocol === 1);
+      if (options?.appearance && renderer.appearanceProtocol === 1 && !nextIsAdaptive) return result;
       fallbackFailure ??= result;
     }
 
