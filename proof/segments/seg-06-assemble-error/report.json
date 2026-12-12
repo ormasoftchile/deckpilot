@@ -1,0 +1,101 @@
+{
+  "id": "seg-06-assemble-error",
+  "note": "srt-dubber CLI: assembly artifact + missing-take failure path",
+  "recordingStartEpochMs": 1796767260832,
+  "recordingEndEpochMs": 1796767281291,
+  "recordedSpanMs": 20459,
+  "videoDurationMs": 21520,
+  "captionEvents": [
+    {
+      "atMs": 1597,
+      "text": "Assemble mixes the takes into the source video (stand-in takes)."
+    },
+    {
+      "atMs": 7136,
+      "text": "The dubbed MP4 keeps the video and carries the new audio."
+    },
+    {
+      "atMs": 9542,
+      "text": "Edge case: delete one take and assemble again."
+    },
+    {
+      "atMs": 12380,
+      "text": "Missing take must fail loudly, not silently."
+    },
+    {
+      "atMs": 18047,
+      "text": "Explicit error and exit code 1 — the failure is unmissable."
+    }
+  ],
+  "assertions": [
+    {
+      "name": "AC5 assembly reports the dubbed video",
+      "expected": true,
+      "actual": true,
+      "detail": "pattern /Built: output\\\\demo-dubbed\\.mp4/ in terminal screen",
+      "passed": true
+    },
+    {
+      "name": "AC5 dubbed mp4 has video+audio streams",
+      "expected": [
+        "audio:aac",
+        "video:h264"
+      ],
+      "actual": [
+        "audio:aac",
+        "video:h264"
+      ],
+      "passed": true
+    },
+    {
+      "name": "AC5 duration preserved (8s source)",
+      "expected": true,
+      "actual": true,
+      "detail": "8.000000s",
+      "passed": true
+    },
+    {
+      "name": "AC5 voiceover.wav written",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "AC6 take 2 removed",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "AC6 error names the missing subtitle",
+      "expected": true,
+      "actual": true,
+      "detail": "pattern /take not found for subtitle 2/ in terminal screen",
+      "passed": true
+    },
+    {
+      "name": "AC6 non-zero exit code",
+      "expected": true,
+      "actual": true,
+      "detail": "pattern /exit=1/ in terminal screen",
+      "passed": true
+    }
+  ],
+  "facts": {
+    "takeSource": {
+      "source": "stand-in (synthesized test input: environment had no audible voice)",
+      "marker": "takes/.stand-in"
+    },
+    "dubbedVideo": {
+      "streams": [
+        "audio:aac",
+        "video:h264"
+      ],
+      "durationSec": 8,
+      "voiceoverBytes": 652882
+    }
+  },
+  "consoleErrors": [],
+  "videoFile": "recordings/raw/seg-06-assemble-error.webm",
+  "subtitleFile": "subtitles/seg-06-assemble-error.srt"
+}

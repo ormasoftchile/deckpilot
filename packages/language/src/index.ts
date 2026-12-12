@@ -28,6 +28,9 @@ export type { HoverResult } from './hover';
 export { ActionDiagnosticProvider, getDiagnostics, DiagnosticSeverity } from './diagnostics';
 export type { DiagnosticResult, DiagnosticCode, DiagnosticData } from './diagnostics';
 
+// Legacy :::directive syntax lint
+export { findLegacyDirectiveDiagnostics } from './legacyDirectiveLint';
+
 // Quick-fix code actions (schema-driven corrections, e.g. rename a mistyped key)
 export { getCodeActions } from './codeActions';
 export type { QuickFixAction, TextEdit } from './codeActions';

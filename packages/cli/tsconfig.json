@@ -25,10 +25,12 @@
       "@deckpilot/core": ["../core/src/index.ts"],
       "@deckpilot/core/*": ["../core/src/*"],
       "@deckpilot/language": ["../language/src/index.ts"],
-      "@deckpilot/language/*": ["../language/src/*"]
+      "@deckpilot/language/*": ["../language/src/*"],
+      "@deckpilot/render": ["../render/src/index.ts"],
+      "@deckpilot/render/*": ["../render/src/*"]
     }
   },
-  "references": [{ "path": "../core" }, { "path": "../language" }],
+  "references": [{ "path": "../core" }, { "path": "../language" }, { "path": "../render" }],
   "include": ["src/**/*"],
   "exclude": ["node_modules", "dist"]
 }

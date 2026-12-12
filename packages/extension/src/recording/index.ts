@@ -6,9 +6,10 @@ export { RecordingTimeline } from './recordingTimeline';
 export { RecordingController } from './recordingController';
 export { RecordingSerializer } from './recordingSerializer';
 export { VoiceOverScriptGenerator } from './voiceOverScriptGenerator';
-export { CaptionsScaffoldGenerator } from './captionsScaffoldGenerator';
+// Moved to @deckpilot/render (the vscode-free video engine); re-exported here
+// so existing extension imports keep working.
+export { CaptionsScaffoldGenerator, parseCues } from '@deckpilot/render';
 export { RecorderOrchestrator, getRecorderConfig } from './recorderOrchestrator';
-export { parseCues } from './cueParser';
 export { buildSegments } from './segmentBuilder';
 export {
   createSessionStartedEvent,

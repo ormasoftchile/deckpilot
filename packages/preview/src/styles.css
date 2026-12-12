@@ -190,3 +190,88 @@
   color: var(--dp-fg-muted);
   font-size: 0.75em;
 }
+
+/* ---------- Layout directives (processLayoutComments output) ----------
+   Ported from the extension webview (presentation.css), which previously
+   carried the only copy of these rules — decks using <!-- columns --> etc.
+   parsed correctly but rendered unstyled in the preview surface and the
+   public web viewer. Token colors follow the host (--dp-*). */
+.reveal .layout-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.reveal .layout-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+  align-items: start;
+  width: 100%;
+}
+.reveal .layout-left,
+.reveal .layout-right {
+  min-width: 0;
+}
+.reveal .slide-group {
+  display: contents;
+}
+/* display:contents boxes cannot carry opacity, so hide the GROUP'S children:
+   Reveal's fragment visibility flows to them; this keeps group reveals whole. */
+.reveal .slide-group.fragment:not(.visible) > * {
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+.reveal .slide-group.fragment.visible > * {
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+/* Progressive disclosure: <!-- advanced --> / <!-- optional --> */
+.reveal .disclosure-advanced {
+  border: 1px solid var(--dp-border);
+  border-radius: 6px;
+  margin: 1.25rem 0;
+  padding: 0;
+  background: var(--dp-bg-elevated);
+}
+.reveal .disclosure-advanced > summary {
+  cursor: pointer;
+  padding: 0.75rem 1rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--dp-fg-muted);
+  list-style: none;
+  user-select: none;
+}
+.reveal .disclosure-advanced > summary::before {
+  content: '\25B8 ';
+  font-size: 0.7em;
+  transition: transform 0.2s;
+  display: inline-block;
+}
+.reveal .disclosure-advanced[open] > summary::before {
+  transform: rotate(90deg);
+}
+.reveal .step-optional {
+  position: relative;
+  border-left: 3px solid var(--dp-border);
+  padding: 0.75rem 1rem;
+  margin: 1.25rem 0;
+  opacity: 0.85;
+}
+.reveal .optional-badge {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.15rem 0.5rem;
+  border-radius: 3px;
+  background-color: var(--dp-border);
+  color: var(--dp-fg);
+  margin-bottom: 0.5rem;
+}

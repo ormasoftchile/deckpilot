@@ -8,7 +8,7 @@
 
 import { Slide } from '@deckpilot/core/models/slide';
 import { VoiceOverCue } from '@deckpilot/core/models/recording';
-import { parseCues } from '../recording/cueParser';
+import { parseCues } from './cueParser';
 
 /**
  * Configuration for auto-pilot pacing.

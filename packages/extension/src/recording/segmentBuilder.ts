@@ -10,7 +10,7 @@
 
 import { Slide } from '@deckpilot/core/models/slide';
 import { RecordingEvent, RecordingSegment, VoiceOverCue, IgnoredInterval } from '@deckpilot/core/models/recording';
-import type { NarrationTiming } from './autoPilot';
+import type { NarrationTiming } from '@deckpilot/render';
 
 /**
  * Event types that are "notable" for segment boundary and voice cue matching:

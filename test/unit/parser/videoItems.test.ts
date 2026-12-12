@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { parseDeck } from '../../../packages/core/src/parser/deckParser';
-import { buildAutoPilotPlan } from '../../../packages/extension/src/recording/autoPilot';
+import { buildAutoPilotPlan } from '../../../packages/render/src/autoPilot';
 
 describe('video deck items', () => {
   let root: string;

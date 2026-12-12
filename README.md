@@ -498,10 +498,10 @@ Embed live file contents or command output directly in slides. Syntax uses empty
 
 Structure slide content with layout containers:
 
-- `:::center` — center content vertically and horizontally
-- `:::columns` / `:::left` / `:::right` — two-column grid
-- `:::advanced` — collapsible disclosure for advanced content
-- `:::optional` — callout block for optional steps
+- `<!-- center -->` - center content vertically and horizontally
+- `<!-- columns -->` / `<!-- left -->` / `<!-- right -->` - two-column grid
+- `<!-- advanced -->` - collapsible disclosure for advanced content
+- `<!-- optional -->` - callout block for optional steps
 
 ### Cross-platform terminal commands
 

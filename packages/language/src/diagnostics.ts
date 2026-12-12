@@ -21,6 +21,7 @@
  */
 
 import * as yaml from 'js-yaml';
+import { findLegacyDirectiveDiagnostics } from './legacyDirectiveLint';
 import {
   findActionBlocks,
   ACTION_SCHEMAS,
@@ -158,6 +159,9 @@ export class ActionDiagnosticProvider {
 
     // Validate env: frontmatter block
     this.validateEnvFrontmatter(document, diagnostics);
+
+    // Dead :::directive syntax (replaced by <!-- comment --> layout markers)
+    diagnostics.push(...findLegacyDirectiveDiagnostics(document));
 
     return diagnostics;
   }

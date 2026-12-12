@@ -17,7 +17,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { parseDeck } from '@deckpilot/core/parser/deckParser';
-import { parseCues } from './cueParser';
+import { parseCues } from '@deckpilot/render';
 import { getRecorderConfig, getBuiltInCaptureCommand } from './recorderOrchestrator';
 import { loadDeckNarrationSetup, type DeckNarrationSetup } from '../dubbing/narrationProject';
 import { resolveDubbingExecutable } from '../dubbing/dubbingDiscovery';

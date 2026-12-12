@@ -1,0 +1,90 @@
+# Storyboard — srt-dubber feature verification
+# Target: 60-90s technical video for a PR reviewer, 1920x1080 @ 30fps, no audio.
+# Two visually distinct segment types alternate:
+#   deckpilot  — explanatory slides authored in Deckpilot deck format, rendered
+#                by the real Deckpilot web viewer (Reveal.js slides)
+#   playwright — recordings of the REAL srt-dubber binary (native FTXUI
+#                terminal app) driven with real keystrokes: the TUI record
+#                flow, and real CLI commands in a real cmd.exe shell. The app
+#                has no web UI, so it runs under a ConPTY rendered by
+#                xterm.js (see scenarios/lib/term.mjs).
+# Caption timing convention (from a timing review of an earlier cut):
+#   * `at:` seconds are relative to segment start and are placed AFTER the
+#     slide's reveal states have settled, so a caption never describes content
+#     that is not yet readable on screen.
+#   * every caption gets >= 2s of dwell; caption events are >= 2.5s apart.
+# Playwright segment captions are collected at runtime with recording-relative
+# timestamps (see scenarios/lib/harness.mjs) and are not listed here.
+
+meta:
+  title: srt-dubber — Feature Verification
+  feature: Voice-over recording and dubbing for SRT-subtitled videos (srt-dubber 0.2.0)
+  app_under_test: srt-dubber.exe — native FTXUI TUI + CLI (P:\Projects\srt-dubber, built from the verified commit)
+  demo_workspace: scenarios/workspace (synthesized demo.mp4 + demo.srt test inputs)
+  resolution: 1920x1080
+  fps: 30
+  audio: none
+  narration: none
+
+segments:
+  - id: seg-01-objectives
+    type: deckpilot
+    title: Feature verification — objectives
+    deck: slides/01-objectives.deck.md
+    slides: [0, 1]
+    slide_duration: 3.5
+    captions:
+      - at: 1.4
+        text: "Feature verification: srt-dubber voice-over dubbing."
+      - at: 5.0
+        text: "Record, re-sync, assemble — asserted end to end."
+
+  - id: seg-02-record
+    type: playwright
+    title: TUI session screen and the record flow
+    scenario: scenarios/01-record.mjs
+    duration_hint: 20
+
+  - id: seg-03-watch-record
+    type: deckpilot
+    title: What to watch — the recording session
+    deck: slides/02-what-to-watch-recording.deck.md
+    slides: [0]
+    slide_duration: 4.5
+    captions:
+      - at: 1.9
+        text: "Watch the counters and the take files on disk."
+
+  - id: seg-04-prepare-resync
+    type: playwright
+    title: Normalize takes, re-sync after an SRT edit
+    scenario: scenarios/02-prepare-resync.mjs
+    duration_hint: 17
+
+  - id: seg-05-watch-pipeline
+    type: deckpilot
+    title: What to watch — the pipeline and its failure mode
+    deck: slides/03-what-to-watch-pipeline.deck.md
+    slides: [0]
+    slide_duration: 4.5
+    captions:
+      - at: 1.9
+        text: "Assembly must produce the dubbed MP4; failures must be loud."
+
+  - id: seg-06-assemble-error
+    type: playwright
+    title: Assemble the dubbed video and the missing-take failure
+    scenario: scenarios/03-assemble-error.mjs
+    duration_hint: 15
+
+  - id: seg-07-summary
+    type: deckpilot
+    title: Verification summary
+    deck: slides/04-summary.deck.md
+    slides: [0, 1]
+    slide_duration: 4.5
+    captions:
+      - at: 1.9
+        text: "Every assertion result is recorded in evidence.json."
+      - at: 7.0
+        text: "Raw recordings and per-segment subtitles are preserved."

@@ -1,0 +1,180 @@
+{
+  "id": "seg-02-record",
+  "note": "srt-dubber TUI: session screen and record flow (real mic input)",
+  "recordingStartEpochMs": 1796767219194,
+  "recordingEndEpochMs": 1796767241578,
+  "recordedSpanMs": 22384,
+  "videoDurationMs": 23560,
+  "captionEvents": [
+    {
+      "atMs": 1617,
+      "text": "The session screen lists every subtitle slot."
+    },
+    {
+      "atMs": 3924,
+      "text": "Press r to open the recording screen."
+    },
+    {
+      "atMs": 6251,
+      "text": "One take per slot: record, stop, next."
+    },
+    {
+      "atMs": 16854,
+      "text": "Three real takes recorded in takes/."
+    },
+    {
+      "atMs": 20270,
+      "text": "Verified on disk: 48 kHz mono WAV takes written by the TUI."
+    }
+  ],
+  "assertions": [
+    {
+      "name": "AC1 session screen lists the slots",
+      "expected": true,
+      "actual": true,
+      "detail": "pattern /3 entries/ in terminal screen",
+      "passed": true
+    },
+    {
+      "name": "AC1 counters start empty",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "AC2 recording screen shows caption 1/3",
+      "expected": true,
+      "actual": true,
+      "detail": "pattern /Caption 1\\/3/ in terminal screen",
+      "passed": true
+    },
+    {
+      "name": "AC2 recording indicator appears",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "AC2 session counter reaches recorded: 3",
+      "expected": true,
+      "actual": true,
+      "detail": "pattern /recorded: 3/ in terminal screen",
+      "passed": true
+    },
+    {
+      "name": "AC2 take 1 written with audio data",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "AC2 take 1 is 48kHz mono",
+      "expected": [
+        48000,
+        1
+      ],
+      "actual": [
+        48000,
+        1
+      ],
+      "passed": true
+    },
+    {
+      "name": "AC2 take 1 duration is plausible (0.5-3.5s)",
+      "expected": true,
+      "actual": true,
+      "detail": "1.3s",
+      "passed": true
+    },
+    {
+      "name": "AC2 take 2 written with audio data",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "AC2 take 2 is 48kHz mono",
+      "expected": [
+        48000,
+        1
+      ],
+      "actual": [
+        48000,
+        1
+      ],
+      "passed": true
+    },
+    {
+      "name": "AC2 take 2 duration is plausible (0.5-3.5s)",
+      "expected": true,
+      "actual": true,
+      "detail": "1.12s",
+      "passed": true
+    },
+    {
+      "name": "AC2 take 3 written with audio data",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "AC2 take 3 is 48kHz mono",
+      "expected": [
+        48000,
+        1
+      ],
+      "actual": [
+        48000,
+        1
+      ],
+      "passed": true
+    },
+    {
+      "name": "AC2 take 3 duration is plausible (0.5-3.5s)",
+      "expected": true,
+      "actual": true,
+      "detail": "1.16s",
+      "passed": true
+    },
+    {
+      "name": "AC1 project state file written",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    }
+  ],
+  "facts": {
+    "takes": [
+      {
+        "file": "takes/1.wav",
+        "size": 249644,
+        "durationSec": 1.3,
+        "sampleRate": 48000,
+        "channels": 1,
+        "codec": "",
+        "maxVolumeDb": -54.6
+      },
+      {
+        "file": "takes/2.wav",
+        "size": 215084,
+        "durationSec": 1.12,
+        "sampleRate": 48000,
+        "channels": 1,
+        "codec": "",
+        "maxVolumeDb": -54.9
+      },
+      {
+        "file": "takes/3.wav",
+        "size": 222764,
+        "durationSec": 1.16,
+        "sampleRate": 48000,
+        "channels": 1,
+        "codec": "",
+        "maxVolumeDb": -54.7
+      }
+    ]
+  },
+  "consoleErrors": [],
+  "videoFile": "recordings/raw/seg-02-record.webm",
+  "subtitleFile": "subtitles/seg-02-record.srt"
+}

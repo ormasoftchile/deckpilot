@@ -20,10 +20,10 @@ import { expect } from 'chai';
 import * as fs from 'fs';
 import * as path from 'path';
 import { parseDeck } from '../../../packages/core/src/parser/deckParser';
-import { buildAutoPilotPlan } from '../../../packages/extension/src/recording/autoPilot';
+import { buildAutoPilotPlan } from '../../../packages/render/src/autoPilot';
 import { buildSegments } from '../../../packages/extension/src/recording/segmentBuilder';
-import { parseCues } from '../../../packages/extension/src/recording/cueParser';
-import { CaptionsScaffoldGenerator } from '../../../packages/extension/src/recording/captionsScaffoldGenerator';
+import { parseCues } from '../../../packages/render/src/cueParser';
+import { CaptionsScaffoldGenerator } from '../../../packages/render/src/captionsScaffoldGenerator';
 import { RecordingEvent, RecordingSession } from '../../../packages/core/src/models/recording';
 
 // ─── Paths ──────────────────────────────────────────────────────────────────

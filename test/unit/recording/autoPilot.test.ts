@@ -4,7 +4,7 @@ import { mapSidecarActionsToInteractiveElements } from '../../../packages/core/s
 import {
   buildAutoPilotPlan,
   NarrationTiming,
-} from '../../../packages/extension/src/recording/autoPilot';
+} from '../../../packages/render/src/autoPilot';
 
 describe('AutoPilot narration timing', () => {
   it('plays an explicitly assigned sidecar cue once during the editor demo hold', async () => {

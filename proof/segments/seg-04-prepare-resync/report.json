@@ -1,0 +1,154 @@
+{
+  "id": "seg-04-prepare-resync",
+  "note": "srt-dubber CLI: --prepare normalization and --resync take preservation",
+  "recordingStartEpochMs": 1796767242434,
+  "recordingEndEpochMs": 1796767260191,
+  "recordedSpanMs": 17757,
+  "videoDurationMs": 18720,
+  "captionEvents": [
+    {
+      "atMs": 1624,
+      "text": "Prepare normalizes every take (stand-in takes: the room was silent)."
+    },
+    {
+      "atMs": 5681,
+      "text": "Processed takes land in processed/, trimmed and level-matched."
+    },
+    {
+      "atMs": 8094,
+      "text": "Now the SRT is edited: one cue reworded, all timings shift."
+    },
+    {
+      "atMs": 12343,
+      "text": "Resync keeps every take matched by text, then index."
+    },
+    {
+      "atMs": 15351,
+      "text": "Three cues, three takes preserved — nothing orphaned."
+    }
+  ],
+  "assertions": [
+    {
+      "name": "AC3 prepare reports the take count",
+      "expected": true,
+      "actual": true,
+      "detail": "pattern /Prepared 3 narration take\\(s\\)\\./ in terminal screen",
+      "passed": true
+    },
+    {
+      "name": "AC3 processed/1.wav written with data",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "AC3 processed/2.wav written with data",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "AC3 processed/3.wav written with data",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "SRT edit applied",
+      "expected": true,
+      "actual": true,
+      "detail": "pattern /1 file\\(s\\) copied\\./ in terminal screen",
+      "passed": true
+    },
+    {
+      "name": "AC4 resync completes",
+      "expected": true,
+      "actual": true,
+      "detail": "pattern /Resync complete\\./ in terminal screen",
+      "passed": true
+    },
+    {
+      "name": "AC4 text matches counted",
+      "expected": "2",
+      "actual": "2",
+      "passed": true
+    },
+    {
+      "name": "AC4 index fallback counted",
+      "expected": "1",
+      "actual": "1",
+      "passed": true
+    },
+    {
+      "name": "AC4 no orphaned takes",
+      "expected": "0",
+      "actual": "0",
+      "passed": true
+    },
+    {
+      "name": "AC4 project keeps 3 takes after resync",
+      "expected": 3,
+      "actual": 3,
+      "passed": true
+    },
+    {
+      "name": "AC4 project now tracks 3 cues",
+      "expected": 3,
+      "actual": 3,
+      "passed": true
+    }
+  ],
+  "facts": {
+    "takeSource": {
+      "source": "stand-in (synthesized test input: environment had no audible voice)",
+      "measuredFromRecording": [
+        {
+          "file": "1.wav",
+          "maxVolumeDb": -54.6
+        },
+        {
+          "file": "2.wav",
+          "maxVolumeDb": -54.9
+        },
+        {
+          "file": "3.wav",
+          "maxVolumeDb": -54.7
+        }
+      ],
+      "marker": "takes/.stand-in"
+    },
+    "processedSizes": [
+      115282,
+      115282,
+      115282
+    ],
+    "resyncScreen": [
+      "Resync complete.",
+      "  Matched (text):    2",
+      "  Matched (index):   1",
+      "  New (no take):     0",
+      "  Orphaned takes:    0",
+      "Total: 3 entries → project.json updated."
+    ],
+    "resyncProjectEntries": [
+      {
+        "index": 1,
+        "raw": "takes\\1.wav",
+        "status": "ok"
+      },
+      {
+        "index": 2,
+        "raw": "takes\\2.wav",
+        "status": "ok"
+      },
+      {
+        "index": 3,
+        "raw": "takes\\3.wav",
+        "status": "ok"
+      }
+    ]
+  },
+  "consoleErrors": [],
+  "videoFile": "recordings/raw/seg-04-prepare-resync.webm",
+  "subtitleFile": "subtitles/seg-04-prepare-resync.srt"
+}

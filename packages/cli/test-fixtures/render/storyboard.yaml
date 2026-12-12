@@ -1,0 +1,25 @@
+meta:
+  title: Render video smoke test
+  feature: deckpilot render video (WP2 smoke)
+  resolution: 1920x1080
+  fps: 30
+  audio: none
+  duration_target_sec: [5, 90]
+
+segments:
+  - id: seg-01-slides
+    type: deckpilot
+    title: Headless slide capture
+    deck: smoke.deck.md
+    slides: [0, 1]
+    slide_duration: 3.5
+    captions:
+      - at: 1.2
+        text: "Deckpilot segments render through the real preview surface."
+      - at: 4.8
+        text: "Captions are authored; timings are deterministic."
+
+  - id: seg-02-demo
+    type: demo
+    title: Demo package ingest
+    package: demo-pkg

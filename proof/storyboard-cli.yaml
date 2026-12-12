@@ -1,0 +1,74 @@
+# Storyboard — srt-dubber feature verification, PRODUCT PATH
+#
+# Same demo materials as storyboard.yaml, but in the `deckpilot render video`
+# contract: demo segments are segment packages (video + srt + report.json)
+# produced by the recording harness; deckpilot segments are rendered headlessly
+# by the CLI. Composed and validated by the product, not the experiment script.
+meta:
+  title: srt-dubber — Feature Verification (deckpilot render video)
+  feature: Voice-over recording and dubbing for SRT-subtitled videos (srt-dubber 0.2.0)
+  app_under_test: srt-dubber.exe — native FTXUI TUI + CLI (built from the verified commit)
+  resolution: 1920x1080
+  fps: 30
+  audio: none
+  duration_target_sec: [60, 90]
+
+segments:
+  - id: seg-01-objectives
+    type: deckpilot
+    title: Feature verification — objectives
+    deck: slides/01-objectives.deck.md
+    slides: [0, 1]
+    slide_duration: 3.5
+    captions:
+      - at: 1.4
+        text: "Feature verification: srt-dubber voice-over dubbing."
+      - at: 5.0
+        text: "Record, re-sync, assemble — asserted end to end."
+
+  - id: seg-02-record
+    type: demo
+    title: TUI session screen and the record flow
+    package: segments/seg-02-record
+
+  - id: seg-03-watch-record
+    type: deckpilot
+    title: What to watch — the recording session
+    deck: slides/02-what-to-watch-recording.deck.md
+    slides: [0]
+    slide_duration: 4.5
+    captions:
+      - at: 1.9
+        text: "Watch the counters and the take files on disk."
+
+  - id: seg-04-prepare-resync
+    type: demo
+    title: Normalize takes, re-sync after an SRT edit
+    package: segments/seg-04-prepare-resync
+
+  - id: seg-05-watch-pipeline
+    type: deckpilot
+    title: What to watch — the pipeline and its failure mode
+    deck: slides/03-what-to-watch-pipeline.deck.md
+    slides: [0]
+    slide_duration: 4.5
+    captions:
+      - at: 1.9
+        text: "Assembly must produce the dubbed MP4; failures must be loud."
+
+  - id: seg-06-assemble-error
+    type: demo
+    title: Assemble the dubbed video and the missing-take failure
+    package: segments/seg-06-assemble-error
+
+  - id: seg-07-summary
+    type: deckpilot
+    title: Verification summary
+    deck: slides/04-summary.deck.md
+    slides: [0, 1]
+    slide_duration: 4.5
+    captions:
+      - at: 1.9
+        text: "Every assertion result is recorded in evidence.json."
+      - at: 7.0
+        text: "Raw recordings and per-segment subtitles are preserved."

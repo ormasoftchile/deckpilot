@@ -40,7 +40,7 @@ import {
   createActionCompletedEvent,
   createSceneRestoredEvent,
 } from '../recording/recordingEventFactory';
-import { parseCues } from '../recording/cueParser';
+import { parseCues } from '@deckpilot/render';
 import { buildSegments } from '../recording/segmentBuilder';
 import {
   RecorderOrchestrator,
@@ -55,7 +55,7 @@ import {
   AUTOPILOT_TRIGGER_COST_MS,
   NarrationTiming,
   resolveAutoPilotConfig,
-} from '../recording/autoPilot';
+} from '@deckpilot/render';
 import { resolveRecordingOutputLayout } from '../recording/outputLayout';
 import { buildTimingSummary, parseMaxDuration, requirePlanWithinBudget } from '../recording/durationBudget';
 import {

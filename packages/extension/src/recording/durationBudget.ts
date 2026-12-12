@@ -2,8 +2,8 @@ import { execFile } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import type { Slide } from '@deckpilot/core/models/slide';
-import { parseCues } from './cueParser';
-import { buildAutoPilotPlan, calculateDisplayTime, resolveAutoPilotConfig, type AutoPilotConfig, type AutoPilotSlideLayout, type NarrationTiming } from './autoPilot';
+import { parseCues } from '@deckpilot/render';
+import { buildAutoPilotPlan, calculateDisplayTime, resolveAutoPilotConfig, type AutoPilotConfig, type AutoPilotSlideLayout, type NarrationTiming } from '@deckpilot/render';
 
 export interface TimingSummary {
   plannedMs: number;

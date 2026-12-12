@@ -26,6 +26,7 @@
   "dependencies": {
     "@deckpilot/core": "*",
     "@deckpilot/language": "*",
+    "@deckpilot/render": "*",
     "js-yaml": "^4.1.1"
   }
 }

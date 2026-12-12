@@ -40,14 +40,14 @@ label: Highlight the imports
 
 ---
 
-# Fragments — `:::group`
+# Fragments - group reveal
 
-Use `:::group` to reveal multiple items together as a single step:
+Use `<!-- group -->` to reveal multiple items together as a single step:
 
-:::group
+<!-- group -->
 - Item A
 - Item B reveals at the same time as A
-:::
+<!-- /group -->
 
 - Item C is its own step
 - Item D is its own step

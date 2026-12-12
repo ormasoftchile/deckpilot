@@ -26,6 +26,7 @@ import {
   hasErrors,
   type DeckDiagnostic,
 } from './validate';
+import { runRenderVideo } from './render';
 import { validateSidecarSchema, SlideDiagnosticSeverity } from '@deckpilot/core/parser/deckValidator';
 import { getDiagnostics, DiagnosticSeverity } from '@deckpilot/language';
 
@@ -43,6 +44,14 @@ function printUsage(): void {
       '      and action: links). Prints file:line:col diagnostics. Exits 1 on errors',
       '      (with --strict also on warnings). --no-preflight skips environment checks',
       '      (files on disk, PATH commands, launch configs) — use for docs/examples.',
+      '',
+      '  deckpilot render video <storyboard.yaml> [--out <dir>]',
+      '      Render a proof video headlessly: Deckpilot deck segments are rendered',
+      '      through the real preview surface in Chromium, demo segment packages are',
+      '      ingested, and everything is composed with a unified caption timeline',
+      '      (embedded mov_text track + proof.srt; the picture is never modified).',
+      '      Needs Playwright + Chromium (npm i -D playwright && npx playwright',
+      '      install chromium) and ffmpeg on PATH. Exits 1 if validation fails.',
       '',
       '  deckpilot schema actions [--json|--json-schema] [--write|--check] [--out <dir>]',
       '      Print the action schema registry (--json, default) or a JSON Schema for',
@@ -252,6 +261,14 @@ export async function run(argv: string[]): Promise<number> {
   switch (command) {
     case 'validate':
       return runValidate(rest);
+    case 'render': {
+      const [subcommand, ...args] = rest;
+      if (subcommand !== 'video') {
+        process.stderr.write(`deckpilot render: unknown subcommand '${subcommand ?? ''}' (expected 'video')\n`);
+        return 2;
+      }
+      return runRenderVideo(args);
+    }
     case 'schema': {
       const [subcommand, ...args] = rest;
       if (subcommand !== 'actions') {

@@ -167,7 +167,7 @@ export class WebviewProvider implements vscode.Disposable {
 
   async prepareRecordingLayout(
     slides: Array<{ slideHtml: string; diagramBlocks: Array<{ blockId: string; html: string }> }>,
-  ): Promise<import('../recording/autoPilot').AutoPilotSlideLayout[]> {
+  ): Promise<import('@deckpilot/render').AutoPilotSlideLayout[]> {
     if (!this.panel) {
       throw new Error('Open a presentation before preparing recording layout.');
     }
@@ -178,7 +178,7 @@ export class WebviewProvider implements vscode.Disposable {
         reject(new Error('Timed out preparing recording reveal layout.'));
       }, 10000);
       const subscription = this.panel!.webview.onDidReceiveMessage((message: {
-        type?: string; requestId?: number; layouts?: import('../recording/autoPilot').AutoPilotSlideLayout[];
+        type?: string; requestId?: number; layouts?: import('@deckpilot/render').AutoPilotSlideLayout[];
       }) => {
         if (message?.type !== 'recordingLayoutPrepared' || message.requestId !== requestId) {
           return;

@@ -638,7 +638,7 @@ export function activate(context: vscode.ExtensionContext): DeckpilotDiagramAPI 
             if (session) {
                 const { RecordingSerializer } = await import('./recording/recordingSerializer');
                 const { VoiceOverScriptGenerator } = await import('./recording/voiceOverScriptGenerator');
-                const { CaptionsScaffoldGenerator } = await import('./recording/captionsScaffoldGenerator');
+                const { CaptionsScaffoldGenerator } = await import('@deckpilot/render');
 
                 const outputDir = session.outputDirectory ?? path.dirname(session.deckPath);
                 const serializer = new RecordingSerializer();
@@ -904,7 +904,7 @@ export function activate(context: vscode.ExtensionContext): DeckpilotDiagramAPI 
                 }
                 const { RecordingSerializer } = await import('./recording/recordingSerializer');
                 const { VoiceOverScriptGenerator } = await import('./recording/voiceOverScriptGenerator');
-                const { CaptionsScaffoldGenerator } = await import('./recording/captionsScaffoldGenerator');
+                const { CaptionsScaffoldGenerator } = await import('@deckpilot/render');
 
                 const outputDir = session.outputDirectory ?? path.dirname(session.deckPath);
                 const serializer = new RecordingSerializer();
