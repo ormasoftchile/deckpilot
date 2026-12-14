@@ -375,8 +375,8 @@
     "typescript": "^5.3.2"
   },
   "dependencies": {
-    "@deckpilot/core": "*",
-    "@deckpilot/language": "*",
+    "@cristianormazabal/deckpilot-core": "*",
+    "@cristianormazabal/deckpilot-language": "*",
     "js-yaml": "^4.1.1",
     "markdown-it": "^14.0.0"
   }

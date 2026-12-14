@@ -14,7 +14,7 @@ import * as vscode from 'vscode';
 import * as path from 'path';
 import * as cp from 'child_process';
 import * as fs from 'fs';
-import { RecorderMetadata } from '@deckpilot/core/models/recording';
+import { RecorderMetadata } from '@cristianormazabal/deckpilot-core/models/recording';
 import {
   buildWindowsBoundsScript,
   parseWindowsBounds,

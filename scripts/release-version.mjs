@@ -3,7 +3,7 @@
  *
  * Single source of truth: the ROOT package.json `version` field. This script
  * computes a new lockstep version and writes the SAME version into every
- * published package so `@deckpilot/*` always ships as one coherent set:
+ * published package so `@cristianormazabal/deckpilot-*` always ships as one coherent set:
  *   ./package.json
  *   ./packages/core/package.json
  *   ./packages/language/package.json

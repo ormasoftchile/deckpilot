@@ -44,7 +44,7 @@ const FRAGMENT_CLASS_TOKENS = new Set(['fragment', 'visible', 'current-fragment'
  * Un-fragment ONLY the leading block-level element of a slide so its title /
  * first block is visible the moment the slide is entered.
  *
- * `@deckpilot/core` auto-fragments every block for step-through narration
+ * `@cristianormazabal/deckpilot-core` auto-fragments every block for step-through narration
  * (`class="fragment"` + `data-fragment*`). Reveal starts fragments hidden, so
  * without this every slide — including the title slide — renders blank until
  * the viewer taps or arrows. We deliberately DO NOT strip all fragments (that

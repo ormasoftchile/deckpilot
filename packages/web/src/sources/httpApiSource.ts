@@ -10,7 +10,7 @@
  * in the web app needs to change.
  */
 
-import type { DeckRef, DeckSource } from '@deckpilot/core/sources/deckSource';
+import type { DeckRef, DeckSource } from '@cristianormazabal/deckpilot-core/sources/deckSource';
 
 const API_FILE = '/api/file?path=';
 const API_DECKS = '/api/decks';

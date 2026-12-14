@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { renderDiagramSourceToSvg, sanitizeSlideHtml } from '@deckpilot/preview';
+import { renderDiagramSourceToSvg, sanitizeSlideHtml } from '@cristianormazabal/deckpilot-preview';
 
 interface DiagramViewProps {
   sourceUrl: string;

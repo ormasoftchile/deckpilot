@@ -22,12 +22,12 @@
     "noImplicitOverride": true,
     "baseUrl": ".",
     "paths": {
-      "@deckpilot/core": ["../core/src/index.ts"],
-      "@deckpilot/core/*": ["../core/src/*"],
-      "@deckpilot/language": ["../language/src/index.ts"],
-      "@deckpilot/language/*": ["../language/src/*"],
-      "@deckpilot/render": ["../render/src/index.ts"],
-      "@deckpilot/render/*": ["../render/src/*"]
+      "@cristianormazabal/deckpilot-core": ["../core/src/index.ts"],
+      "@cristianormazabal/deckpilot-core/*": ["../core/src/*"],
+      "@cristianormazabal/deckpilot-language": ["../language/src/index.ts"],
+      "@cristianormazabal/deckpilot-language/*": ["../language/src/*"],
+      "@cristianormazabal/deckpilot-render": ["../render/src/index.ts"],
+      "@cristianormazabal/deckpilot-render/*": ["../render/src/*"]
     }
   },
   "references": [{ "path": "../core" }, { "path": "../language" }, { "path": "../render" }],

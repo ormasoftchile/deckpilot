@@ -1,9 +1,9 @@
 /**
- * @deckpilot/render - Deckpilot video engine.
+ * @cristianormazabal/deckpilot-render - Deckpilot video engine.
  *
  * Slide pacing plans (autoPilot), cue parsing, narration segments, and the
  * SRT/VTT caption scaffold. Pure logic + node builtins (fs/path in the caption
- * scaffold only); depends only on @deckpilot/core. No vscode imports, ever.
+ * scaffold only); depends only on @cristianormazabal/deckpilot-core. No vscode imports, ever.
  *
  * Consumed by the VS Code extension (recording workflows) and the deckpilot
  * CLI (`deckpilot render video`). Keeping this package vscode-free is what

@@ -4,7 +4,7 @@
  * WORKAROUND: Deckpilot has no headless slide-to-video renderer (its video
  * features screen-record the VS Code window with an external recorder). The
  * smallest practical workaround is to render each slide with Deckpilot's own
- * rendering pipeline — the real web viewer (apps/viewer + @deckpilot/preview)
+ * rendering pipeline — the real web viewer (apps/viewer + @cristianormazabal/deckpilot-preview)
  * — capture the slide's reveal states as full-resolution stills, and assemble
  * them into a video with FFmpeg. Nothing is drawn or faked: the pixels come
  * straight from the real renderer.

@@ -1,7 +1,7 @@
 import * as path from 'path';
-import type { Deck } from '@deckpilot/core/models/deck';
+import type { Deck } from '@cristianormazabal/deckpilot-core/models/deck';
 import { loadAvailableNarrationTimings } from '../dubbing/narrationProject';
-import { parseCues } from '@deckpilot/render';
+import { parseCues } from '@cristianormazabal/deckpilot-render';
 import { resolveRecordingOutputLayout } from './outputLayout';
 import { buildTimingSummary, parseMaxDuration, type TimingSummary } from './durationBudget';
 

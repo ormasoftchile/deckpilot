@@ -12,10 +12,10 @@
  *  6. Navigate messages are handled here and slideChanged is sent back
  */
 
-import { parseDeck } from '@deckpilot/core/parser/deckParser';
-import { injectBlockElements } from '@deckpilot/core/renderer/blockElementRenderer';
-import type { Deck } from '@deckpilot/core/models/deck';
-import type { Slide } from '@deckpilot/core/models/slide';
+import { parseDeck } from '@cristianormazabal/deckpilot-core/parser/deckParser';
+import { injectBlockElements } from '@cristianormazabal/deckpilot-core/renderer/blockElementRenderer';
+import type { Deck } from '@cristianormazabal/deckpilot-core/models/deck';
+import type { Slide } from '@cristianormazabal/deckpilot-core/models/slide';
 import { getActiveSource } from './sources';
 
 // ── Types ────────────────────────────────────────────────────────────────────

@@ -6,7 +6,7 @@
  * parser, renderer, or UI: local Vite dev server, an Azure Functions BFF
  * fronting Azure DevOps Git, etc.
  *
- * Implementations live OUTSIDE @deckpilot/core. Core only owns the contract.
+ * Implementations live OUTSIDE @cristianormazabal/deckpilot-core. Core only owns the contract.
  *
  * Path semantics:
  *  - All paths are source-relative POSIX-style strings (e.g.

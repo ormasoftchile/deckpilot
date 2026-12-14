@@ -129,7 +129,7 @@ jobs:
         fi
 
     # ── npm distribution ─────────────────────────────────────────────────────
-    # Publishes the `@deckpilot/*` workspace packages so `npx @deckpilot/cli`
+    # Publishes the `@cristianormazabal/deckpilot-*` workspace packages so `npx @cristianormazabal/deckpilot-cli`
     # works without cloning the repo. Pattern follows the triton repo's
     # publish-npm.yml: OIDC trusted publishing (tokenless), lockstep versions,
     # and an "already published" guard so a re-run is a no-op rather than an

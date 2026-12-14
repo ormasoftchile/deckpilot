@@ -1,11 +1,11 @@
 /**
  * Renderer module exports (extension side — vscode-coupled renderers).
- * Pure renderer pieces live in @deckpilot/core/renderer.
+ * Pure renderer pieces live in @cristianormazabal/deckpilot-core/renderer.
  */
 
 export {
   parseRenderDirectives,
-} from '@deckpilot/core/renderer/renderDirectiveParser';
+} from '@cristianormazabal/deckpilot-core/renderer/renderDirectiveParser';
 
 export type {
   RenderDirective,
@@ -16,7 +16,7 @@ export type {
   FileRenderParams,
   CommandRenderParams,
   DiffRenderParams,
-} from '@deckpilot/core/renderer/renderDirectiveParser';
+} from '@cristianormazabal/deckpilot-core/renderer/renderDirectiveParser';
 
 export {
   renderFile,
@@ -63,4 +63,4 @@ export {
   renderBlockElements,
   injectBlockElements,
   injectBlockElementsFromParsed,
-} from '@deckpilot/core/renderer/blockElementRenderer';
+} from '@cristianormazabal/deckpilot-core/renderer/blockElementRenderer';

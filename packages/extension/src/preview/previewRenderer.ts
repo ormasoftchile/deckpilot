@@ -9,13 +9,13 @@
 
 import * as path from 'path';
 import type * as vscode from 'vscode';
-import type { Deck } from '@deckpilot/core/models/deck';
-import type { Slide } from '@deckpilot/core/models/slide';
-import { injectBlockElements } from '@deckpilot/core/renderer/blockElementRenderer';
-import { parseRenderDirectives } from '@deckpilot/core/renderer/renderDirectiveParser';
-import type { RenderDirective } from '@deckpilot/core/renderer/renderDirectiveParser';
+import type { Deck } from '@cristianormazabal/deckpilot-core/models/deck';
+import type { Slide } from '@cristianormazabal/deckpilot-core/models/slide';
+import { injectBlockElements } from '@cristianormazabal/deckpilot-core/renderer/blockElementRenderer';
+import { parseRenderDirectives } from '@cristianormazabal/deckpilot-core/renderer/renderDirectiveParser';
+import type { RenderDirective } from '@cristianormazabal/deckpilot-core/renderer/renderDirectiveParser';
 import { peekCommandCache } from '../renderer/commandRenderer';
-import { appearanceCss, type ResolvedAppearance } from '@deckpilot/core/models/appearance';
+import { appearanceCss, type ResolvedAppearance } from '@cristianormazabal/deckpilot-core/models/appearance';
 import { formatBudgetTime, type TimingSummary } from '../recording/durationBudget';
 
 export interface RenderPreviewOptions {

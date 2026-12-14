@@ -13,13 +13,13 @@
  */
 
 import { expect } from 'chai';
-import { renderActionReference } from '@deckpilot/core/schema';
-import { parseActionBlocks } from '@deckpilot/core/parser/actionBlockParser';
+import { renderActionReference } from '@cristianormazabal/deckpilot-core/schema';
+import { parseActionBlocks } from '@cristianormazabal/deckpilot-core/parser/actionBlockParser';
 import {
   ACTION_SCHEMAS,
   getKnownActionTypes,
   getValidParamNames,
-} from '@deckpilot/core/models/actionSchema';
+} from '@cristianormazabal/deckpilot-core/models/actionSchema';
 
 describe('generated Action Reference', () => {
   const doc = renderActionReference();

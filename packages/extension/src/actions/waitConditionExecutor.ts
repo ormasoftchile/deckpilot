@@ -5,7 +5,7 @@
 import * as fs from 'fs';
 import * as net from 'net';
 import * as path from 'path';
-import { Action, WaitConditionParams } from '@deckpilot/core/models/action';
+import { Action, WaitConditionParams } from '@cristianormazabal/deckpilot-core/models/action';
 import { ActionExecutor, BaseActionExecutor, ExecutionContext, ExecutionResult } from './types';
 import { ValidationError } from './errors';
 

@@ -88,9 +88,9 @@ jobs:
       run: |
         npx prettier --write . --loglevel error
 
-    # Build composite projects first so @deckpilot/core's published exports
+    # Build composite projects first so @cristianormazabal/deckpilot-core's published exports
     # (./dist/*.d.ts) exist. Without this, type-aware ESLint rules and
-    # `tsc --noEmit` resolve every '@deckpilot/core/*' import to the `error`
+    # `tsc --noEmit` resolve every '@cristianormazabal/deckpilot-core/*' import to the `error`
     # type, producing hundreds of false-positive lint/type errors.
     - name: Compile (build composite projects)
       run: npm run compile

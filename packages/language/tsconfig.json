@@ -22,8 +22,8 @@
     "noImplicitOverride": true,
     "baseUrl": ".",
     "paths": {
-      "@deckpilot/core": ["../core/src/index.ts"],
-      "@deckpilot/core/*": ["../core/src/*"]
+      "@cristianormazabal/deckpilot-core": ["../core/src/index.ts"],
+      "@cristianormazabal/deckpilot-core/*": ["../core/src/*"]
     }
   },
   "references": [{ "path": "../core" }],

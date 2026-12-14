@@ -6,7 +6,7 @@
  * `AzureDevOpsDeckSource` later — is a one-line change here.
  */
 
-import type { DeckSource } from '@deckpilot/core/sources/deckSource';
+import type { DeckSource } from '@cristianormazabal/deckpilot-core/sources/deckSource';
 import { HttpApiDeckSource } from './httpApiSource';
 
 let active: DeckSource = new HttpApiDeckSource();

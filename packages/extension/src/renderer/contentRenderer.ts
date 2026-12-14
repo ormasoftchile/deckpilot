@@ -2,7 +2,7 @@
  * Content renderer - resolves render directives to HTML
  */
 
-import type { RenderDirective, FileRenderDirective, CommandRenderDirective, DiffRenderDirective } from '@deckpilot/core/renderer/renderDirectiveParser';
+import type { RenderDirective, FileRenderDirective, CommandRenderDirective, DiffRenderDirective } from '@cristianormazabal/deckpilot-core/renderer/renderDirectiveParser';
 import { renderFile } from './fileRenderer';
 import { renderCommand, CommandRenderResult } from './commandRenderer';
 import { renderDiff, parseDiff } from './diffRenderer';

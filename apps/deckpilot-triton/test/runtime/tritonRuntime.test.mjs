@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { createRequire } from 'node:module';
 import { renderMermaid, compileSync } from '../../dist/vendor/triton/index.js';
 const require = createRequire(import.meta.url);
-const { resolveAppearance } = require('@deckpilot/core/models/appearance');
+const { resolveAppearance } = require('@cristianormazabal/deckpilot-core/models/appearance');
 
 const SAMPLES = {
   'block-beta': 'block-beta\n  columns 2\n  A["Alpha"] B["Beta"]\n  A --> B\n',

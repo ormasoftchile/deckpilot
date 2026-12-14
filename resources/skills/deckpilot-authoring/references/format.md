@@ -1,6 +1,6 @@
 # Deck Format Reference
 
-The full reference for `.deck.md` files. The parser in `@deckpilot/core/parser` is the final arbiter — when in doubt, run `Deckpilot: Validate Deck`.
+The full reference for `.deck.md` files. The parser in `@cristianormazabal/deckpilot-core/parser` is the final arbiter — when in doubt, run `Deckpilot: Validate Deck`.
 
 ## File anatomy
 

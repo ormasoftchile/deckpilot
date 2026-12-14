@@ -1,5 +1,5 @@
 {
-  "name": "@deckpilot/render",
+  "name": "@cristianormazabal/deckpilot-render",
   "version": "0.13.60",
   "description": "Deckpilot render: headless deck capture and proof-video composition.",
   "license": "MIT",
@@ -20,7 +20,7 @@
     "clean": "rimraf dist"
   },
   "dependencies": {
-    "@deckpilot/core": "*"
+    "@cristianormazabal/deckpilot-core": "*"
   },
   "optionalDependencies": {
     "playwright": "^1.65.2"

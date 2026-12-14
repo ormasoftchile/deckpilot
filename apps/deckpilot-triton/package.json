@@ -35,7 +35,7 @@
     "test": "mocha --require test/unit/helpers/vscode-mock.cjs --require ts-node/register 'test/unit/**/*.test.ts'"
   },
   "devDependencies": {
-    "@deckpilot/core": "*",
+    "@cristianormazabal/deckpilot-core": "*",
     "@types/mocha": "^10.0.10",
     "@types/node": "^20.10.0",
     "@types/vscode": "^1.95.0",

@@ -4,7 +4,7 @@
  */
 
 import * as vscode from 'vscode';
-import { Deck } from '@deckpilot/core/models/deck';
+import { Deck } from '@cristianormazabal/deckpilot-core/models/deck';
 
 /**
  * Message types for presenter view

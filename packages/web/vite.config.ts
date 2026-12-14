@@ -14,7 +14,7 @@ const fsUrl = `/@fs/${workspaceUrl.replace(/^\/+/, '')}`;
 export default defineConfig({
   resolve: {
     alias: {
-      '@deckpilot/core': path.resolve(__dirname, '../core/src'),
+      '@cristianormazabal/deckpilot-core': path.resolve(__dirname, '../core/src'),
       vscode: path.resolve(__dirname, 'src/stubs/vscode.ts'),
       child_process: path.resolve(__dirname, 'src/stubs/child_process.ts'),
       path: path.resolve(__dirname, 'src/stubs/path.ts'),

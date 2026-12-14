@@ -371,7 +371,7 @@ button { font-family: inherit; }
 
 /* NOTE: `.dp-viewer-stage`, the embedded `.reveal` layout/typography, the
    display-only `.dp-action*` buttons, and the `.reveal .diagram-block*` rules
-   now ship with @deckpilot/preview (imported by <DeckPreview>). The viewer only
+   now ship with @cristianormazabal/deckpilot-preview (imported by <DeckPreview>). The viewer only
    keeps its app-shell chrome (below) and the standalone `.dp-diagram*` view. */
 
 /* ---------- Presenter notes ---------- */
@@ -440,7 +440,7 @@ button { font-family: inherit; }
 .dp-warnings ul { margin: 8px 0 0; padding-left: 20px; color: var(--dp-fg-muted); }
 
 /* NOTE: slide-content typography (`.reveal ...`) and diagram-block styling
-   (`.reveal .diagram-block*`) now ship with @deckpilot/preview. */
+   (`.reveal .diagram-block*`) now ship with @cristianormazabal/deckpilot-preview. */
 
 @media (max-width: 900px) {
   .dp-viewer-title { max-width: 38%; }

@@ -5,14 +5,14 @@ import type {
   DiagramRenderOptions,
   DiagramRenderResult,
   IDiagramRenderer,
-} from '@deckpilot/core/renderer/diagramRenderer';
+} from '@cristianormazabal/deckpilot-core/renderer/diagramRenderer';
 import {
   MERMAID_RENDERER_ID,
   MERMAID_RENDERER_PRIORITY,
   MERMAID_SUPPORTED_FENCE_LANGUAGES,
 } from './capabilities';
 import { resolveMermaidTheme, type MermaidThemeConfig } from './theme';
-import { mermaidAppearance } from '@deckpilot/core/renderer/mermaidAppearance';
+import { mermaidAppearance } from '@cristianormazabal/deckpilot-core/renderer/mermaidAppearance';
 
 const runtimeRequire = createRequire(__filename);
 const MERMAID_RENDER_TIMEOUT_MS = 2_000;

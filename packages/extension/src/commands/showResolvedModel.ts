@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
 import * as fs from 'fs';
-import { parseDeck } from '@deckpilot/core/parser';
+import { parseDeck } from '@cristianormazabal/deckpilot-core/parser';
 
 const SCHEME = 'deckpilot-model';
 

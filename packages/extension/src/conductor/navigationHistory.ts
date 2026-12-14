@@ -3,7 +3,7 @@
  * Per data-model.md NavigationHistoryEntry and contracts/navigation-protocol.md.
  */
 
-import { NavigationMethod, NavigationHistoryBreadcrumb } from '@deckpilot/core/models/deck';
+import { NavigationMethod, NavigationHistoryBreadcrumb } from '@cristianormazabal/deckpilot-core/models/deck';
 
 /**
  * Internal entry stored in the history stack.

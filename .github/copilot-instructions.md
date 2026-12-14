@@ -30,11 +30,11 @@ VS Code API Layer (window, workspace, debug, terminal)
 
 ## Repository Layout
 
-This is an npm monorepo (workspaces). The VS Code extension and the web app share a `@deckpilot/core` package.
+This is an npm monorepo (workspaces). The VS Code extension and the web app share a `@cristianormazabal/deckpilot-core` package.
 
 ```
 packages/
-  core/        # @deckpilot/core — pure, platform-agnostic
+  core/        # @cristianormazabal/deckpilot-core — pure, platform-agnostic
     src/
       models/        # action, deck, slide, env, sidecar, recording, onboarding, snapshot, actionSchema
       parser/        # gray-matter / markdown-it parsing of .deck.md + sidecars
@@ -54,11 +54,11 @@ test/          # unit + integration tests (stays at repo root)
 out/           # compiled extension output (./out/packages/extension/src/extension.js)
 ```
 
-The root `package.json` is the VS Code extension manifest; it depends on `@deckpilot/core` via npm workspaces. Extension code imports shared logic as:
+The root `package.json` is the VS Code extension manifest; it depends on `@cristianormazabal/deckpilot-core` via npm workspaces. Extension code imports shared logic as:
 
 ```ts
-import { parseDeck } from '@deckpilot/core/parser';
-import type { Deck } from '@deckpilot/core/models/deck';
+import { parseDeck } from '@cristianormazabal/deckpilot-core/parser';
+import type { Deck } from '@cristianormazabal/deckpilot-core/models/deck';
 ```
 
 Core MUST NOT import from extension code. If a piece of logic needs `vscode`, `child_process`, or other VS Code-only APIs, it belongs in `packages/extension`.

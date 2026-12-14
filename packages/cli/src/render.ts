@@ -1,7 +1,7 @@
 /**
  * `deckpilot render video <storyboard.yaml>` — headless video rendering.
  *
- * Renders Deckpilot deck segments headlessly (the REAL @deckpilot/preview
+ * Renders Deckpilot deck segments headlessly (the REAL @cristianormazabal/deckpilot-preview
  * surface in Chromium), ingests externally recorded demo segment packages,
  * composes them with the unified caption timeline, and validates the result.
  *
@@ -26,7 +26,7 @@ import {
   type SlideReadability,
   type StoryboardManifest,
   type StoryboardSegment,
-} from '@deckpilot/render';
+} from '@cristianormazabal/deckpilot-render';
 
 function log(msg: string): void {
   process.stdout.write(msg + '\n');
@@ -48,7 +48,7 @@ function resolveSurfaceDir(storyboardDir: string): string {
   }
   throw new Error(
     'deckpilot render video needs the Deckpilot render surface (apps/viewer build).\n' +
-    'Build it:  npm run --workspace @deckpilot/viewer build\n' +
+    'Build it:  npm run --workspace @cristianormazabal/deckpilot-viewer build\n' +
     'Or point DECKPILOT_RENDER_SURFACE at a built viewer directory.',
   );
 }

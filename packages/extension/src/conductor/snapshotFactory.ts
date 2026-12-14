@@ -10,7 +10,7 @@ import {
   TerminalState,
   DecorationState,
   createSnapshot,
-} from '@deckpilot/core/models/snapshot';
+} from '@cristianormazabal/deckpilot-core/models/snapshot';
 
 /**
  * A resource that could not be restored during partial restore

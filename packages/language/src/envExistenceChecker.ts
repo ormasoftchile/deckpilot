@@ -9,7 +9,7 @@
  *   - VS Code extension → backed by the host `EnvRuleValidator` (real fs/PATH).
  *   - Browser editor      → omitted (no-op); existence checks are skipped.
  *
- * The signature intentionally matches `@deckpilot/core`'s `EnvRuleValidatorLike`
+ * The signature intentionally matches `@cristianormazabal/deckpilot-core`'s `EnvRuleValidatorLike`
  * so the existing extension `EnvRuleValidator` satisfies it without changes.
  *
  * NOTE (Phase 1): the current authoring diagnostics validate rule *names*
@@ -21,12 +21,12 @@
 import type {
   EnvValidationContext,
   EnvValidationResult,
-} from '@deckpilot/core/models/env';
+} from '@cristianormazabal/deckpilot-core/models/env';
 
 export interface EnvExistenceChecker {
   /**
    * Validate a resolved value against an existence-based rule.
-   * Mirrors `EnvRuleValidatorLike.validateValue` from `@deckpilot/core`.
+   * Mirrors `EnvRuleValidatorLike.validateValue` from `@cristianormazabal/deckpilot-core`.
    */
   validateValue(
     value: string,

@@ -4,7 +4,7 @@ import type {
   DiagramRenderResult,
   DiagramFenceInfo,
   DiagramBlockRef,
-} from '@deckpilot/core/renderer/diagramRenderer';
+} from '@cristianormazabal/deckpilot-core/renderer/diagramRenderer';
 
 /**
  * Registry of diagram renderer adapters.

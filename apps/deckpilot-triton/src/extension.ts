@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import type { DeckpilotDiagramAPI } from '@deckpilot/core/renderer/diagramRenderer';
+import type { DeckpilotDiagramAPI } from '@cristianormazabal/deckpilot-core/renderer/diagramRenderer';
 import { MermaidFallbackRenderer } from './mermaidFallbackRenderer';
 import { TritonDiagramRenderer } from './tritonAdapter';
 

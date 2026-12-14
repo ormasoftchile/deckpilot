@@ -1,7 +1,7 @@
 /**
  * Minimal fs stub for Vite (browser environment).
  *
- * The parser and a few helpers in @deckpilot/core import `fs` to read
+ * The parser and a few helpers in @cristianormazabal/deckpilot-core import `fs` to read
  * sidecars, env files, etc. In the browser we route those reads through
  * the active DeckSource so there is exactly one place where "where do
  * files come from?" is answered. See packages/web/src/sources/index.ts.

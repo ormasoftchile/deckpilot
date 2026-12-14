@@ -1,6 +1,6 @@
 // Bundles the VS Code extension entry into a single dist/extension.js.
 // - `vscode` is provided by the host and must stay external.
-// - `@deckpilot/core` is workspace-linked; esbuild follows the package
+// - `@cristianormazabal/deckpilot-core` is workspace-linked; esbuild follows the package
 //   exports and inlines it.
 // - Webview assets (CSS/JS in packages/extension/src/webview/assets/) are
 //   loaded by the host via vscode.Uri.joinPath and are NOT bundled.

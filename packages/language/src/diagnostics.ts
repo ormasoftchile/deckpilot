@@ -32,9 +32,9 @@ import {
   formatUnknownParameterMessage,
   ACTION_META_FIELD_NAMES,
   AUTO_RECORD_OPTIONS,
-} from '@deckpilot/core/models/actionSchema';
-import { ActionType } from '@deckpilot/core/models/action';
-import { findActionLinks, ActionLinkMatch } from '@deckpilot/core/parser/actionLinkParser';
+} from '@cristianormazabal/deckpilot-core/models/actionSchema';
+import { ActionType } from '@cristianormazabal/deckpilot-core/models/action';
+import { findActionLinks, ActionLinkMatch } from '@cristianormazabal/deckpilot-core/parser/actionLinkParser';
 import { isValidRule } from './validationRules';
 import type { EnvExistenceChecker } from './envExistenceChecker';
 import type { TextDocument } from './textDocument';

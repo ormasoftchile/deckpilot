@@ -12,13 +12,13 @@ import {
   getDiagnostics,
   getCodeActions,
   DiagnosticSeverity,
-} from '@deckpilot/language';
+} from '@cristianormazabal/deckpilot-language';
 import {
   suggestParamName,
   suggestActionTypeName,
   formatUnknownParameterMessage,
-} from '@deckpilot/core/models/actionSchema';
-import { parseActionBlocks } from '@deckpilot/core/parser/actionBlockParser';
+} from '@cristianormazabal/deckpilot-core/models/actionSchema';
+import { parseActionBlocks } from '@cristianormazabal/deckpilot-core/parser/actionBlockParser';
 
 function mockDocument(lines: string[]) {
   return {

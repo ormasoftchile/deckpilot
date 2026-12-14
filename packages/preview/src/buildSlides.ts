@@ -1,9 +1,9 @@
-import type { Deck } from '@deckpilot/core/models/deck';
+import type { Deck } from '@cristianormazabal/deckpilot-core/models/deck';
 import { rewriteActionLinks } from './actionRenderer';
 import { sanitizeSlideHtml, unfragmentLeadingBlock } from './sanitize';
 
 /**
- * A single slide, transformed from `@deckpilot/core` into display-ready HTML
+ * A single slide, transformed from `@cristianormazabal/deckpilot-core` into display-ready HTML
  * plus the presenter metadata the chrome needs (title, notes, voice cues).
  */
 export interface RenderedSlide {

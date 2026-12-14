@@ -168,7 +168,7 @@ export function buildActionJsonSchema(): JsonSchemaNode {
     title: 'Deckpilot action',
     description:
       'A single Deckpilot action mapping as it appears inside a fenced ```action block ' +
-      'or a sequence step. Generated from the @deckpilot/core action registry — ' +
+      'or a sequence step. Generated from the @cristianormazabal/deckpilot-core action registry — ' +
       'do not edit by hand; run `deckpilot schema actions --write`.',
     oneOf: variants,
   };

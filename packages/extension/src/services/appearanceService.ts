@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
-import type { Deck } from '@deckpilot/core/models/deck';
-import { resolveAppearance, type AppearancePreferences, type ResolvedAppearance } from '@deckpilot/core/models/appearance';
+import type { Deck } from '@cristianormazabal/deckpilot-core/models/deck';
+import { resolveAppearance, type AppearancePreferences, type ResolvedAppearance } from '@cristianormazabal/deckpilot-core/models/appearance';
 
 interface Entry {
   deck: Deck;

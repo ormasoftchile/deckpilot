@@ -1,6 +1,6 @@
 /**
  * Headless frame capture: drives the REAL Deckpilot rendering surface
- * (apps/viewer mounting @deckpilot/preview -> Reveal.js + Triton diagrams) in
+ * (apps/viewer mounting @cristianormazabal/deckpilot-preview -> Reveal.js + Triton diagrams) in
  * headless Chromium and produces one segment video per deck slice.
  *
  * Provenance: this is the productionized form of the WP0 spike

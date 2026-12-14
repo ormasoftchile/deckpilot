@@ -1,9 +1,9 @@
 import * as vscode from 'vscode';
-import type { DiagramBlockRef, DiagramRenderOptions } from '@deckpilot/core/models/diagram';
+import type { DiagramBlockRef, DiagramRenderOptions } from '@cristianormazabal/deckpilot-core/models/diagram';
 import { DiagramRendererRegistry } from '../renderer/diagram/registry';
 import { diagramLog } from '../utils/diagramLogger';
-import { resolveExportAppearance, type ResolvedAppearance, type AppearancePreferences } from '@deckpilot/core/models/appearance';
-import type { DiagramDeckOptions } from '@deckpilot/core/models/deck';
+import { resolveExportAppearance, type ResolvedAppearance, type AppearancePreferences } from '@cristianormazabal/deckpilot-core/models/appearance';
+import type { DiagramDeckOptions } from '@cristianormazabal/deckpilot-core/models/deck';
 
 const LOADING_BLOCK_PATTERN = /<figure\b([^>]*\bclass="[^"]*\bdiagram-block--loading\b[^"]*"[^>]*)>([\s\S]*?)<\/figure>/g;
 

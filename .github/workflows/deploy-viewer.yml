@@ -44,7 +44,7 @@ jobs:
         run: npm ci
 
       - name: Build viewer
-        run: npm run --workspace @deckpilot/viewer build
+        run: npm run --workspace @cristianormazabal/deckpilot-viewer build
 
       - name: Deploy to Azure Static Web Apps
         id: swa

@@ -3,7 +3,7 @@
  */
 
 import * as vscode from 'vscode';
-import { Action, VscodeCommandParams } from '@deckpilot/core/models/action';
+import { Action, VscodeCommandParams } from '@cristianormazabal/deckpilot-core/models/action';
 import { ActionExecutor, ExecutionContext, ExecutionResult, BaseActionExecutor } from './types';
 import { ValidationError } from './errors';
 

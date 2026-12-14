@@ -30,7 +30,7 @@ Use **arrow keys** to navigate. Press **N** to toggle speaker notes.
 ## Code blocks render normally
 
 ```ts
-import { parseDeck } from '@deckpilot/core/parser';
+import { parseDeck } from '@cristianormazabal/deckpilot-core/parser';
 
 const result = await parseDeck(content, filePath);
 console.log(result.deck?.slides.length);

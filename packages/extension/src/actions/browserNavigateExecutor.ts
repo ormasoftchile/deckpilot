@@ -6,7 +6,7 @@
  * Does not require workspace trust.
  */
 
-import { Action, BrowserNavigateParams } from '@deckpilot/core/models/action';
+import { Action, BrowserNavigateParams } from '@cristianormazabal/deckpilot-core/models/action';
 import { ActionExecutor, ExecutionContext, ExecutionResult, BaseActionExecutor } from './types';
 import { ValidationError } from './errors';
 import { getOrCreateBrowserPanel } from '../browser/BrowserPanel';

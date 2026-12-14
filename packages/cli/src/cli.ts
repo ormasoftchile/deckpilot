@@ -18,7 +18,7 @@ import {
   buildActionJsonSchema,
   renderActionReference,
   ACTION_REFERENCE_PATH,
-} from '@deckpilot/core/schema';
+} from '@cristianormazabal/deckpilot-core/schema';
 import {
   validateDeckText,
   documentFromText,
@@ -27,8 +27,8 @@ import {
   type DeckDiagnostic,
 } from './validate';
 import { runRenderVideo } from './render';
-import { validateSidecarSchema, SlideDiagnosticSeverity } from '@deckpilot/core/parser/deckValidator';
-import { getDiagnostics, DiagnosticSeverity } from '@deckpilot/language';
+import { validateSidecarSchema, SlideDiagnosticSeverity } from '@cristianormazabal/deckpilot-core/parser/deckValidator';
+import { getDiagnostics, DiagnosticSeverity } from '@cristianormazabal/deckpilot-language';
 
 const REGISTRY_FILE = 'action-registry.json';
 const JSON_SCHEMA_FILE = 'action.schema.json';

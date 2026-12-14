@@ -4,7 +4,7 @@
  */
 
 import * as cp from 'child_process';
-import { Action } from '@deckpilot/core/models/action';
+import { Action } from '@cristianormazabal/deckpilot-core/models/action';
 import { ActionExecutor, ExecutionContext, ExecutionResult, BaseActionExecutor } from './types';
 import { ValidationError } from './errors';
 import { PlatformResolver, isPlatformCommandMap, PlatformCommandMap } from './platformResolver';

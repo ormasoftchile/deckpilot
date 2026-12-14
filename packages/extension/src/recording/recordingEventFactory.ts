@@ -6,9 +6,9 @@
  * (RecordingController) computes the offset from session start.
  */
 
-import { RecordingEvent, RecordingEventType } from '@deckpilot/core/models/recording';
-import { ActionType } from '@deckpilot/core/models/action';
-import { NavigationMethod } from '@deckpilot/core/models/deck';
+import { RecordingEvent, RecordingEventType } from '@cristianormazabal/deckpilot-core/models/recording';
+import { ActionType } from '@cristianormazabal/deckpilot-core/models/action';
+import { NavigationMethod } from '@cristianormazabal/deckpilot-core/models/deck';
 import { randomUUID } from 'crypto';
 
 /** Generate a unique event ID */

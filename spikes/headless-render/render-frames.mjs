@@ -1,7 +1,7 @@
 /**
  * render-frames.mjs — WP0 spike: headless frame producer for Deckpilot decks.
  *
- * Drives the REAL Deckpilot rendering surface (apps/viewer → @deckpilot/preview
+ * Drives the REAL Deckpilot rendering surface (apps/viewer → @cristianormazabal/deckpilot-preview
  * → Reveal.js + Triton diagrams) in headless Chromium at a pinned 1920x1080 /
  * DPR-1 viewport, steps through every slide state (slide × fragment step),
  * and emits:
@@ -184,7 +184,7 @@ async function main() {
   // Verify apps/viewer is built (the real render surface).
   try { await fs.access(path.join(VIEWER_DIST, 'index.html')); }
   catch {
-    console.error('apps/viewer/dist missing — run: npm run --workspace @deckpilot/viewer build');
+    console.error('apps/viewer/dist missing — run: npm run --workspace @cristianormazabal/deckpilot-viewer build');
     process.exit(1);
   }
 

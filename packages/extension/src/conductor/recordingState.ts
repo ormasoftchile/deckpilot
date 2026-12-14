@@ -5,7 +5,7 @@
  * Provides convenience accessors used by the Conductor hooks.
  */
 
-import { RecordingEvent, RecordingSession, ManualMarker } from '@deckpilot/core/models/recording';
+import { RecordingEvent, RecordingSession, ManualMarker } from '@cristianormazabal/deckpilot-core/models/recording';
 import { RecordingController } from '../recording/recordingController';
 
 /**

@@ -5,7 +5,7 @@
  * from the undo/redo StateStack and has no entry limit.
  */
 
-import { RecordingEvent, RecordingEventType } from '@deckpilot/core/models/recording';
+import { RecordingEvent, RecordingEventType } from '@cristianormazabal/deckpilot-core/models/recording';
 
 /**
  * Manages the append-only event stream during a recording session.

@@ -1,5 +1,5 @@
 {
-  "name": "@deckpilot/language",
+  "name": "@cristianormazabal/deckpilot-language",
   "version": "0.13.60",
   "description": "Deckpilot language: grammar and language tooling for .deck.md.",
   "license": "MIT",
@@ -20,7 +20,7 @@
     "clean": "rimraf dist"
   },
   "dependencies": {
-    "@deckpilot/core": "*",
+    "@cristianormazabal/deckpilot-core": "*",
     "js-yaml": "^4.1.1"
   },
   "devDependencies": {

@@ -1,5 +1,5 @@
 /**
- * Browser fs stub for @deckpilot/core consumption in apps/viewer.
+ * Browser fs stub for @cristianormazabal/deckpilot-core consumption in apps/viewer.
  *
  * Behavior: every call rejects with an ENOENT-like error. The viewer never relies on
  * `fs` — sidecars are fetched over HTTP and merged manually. Core code paths that

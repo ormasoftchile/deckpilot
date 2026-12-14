@@ -14,7 +14,7 @@ import Reveal from 'reveal.js';
 import 'reveal.js/dist/reveal.css';
 import 'reveal.js/dist/theme/black.css';
 import './styles.css';
-import type { Deck } from '@deckpilot/core/models/deck';
+import type { Deck } from '@cristianormazabal/deckpilot-core/models/deck';
 import { buildSlides, type RenderedSlide } from './buildSlides';
 import { renderSlideDiagrams } from './diagramRenderer';
 import { initializeTritonRevealFragments } from './tritonRevealRuntime';

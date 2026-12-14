@@ -6,8 +6,8 @@
  * with properly timed captions.
  */
 
-import { Slide } from '@deckpilot/core/models/slide';
-import { VoiceOverCue } from '@deckpilot/core/models/recording';
+import { Slide } from '@cristianormazabal/deckpilot-core/models/slide';
+import { VoiceOverCue } from '@cristianormazabal/deckpilot-core/models/recording';
 import { parseCues } from './cueParser';
 
 /**

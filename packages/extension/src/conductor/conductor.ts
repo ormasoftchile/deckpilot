@@ -6,10 +6,10 @@ import * as vscode from 'vscode';
 import * as path from 'path';
 import * as fs from 'fs';
 import { randomUUID } from 'crypto';
-import { Deck } from '@deckpilot/core/models/deck';
-import { EnvStatus, EnvStatusEntry, ResolvedEnv } from '@deckpilot/core/models/env';
-import { Slide } from '@deckpilot/core/models/slide';
-import { Action, ActionType } from '@deckpilot/core/models/action';
+import { Deck } from '@cristianormazabal/deckpilot-core/models/deck';
+import { EnvStatus, EnvStatusEntry, ResolvedEnv } from '@cristianormazabal/deckpilot-core/models/env';
+import { Slide } from '@cristianormazabal/deckpilot-core/models/slide';
+import { Action, ActionType } from '@cristianormazabal/deckpilot-core/models/action';
 import { StateStack } from './stateStack';
 import { SnapshotFactory } from './snapshotFactory';
 import { NavigationHistory } from './navigationHistory';
@@ -22,14 +22,14 @@ import { isTrusted, onTrustChanged } from '../utils/workspaceTrust';
 import { enterZenMode, exitZenMode, resetZenModeState, isZenModeActive } from '../utils/zenMode';
 import { parseRenderDirectives, resolveDirective, createLoadingPlaceholder, formatAsCommandBlock, renderCommand, StreamCallback, injectBlockElements } from '../renderer';
 import { DiagramRendererRegistry } from '../renderer/diagram/registry';
-import { parseDeck } from '@deckpilot/core/parser';
+import { parseDeck } from '@cristianormazabal/deckpilot-core/parser';
 import { PreflightValidator } from '../validation/preflightValidator';
 import { ValidationReport, ValidationIssue } from '../validation/types';
-import { resolveIssueLine } from '@deckpilot/core/validation/issueLocations';
-import { getDiagnostics, DiagnosticSeverity } from '@deckpilot/language';
-import { EnvFileLoader, EnvResolver, SecretScrubber } from '@deckpilot/core/env';
-import { OnboardingStepState, StepStatus, ValidationResult } from '@deckpilot/core/models/onboarding';
-import { RecordingSession, VoiceOverCue } from '@deckpilot/core/models/recording';
+import { resolveIssueLine } from '@cristianormazabal/deckpilot-core/validation/issueLocations';
+import { getDiagnostics, DiagnosticSeverity } from '@cristianormazabal/deckpilot-language';
+import { EnvFileLoader, EnvResolver, SecretScrubber } from '@cristianormazabal/deckpilot-core/env';
+import { OnboardingStepState, StepStatus, ValidationResult } from '@cristianormazabal/deckpilot-core/models/onboarding';
+import { RecordingSession, VoiceOverCue } from '@cristianormazabal/deckpilot-core/models/recording';
 import {
   createSlideEnteredEvent,
   createSlideExitedEvent,
@@ -40,7 +40,7 @@ import {
   createActionCompletedEvent,
   createSceneRestoredEvent,
 } from '../recording/recordingEventFactory';
-import { parseCues } from '@deckpilot/render';
+import { parseCues } from '@cristianormazabal/deckpilot-render';
 import { buildSegments } from '../recording/segmentBuilder';
 import {
   RecorderOrchestrator,
@@ -55,7 +55,7 @@ import {
   AUTOPILOT_TRIGGER_COST_MS,
   NarrationTiming,
   resolveAutoPilotConfig,
-} from '@deckpilot/render';
+} from '@cristianormazabal/deckpilot-render';
 import { resolveRecordingOutputLayout } from '../recording/outputLayout';
 import { buildTimingSummary, parseMaxDuration, requirePlanWithinBudget } from '../recording/durationBudget';
 import {
@@ -69,7 +69,7 @@ import { disposeBrowserPanel } from '../browser';
 import { diagramLog } from '../utils/diagramLogger';
 import { DiagramService, annotateDiagramPlaceholders } from '../services/diagramService';
 import { AppearanceService } from '../services/appearanceService';
-import { appearanceCss, type ResolvedAppearance } from '@deckpilot/core/models/appearance';
+import { appearanceCss, type ResolvedAppearance } from '@cristianormazabal/deckpilot-core/models/appearance';
 import type { VideoPlaybackMessage } from '../webview/messages';
 
 /**

@@ -12,7 +12,7 @@ import {
   ExportMetadata,
   ManualMarker,
   IgnoredInterval,
-} from '@deckpilot/core/models/recording';
+} from '@cristianormazabal/deckpilot-core/models/recording';
 import { RecordingTimeline } from './recordingTimeline';
 import {
   createSessionStartedEvent,

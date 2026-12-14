@@ -14,12 +14,12 @@ import { expect } from 'chai';
 import {
   buildActionRegistryJson,
   buildActionJsonSchema,
-} from '@deckpilot/core/schema';
+} from '@cristianormazabal/deckpilot-core/schema';
 import {
   ACTION_SCHEMAS,
   getKnownActionTypes,
   getAcceptedParamNames,
-} from '@deckpilot/core/models/actionSchema';
+} from '@cristianormazabal/deckpilot-core/models/actionSchema';
 
 describe('action schema export — registry JSON', () => {
   it('contains exactly the action types of the registry', () => {

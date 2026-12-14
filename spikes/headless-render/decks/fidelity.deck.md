@@ -24,7 +24,7 @@ A trailing paragraph that should start hidden as a fragment step.
 # Code and fine-grained steps
 
 ```ts
-import { parseDeck } from '@deckpilot/core/parser';
+import { parseDeck } from '@cristianormazabal/deckpilot-core/parser';
 
 const result = await parseDeck(content, filePath);
 console.log(result.deck?.slides.length);

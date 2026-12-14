@@ -1,5 +1,5 @@
 {
-  "name": "@deckpilot/core",
+  "name": "@cristianormazabal/deckpilot-core",
   "version": "0.13.60",
   "description": "Deckpilot core: deck parsing, models and rendering primitives.",
   "license": "MIT",

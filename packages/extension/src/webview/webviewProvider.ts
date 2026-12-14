@@ -37,12 +37,12 @@ import {
   VideoPlaybackMessage,
 } from './messages';
 import { isWebviewMessage, createMessageDispatcher, MessageHandlers } from './messageHandler';
-import { Deck } from '@deckpilot/core/models/deck';
-import { ActionType } from '@deckpilot/core/models/action';
-import { injectBlockElements } from '@deckpilot/core/renderer/blockElementRenderer';
+import { Deck } from '@cristianormazabal/deckpilot-core/models/deck';
+import { ActionType } from '@cristianormazabal/deckpilot-core/models/action';
+import { injectBlockElements } from '@cristianormazabal/deckpilot-core/renderer/blockElementRenderer';
 import { SequenceErrorDetail } from '../actions/errors';
 import { headingSettingsClass } from '../utils/headingClass';
-import { appearanceCss, type ResolvedAppearance } from '@deckpilot/core/models/appearance';
+import { appearanceCss, type ResolvedAppearance } from '@cristianormazabal/deckpilot-core/models/appearance';
 import type { AppearanceService } from '../services/appearanceService';
 
 /**
@@ -167,7 +167,7 @@ export class WebviewProvider implements vscode.Disposable {
 
   async prepareRecordingLayout(
     slides: Array<{ slideHtml: string; diagramBlocks: Array<{ blockId: string; html: string }> }>,
-  ): Promise<import('@deckpilot/render').AutoPilotSlideLayout[]> {
+  ): Promise<import('@cristianormazabal/deckpilot-render').AutoPilotSlideLayout[]> {
     if (!this.panel) {
       throw new Error('Open a presentation before preparing recording layout.');
     }
@@ -178,7 +178,7 @@ export class WebviewProvider implements vscode.Disposable {
         reject(new Error('Timed out preparing recording reveal layout.'));
       }, 10000);
       const subscription = this.panel!.webview.onDidReceiveMessage((message: {
-        type?: string; requestId?: number; layouts?: import('@deckpilot/render').AutoPilotSlideLayout[];
+        type?: string; requestId?: number; layouts?: import('@cristianormazabal/deckpilot-render').AutoPilotSlideLayout[];
       }) => {
         if (message?.type !== 'recordingLayoutPrepared' || message.requestId !== requestId) {
           return;

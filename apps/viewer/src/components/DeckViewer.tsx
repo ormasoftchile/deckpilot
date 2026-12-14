@@ -5,7 +5,7 @@ import {
   readSlideFromHash,
   type DeckPreviewHandle,
   type RenderedSlide,
-} from '@deckpilot/preview';
+} from '@cristianormazabal/deckpilot-preview';
 import { PresenterNotes } from './PresenterNotes';
 
 interface DeckViewerProps {
@@ -17,7 +17,7 @@ interface DeckViewerProps {
  * Viewer chrome around the deck-rendering surface.
  *
  * All slide rendering + the hardened Reveal lifecycle live in
- * `<DeckPreview>` (@deckpilot/preview). This component owns only the app-shell
+ * `<DeckPreview>` (@cristianormazabal/deckpilot-preview). This component owns only the app-shell
  * chrome: the header bar, the slide-nav controls (header + on-canvas overlay),
  * presenter notes, and parse warnings. It drives `DeckPreview` imperatively via
  * `previewRef` and mirrors the active index / slide metadata from its callbacks.

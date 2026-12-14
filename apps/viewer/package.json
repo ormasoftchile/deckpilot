@@ -1,5 +1,5 @@
 {
-  "name": "@deckpilot/viewer",
+  "name": "@cristianormazabal/deckpilot-viewer",
   "private": true,
   "version": "0.1.0",
   "description": "Public web viewer for Deckpilot decks (read-only, browser-only).",
@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "@cristianormazabal/triton-core": "^0.3.41",
-    "@deckpilot/core": "*",
+    "@cristianormazabal/deckpilot-core": "*",
     "dompurify": "^3.1.7",
     "gray-matter": "^4.0.3",
     "js-yaml": "^4.1.0",

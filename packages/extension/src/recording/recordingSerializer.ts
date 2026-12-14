@@ -4,7 +4,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { RecordingSession } from '@deckpilot/core/models/recording';
+import { RecordingSession } from '@cristianormazabal/deckpilot-core/models/recording';
 
 export class RecordingSerializer {
   /**

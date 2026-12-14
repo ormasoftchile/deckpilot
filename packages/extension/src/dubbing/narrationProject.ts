@@ -1,9 +1,9 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { VoiceOverCue } from '@deckpilot/core/models/recording';
-import { parseDeck } from '@deckpilot/core/parser';
-import type { NarrationTiming } from '@deckpilot/render';
-import { parseCues } from '@deckpilot/render';
+import { VoiceOverCue } from '@cristianormazabal/deckpilot-core/models/recording';
+import { parseDeck } from '@cristianormazabal/deckpilot-core/parser';
+import type { NarrationTiming } from '@cristianormazabal/deckpilot-render';
+import { parseCues } from '@cristianormazabal/deckpilot-render';
 import { resolveRecordingOutputLayout } from '../recording/outputLayout';
 
 import { measureTakeAudio, trimTakeAudio } from './audible';

@@ -1,6 +1,6 @@
 /**
  * Deck loader — fetches a public `.deck.md` URL (and optional sidecar),
- * then runs it through `@deckpilot/core` parsers to produce a Deck model.
+ * then runs it through `@cristianormazabal/deckpilot-core` parsers to produce a Deck model.
  *
  * The viewer never touches the filesystem; all I/O is HTTP `fetch`. Core's
  * own sidecar/env loaders are bypassed by relying on the fs stub returning
@@ -10,16 +10,16 @@
 
 import yaml from 'js-yaml';
 import matter from 'gray-matter';
-import { parseSlides } from '@deckpilot/core/parser/slideParser';
-import { resolveSlideBreakConfig } from '@deckpilot/core/parser/slideBreakResolver';
+import { parseSlides } from '@cristianormazabal/deckpilot-core/parser/slideParser';
+import { resolveSlideBreakConfig } from '@cristianormazabal/deckpilot-core/parser/slideBreakResolver';
 import {
   mergeSidecarIntoSlides,
   mergeSidecarDeckMetadata,
-} from '@deckpilot/core/parser/mergeEngine';
-import type { Deck, DeckMetadata } from '@deckpilot/core/models/deck';
-import { createDeck } from '@deckpilot/core/models/deck';
-import type { Slide } from '@deckpilot/core/models/slide';
-import type { SidecarFile } from '@deckpilot/core/models/sidecar';
+} from '@cristianormazabal/deckpilot-core/parser/mergeEngine';
+import type { Deck, DeckMetadata } from '@cristianormazabal/deckpilot-core/models/deck';
+import { createDeck } from '@cristianormazabal/deckpilot-core/models/deck';
+import type { Slide } from '@cristianormazabal/deckpilot-core/models/slide';
+import type { SidecarFile } from '@cristianormazabal/deckpilot-core/models/sidecar';
 import { validateDeckUrl, deriveSidecarUrl } from './urlValidator';
 
 export interface LoadedDeck {

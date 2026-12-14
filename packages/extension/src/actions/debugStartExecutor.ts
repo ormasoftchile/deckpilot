@@ -4,7 +4,7 @@
  */
 
 import * as vscode from 'vscode';
-import { Action, DebugStartParams } from '@deckpilot/core/models/action';
+import { Action, DebugStartParams } from '@cristianormazabal/deckpilot-core/models/action';
 import { ActionExecutor, ExecutionContext, ExecutionResult, BaseActionExecutor } from './types';
 import { ValidationError } from './errors';
 

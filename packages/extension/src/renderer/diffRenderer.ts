@@ -5,7 +5,7 @@
 import * as vscode from 'vscode';
 import { spawn } from 'child_process';
 import * as path from 'path';
-import type { DiffRenderParams } from '@deckpilot/core/renderer/renderDirectiveParser';
+import type { DiffRenderParams } from '@cristianormazabal/deckpilot-core/renderer/renderDirectiveParser';
 
 /**
  * Result of rendering a diff
