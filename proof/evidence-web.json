@@ -1,0 +1,360 @@
+{
+  "generatedAt": "2026-12-14T16:56:18.150Z",
+  "finishedAt": "2026-12-14T16:57:12.485Z",
+  "experiment": "Agent-generated feature verification video for srt-dubber",
+  "commit": {
+    "sha": "9882fbaee41afdb552717fa4c848ce0d83bae10b",
+    "branch": "dev/try-screen-record",
+    "subject": "trying record of screen (experimental)",
+    "baseRef": "origin/main",
+    "treeClean": false,
+    "statusLines": [
+      "M packages/cli/src/render.ts",
+      " M packages/render/src/capture.ts",
+      " M packages/render/src/index.ts",
+      " M packages/render/src/storyboard.ts",
+      " M packages/web/src/main.ts",
+      " M packages/web/vite.config.ts",
+      " M proof/README.md",
+      " M proof/build.mjs",
+      " M proof/evidence.json",
+      " M proof/lib/slides.mjs",
+      " M proof/lib/summary.mjs",
+      " M proof/render-cli/frames/seg-01-objectives/s01-step-1.png",
+      " M proof/render-cli/frames/seg-01-objectives/s02-step-0.png",
+      " M proof/render-cli/frames/seg-01-objectives/s02-step-1.png",
+      " M proof/render-cli/frames/seg-03-watch-record/s01-step-1.png",
+      " M proof/render-cli/frames/seg-03-watch-record/s01-step-2.png",
+      " M proof/render-cli/frames/seg-05-watch-pipeline/s01-step-1.png",
+      " M proof/render-cli/frames/seg-05-watch-pipeline/s01-step-2.png",
+      " M proof/render-cli/frames/seg-07-summary/s01-step-2.png",
+      " M proof/render-cli/frames/seg-07-summary/s01-step-3.png",
+      " M proof/render-cli/frames/seg-07-summary/s02-step-1.png",
+      " M proof/render-cli/render-report.json",
+      " M proof/scenarios/01-record.mjs",
+      " M proof/scenarios/02-prepare-resync.mjs",
+      " M proof/scenarios/03-assemble-error.mjs",
+      " M proof/scenarios/diag-pty.mjs",
+      " M proof/scenarios/lib/harness.mjs",
+      " M proof/scenarios/lib/term.mjs",
+      " M proof/scenarios/workspace/demo-project.json",
+      " M proof/scenarios/workspace/takes/1.wav",
+      " D proof/scenarios/workspace/takes/2.wav",
+      " M proof/scenarios/workspace/takes/3.wav",
+      " M proof/segments/seg-02-record/report.json",
+      " M proof/segments/seg-02-record/seg-02-record.webm",
+      " M proof/segments/seg-04-prepare-resync/report.json",
+      " M proof/segments/seg-04-prepare-resync/seg-04-prepare-resync.webm",
+      " M proof/segments/seg-06-assemble-error/report.json",
+      " M proof/segments/seg-06-assemble-error/seg-06-assemble-error.webm",
+      " M proof/slides/01-objectives.deck.md",
+      " M proof/slides/02-what-to-watch-recording.deck.md",
+      " M proof/slides/03-what-to-watch-pipeline.deck.md",
+      " M proof/slides/04-summary.deck.md",
+      " M proof/storyboard-cli.yaml",
+      " M proof/storyboard.yaml",
+      "?? packages/render/src/readability.ts",
+      "?? proof/README-web.md",
+      "?? proof/evidence-web.json",
+      "?? proof/lib/highlight-compose.mjs",
+      "?? proof/lib/readability.mjs",
+      "?? proof/scenarios/04-native-highlight.mjs",
+      "?? proof/scenarios/05-native-act-verify.mjs",
+      "?? proof/scenarios/06-deckpilot-web.mjs",
+      "?? proof/scenarios/diag-highlight.mjs",
+      "?? proof/scenarios/diag-native-contract.mjs",
+      "?? proof/scenarios/lib/quiet-conpty.mjs",
+      "?? proof/scenarios/lib/winapp.mjs",
+      "?? proof/scenarios/workspace/output/",
+      "?? proof/scenarios/workspace/processed/",
+      "?? proof/scenarios/workspace/takes/.stand-in",
+      "?? proof/segments/seg-11-demo/",
+      "?? proof/slides/04-summary-web.deck.md",
+      "?? proof/slides/web-01-intro.deck.md",
+      "?? proof/storyboard-web.yaml"
+    ],
+    "role": "deckpilot (Deckpilot slide renderer for the explanatory segments)",
+    "featureUnderTest": {
+      "repo": "P:\\Projects\\srt-dubber",
+      "sha": "42c0b332171e20014d9cc72d2fbc3d5a2e34c667",
+      "branch": "main",
+      "subject": "feat: add forced alignment from cue manifests (version:minor) (#19)",
+      "treeClean": true
+    }
+  },
+  "tooling": {
+    "node": "v22.6.0",
+    "playwright": "1.65.2",
+    "ffmpeg": "ffmpeg version 9.1-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers\r",
+    "chromiumExecutable": "C:\\Users\\crist\\AppData\\Local\\ms-playwright\\chromium-1255\\chrome-win64\\chrome.exe"
+  },
+  "feature": {
+    "title": "Deckpilot — presentation in the browser",
+    "feature": "The extension's presentation surface, replayed as a web app (packages/web)",
+    "app_under_test": "packages/web — browser replica of the VS Code webview",
+    "demo_workspace": "examples/*.deck.md (real decks in this repo)",
+    "resolution": "1920x1080",
+    "fps": 30,
+    "audio": "none",
+    "narration": "none",
+    "duration_target": [
+      60,
+      180
+    ]
+  },
+  "storyboard": {
+    "file": "storyboard.yaml",
+    "segments": [
+      {
+        "id": "seg-10-intro",
+        "type": "deckpilot",
+        "title": "Deckpilot in the browser"
+      },
+      {
+        "id": "seg-11-demo",
+        "type": "playwright",
+        "title": "The web preview, driven and highlighted"
+      },
+      {
+        "id": "seg-12-summary",
+        "type": "deckpilot",
+        "title": "What to watch"
+      }
+    ]
+  },
+  "timeline": [
+    {
+      "id": "seg-10-intro",
+      "type": "deckpilot",
+      "startMs": 0,
+      "durationMs": 24000
+    },
+    {
+      "id": "seg-11-demo",
+      "type": "playwright",
+      "startMs": 24000,
+      "durationMs": 24967
+    },
+    {
+      "id": "seg-12-summary",
+      "type": "deckpilot",
+      "startMs": 48967,
+      "durationMs": 12000
+    }
+  ],
+  "segments": [
+    {
+      "id": "seg-10-intro",
+      "type": "deckpilot",
+      "source": "recordings/segments/seg-10-intro.source.mp4",
+      "normalized": "recordings/segments/seg-10-intro.mp4",
+      "startMs": 0,
+      "durationMs": 24000,
+      "subtitles": "subtitles/seg-10-intro.srt"
+    },
+    {
+      "id": "seg-11-demo",
+      "type": "playwright",
+      "source": "recordings/raw/seg-11-demo.webm",
+      "normalized": "recordings/segments/seg-11-demo.mp4",
+      "startMs": 24000,
+      "durationMs": 24967,
+      "subtitles": "subtitles/seg-11-demo.srt"
+    },
+    {
+      "id": "seg-12-summary",
+      "type": "deckpilot",
+      "source": "recordings/segments/seg-12-summary.source.mp4",
+      "normalized": "recordings/segments/seg-12-summary.mp4",
+      "startMs": 48967,
+      "durationMs": 12000,
+      "subtitles": "subtitles/seg-12-summary.srt"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "seg-11-demo",
+      "scenario": "scenarios/06-deckpilot-web.mjs",
+      "note": "Deckpilot web preview demo (presentation in the browser)",
+      "captureSource": "page (Playwright recordVideo)",
+      "takeSource": null,
+      "videoFile": "recordings/raw/seg-11-demo.webm",
+      "subtitleFile": "subtitles/seg-11-demo.srt",
+      "videoDurationMs": 24960,
+      "recordedSpanMs": 24964,
+      "assertionCount": 4,
+      "assertions": [
+        {
+          "name": "AC1 the picker lists the workspace decks",
+          "expected": true,
+          "actual": true,
+          "detail": "47 decks",
+          "passed": true
+        },
+        {
+          "name": "AC2 the slide renders content",
+          "expected": true,
+          "actual": true,
+          "detail": "Deckpilot Viewer\nA read-only browser viewer for .deck.md pre",
+          "passed": true
+        },
+        {
+          "name": "AC3 advancing changes the slide indicator",
+          "expected": true,
+          "actual": true,
+          "detail": "1 / 10 -> 2 / 10",
+          "passed": true
+        },
+        {
+          "name": "AC4 indicator reports the final position",
+          "expected": true,
+          "actual": true,
+          "passed": true
+        }
+      ],
+      "captions": [
+        {
+          "atMs": 2479,
+          "text": "Deckpilot runs in the browser: every deck in the workspace, listed."
+        },
+        {
+          "atMs": 5832,
+          "text": "Opening a deck renders the presentation."
+        },
+        {
+          "atMs": 11585,
+          "text": "Navigation moves through the deck and reports where you are."
+        },
+        {
+          "atMs": 18168,
+          "text": "The progress bar tracks position through the deck."
+        }
+      ],
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "facts": {
+        "deck": {
+          "url": "http://[::1]:5199/",
+          "slides": 47,
+          "start": "1 / 10",
+          "after": "2 / 10",
+          "final": "4 / 10"
+        }
+      }
+    }
+  ],
+  "totals": {
+    "assertions": 4,
+    "passed": 4,
+    "failed": 0
+  },
+  "failures": [],
+  "video": {
+    "file": "proof-web.mp4",
+    "deliveredAs": "proof-web.mp4",
+    "replaceSucceeded": true,
+    "durationSec": 60.967,
+    "durationTargetSec": [
+      60,
+      180
+    ],
+    "durationWithinTarget": true,
+    "resolution": "1920x1080",
+    "resolutionOk": true,
+    "fps": 30,
+    "fpsOk": true,
+    "codec": "h264",
+    "srtStructuralOk": true,
+    "totalCues": 7,
+    "subtitleTrack": "mov_text (eng, default-on) — the single caption layer; the picture is not modified",
+    "captionDelivery": "embedded subtitle track + adjacent proof.srt; never burned in (players render exactly one source)",
+    "unifiedSrt": "proof-web.srt"
+  },
+  "captions": {
+    "method": "Single-layer captions: proof.mp4 carries the subtitles as an embedded mov_text track (default-on) and proof.srt beside it; players render exactly one source. Validation checks the picture is bit-identical to the pre-caption concat (no burn-in), the track exists, and every embedded cue matches proof.srt timestamps/text — the SRT timestamps are the sync contract.",
+    "samples": [
+      {
+        "kind": "picture-unmodified",
+        "md5Final": "MD5=4d092deb54e932ff7ca7467c32dd3674",
+        "md5Clean": "MD5=4d092deb54e932ff7ca7467c32dd3674",
+        "expected": "video stream identical to pre-caption concat (no burn-in)",
+        "pass": true
+      },
+      {
+        "kind": "subtitle-track",
+        "codec": "mov_text",
+        "defaultFlag": 1,
+        "expected": "mov_text track, default-on",
+        "pass": true
+      },
+      {
+        "kind": "cue-count",
+        "actual": 7,
+        "expected": 7,
+        "pass": true
+      },
+      {
+        "kind": "cue-sync",
+        "cues": 7,
+        "maxSkewMs": 0,
+        "mismatches": 0,
+        "expected": "every cue matches proof.srt within 120ms",
+        "pass": true
+      }
+    ],
+    "ok": true
+  },
+  "readability": {
+    "policy": "words per second of SETTLED slide time — only fully-revealed time counts, because content is not readable mid-reveal",
+    "maxWordsPerSettledSec": 3.5,
+    "settleFraction": 0.65,
+    "slides": [
+      {
+        "segmentId": "seg-10-intro",
+        "deckPath": "slides/web-01-intro.deck.md",
+        "slideIndex": 0,
+        "order": 0,
+        "words": 15,
+        "settleSec": 11.5,
+        "wordsPerSec": 1.3043478260869565,
+        "readable": true,
+        "exempt": false
+      },
+      {
+        "segmentId": "seg-10-intro",
+        "deckPath": "slides/web-01-intro.deck.md",
+        "slideIndex": 1,
+        "order": 1,
+        "words": 19,
+        "settleSec": 11.5,
+        "wordsPerSec": 1.6521739130434783,
+        "readable": true,
+        "exempt": false
+      },
+      {
+        "segmentId": "seg-12-summary",
+        "deckPath": "slides/04-summary-web.deck.md",
+        "slideIndex": 0,
+        "order": 0,
+        "words": 12,
+        "settleSec": 10.5,
+        "wordsPerSec": 1.1428571428571428,
+        "readable": true,
+        "exempt": false
+      }
+    ],
+    "violationCount": 0
+  },
+  "limitations": [
+    "srt-dubber is a native FTXUI terminal app with no web UI, so Playwright cannot attach to it directly. The demo bridge (scenarios/lib/term.mjs) runs the REAL binary under a real ConPTY (node-pty) and renders its genuine ANSI output through xterm.js; Playwright drives that page with real keystrokes and records it. Every pixel of application output comes from the real process.",
+    "Deckpilot has no headless slide-to-video renderer (its video features screen-record the VS Code window via an external recorder). The Deckpilot segments use the smallest workaround: the real renderer (apps/viewer + @deckpilot/preview) is captured per reveal state and assembled with FFmpeg. No slide pixels are synthesized.",
+    "Take provenance: scenario 01 records takes through the real TUI with the real microphone. When the environment has no audible input (an unattended run may have a quiet room; measured max volume is recorded per take in evidence), the pipeline stages use synthesized stand-in takes — the documented deterministic automation path (srt-dubber README; the same approach DeckPilot e2e uses). The stand-ins are test INPUTS; all application behavior is real. Provenance is recorded per scenario as takeSource.",
+    "Playwright's recordVideo writes variable-frame-rate VP8 WebM; segments are normalized to CFR 30fps H.264, so segment lengths round to frame boundaries (<=33ms per segment).",
+    "Caption timestamps are wall-clock recording-relative, corrected by a measured ~120ms offset between Date.now() and the video clock (scenarios/diag-timing.mjs).",
+    "Caption delivery is single-layer by design: embedded mov_text track (default-on) + adjacent proof.srt, never burned into the picture. An earlier cut burned captions in AND shipped the SRT; players auto-loading the SRT stacked two caption layers and the result was unreadable. This was a real defect found by review, not by the validator — the validator now proves the picture is bit-identical to the pre-caption concat so it cannot regress.",
+    "Mouse highlighting is n/a for a keyboard-driven TUI; keystrokes are highlighted in the terminal page instead (top-right key chips). The web-viewer cursor overlay is not used in these segments.",
+    "No audio track: narration and music are excluded by design."
+  ]
+}

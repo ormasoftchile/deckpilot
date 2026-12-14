@@ -1,8 +1,7 @@
 {
   "name": "@deckpilot/language",
-  "version": "0.0.1",
-  "private": true,
-  "description": "Framework-neutral Deckpilot language intelligence (completion, hover, diagnostics) for .deck.md / .deck.yaml. Depends only on @deckpilot/core. Consumed by the VS Code extension, the web editor, and a future LSP.",
+  "version": "0.13.60",
+  "description": "Deckpilot language: grammar and language tooling for .deck.md.",
   "license": "MIT",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -26,5 +25,22 @@
   },
   "devDependencies": {
     "@types/js-yaml": "^4.0.9"
-  }
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": false
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ormasoftchile/deckpilot.git",
+    "directory": "packages/language"
+  },
+  "homepage": "https://github.com/ormasoftchile/deckpilot/tree/main/packages/language",
+  "bugs": {
+    "url": "https://github.com/ormasoftchile/deckpilot/issues"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ]
 }

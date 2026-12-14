@@ -60,7 +60,12 @@ export async function run({ id = '01-record' } = {}) {
   await rec.expectTerm('AC1 session screen lists the slots', /3 entries/);
   rec.checkTrue('AC1 counters start empty', /recorded: 0/.test(await rec.termText()));
   rec.cap('The session screen lists every subtitle slot.');
-  await rec.pause(2300);
+  await rec.pause(2600);
+  // Point the viewer at exactly the state the caption names. The highlight box
+  // is pointer-events:none, so it cannot affect the TUI or any assertion.
+  rec.cap('The recorded: counter starts at zero.');
+  await rec.highlightTerm(/recorded:\s*\d+/, { hold: 2400, label: 'take counters' });
+  await rec.pause(600);
 
   // --- Recording screen ---
   rec.cap('Press r to open the recording screen.');
@@ -90,7 +95,11 @@ export async function run({ id = '01-record' } = {}) {
     await rec.pause(1000);
     await rec.expectTerm('AC2 session counter reaches recorded: 3', /recorded: 3/);
     rec.cap('Three real takes recorded in takes/.');
-    await rec.pause(2300);
+    await rec.pause(2600);
+    // Same region, new state — the highlight tracks whatever is on screen.
+    rec.cap('The counter now reads recorded: 3.');
+    await rec.highlightTerm(/recorded:\s*\d+/, { hold: 2400, label: 'take counters' });
+    await rec.pause(600);
     await rec.key('q'); // quit the app
     await rec.pause(800);
   } else {

@@ -1,32 +1,14 @@
 {
   "id": "seg-06-assemble-error",
-  "note": "srt-dubber CLI: assembly artifact + missing-take failure path",
-  "recordingStartEpochMs": 1796767260832,
-  "recordingEndEpochMs": 1796767281291,
-  "recordedSpanMs": 20459,
-  "videoDurationMs": 21520,
-  "captionEvents": [
-    {
-      "atMs": 1597,
-      "text": "Assemble mixes the takes into the source video (stand-in takes)."
-    },
-    {
-      "atMs": 7136,
-      "text": "The dubbed MP4 keeps the video and carries the new audio."
-    },
-    {
-      "atMs": 9542,
-      "text": "Edge case: delete one take and assemble again."
-    },
-    {
-      "atMs": 12380,
-      "text": "Missing take must fail loudly, not silently."
-    },
-    {
-      "atMs": 18047,
-      "text": "Explicit error and exit code 1 — the failure is unmissable."
-    }
-  ],
+  "scenario": "scenarios/03-assemble-error.mjs",
+  "generatedAt": "2026-12-14T16:29:24.804Z",
+  "sourceRecording": "recordings/raw/seg-06-assemble-error.webm",
+  "sourceSubtitles": "subtitles/seg-06-assemble-error.srt",
+  "takeSource": {
+    "source": "stand-in (synthesized test input: environment had no audible voice)",
+    "marker": "takes/.stand-in"
+  },
+  "assertionCount": 7,
   "assertions": [
     {
       "name": "AC5 assembly reports the dubbed video",
@@ -81,21 +63,26 @@
       "passed": true
     }
   ],
-  "facts": {
-    "takeSource": {
-      "source": "stand-in (synthesized test input: environment had no audible voice)",
-      "marker": "takes/.stand-in"
+  "captions": [
+    {
+      "atMs": 1603,
+      "text": "Assemble mixes the takes into the source video (stand-in takes)."
     },
-    "dubbedVideo": {
-      "streams": [
-        "audio:aac",
-        "video:h264"
-      ],
-      "durationSec": 8,
-      "voiceoverBytes": 652882
+    {
+      "atMs": 9835,
+      "text": "The dubbed MP4 keeps the video and carries the new audio."
+    },
+    {
+      "atMs": 12248,
+      "text": "Edge case: delete one take and assemble again."
+    },
+    {
+      "atMs": 15099,
+      "text": "Missing take must fail loudly, not silently."
+    },
+    {
+      "atMs": 23387,
+      "text": "Explicit error and exit code 1 — the failure is unmissable."
     }
-  },
-  "consoleErrors": [],
-  "videoFile": "recordings/raw/seg-06-assemble-error.webm",
-  "subtitleFile": "subtitles/seg-06-assemble-error.srt"
+  ]
 }

@@ -3,6 +3,13 @@ import path from 'path';
 import fs from 'fs';
 
 const workspaceRoot = path.resolve(__dirname, '../..');
+// URLs must use forward slashes: on Windows path.resolve() yields backslashes.
+// The /@fs/ prefix also needs its own separator — an absolute POSIX path
+// (/Volumes/...) supplies it, but a Windows drive path (P:/...) does not, and
+// `/@fsP:/...` silently falls through to Vite's SPA index.html with a 200,
+// which looks like success while the presentation never loads.
+const workspaceUrl = workspaceRoot.replace(/\\/g, '/');
+const fsUrl = `/@fs/${workspaceUrl.replace(/^\/+/, '')}`;
 
 export default defineConfig({
   resolve: {
@@ -22,11 +29,11 @@ export default defineConfig({
         return html
           .replace(
             /\/@fs\/[^"]+\/src\/webview\/assets\/presentation\.css/g,
-            `/@fs${workspaceRoot}/packages/extension/src/webview/assets/presentation.css`
+            `${fsUrl}/packages/extension/src/webview/assets/presentation.css`
           )
           .replace(
             /\/@fs\/[^"]+\/src\/webview\/assets\/presentation\.js/g,
-            `/@fs${workspaceRoot}/packages/extension/src/webview/assets/presentation.js`
+            `${fsUrl}/packages/extension/src/webview/assets/presentation.js`
           );
       },
     },

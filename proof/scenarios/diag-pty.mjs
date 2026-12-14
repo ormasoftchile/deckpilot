@@ -3,6 +3,8 @@
  * through a ConPTY (node-pty)? Captures raw output bytes and prints them with
  * ANSI stripped so the screen content can be read.
  */
+// Must load before node-pty: see ./lib/quiet-conpty.mjs.
+import './lib/quiet-conpty.mjs';
 import pty from 'node-pty';
 import { promises as fs } from 'node:fs';
 

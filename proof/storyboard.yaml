@@ -25,6 +25,10 @@ meta:
   fps: 30
   audio: none
   narration: none
+  # Total video length target in seconds. Widened from 60-90 because the
+  # Deckpilot slides are now held long enough to actually be read (see
+  # slide_duration and lib/readability.mjs).
+  duration_target: [90, 150]
 
 segments:
   - id: seg-01-objectives
@@ -32,11 +36,11 @@ segments:
     title: Feature verification — objectives
     deck: slides/01-objectives.deck.md
     slides: [0, 1]
-    slide_duration: 3.5
+    slide_duration: 9
     captions:
-      - at: 1.4
+      - slide: 0
         text: "Feature verification: srt-dubber voice-over dubbing."
-      - at: 5.0
+      - slide: 1
         text: "Record, re-sync, assemble — asserted end to end."
 
   - id: seg-02-record
@@ -50,9 +54,9 @@ segments:
     title: What to watch — the recording session
     deck: slides/02-what-to-watch-recording.deck.md
     slides: [0]
-    slide_duration: 4.5
+    slide_duration: 9
     captions:
-      - at: 1.9
+      - slide: 0
         text: "Watch the counters and the take files on disk."
 
   - id: seg-04-prepare-resync
@@ -66,9 +70,9 @@ segments:
     title: What to watch — the pipeline and its failure mode
     deck: slides/03-what-to-watch-pipeline.deck.md
     slides: [0]
-    slide_duration: 4.5
+    slide_duration: 9
     captions:
-      - at: 1.9
+      - slide: 0
         text: "Assembly must produce the dubbed MP4; failures must be loud."
 
   - id: seg-06-assemble-error
@@ -82,9 +86,9 @@ segments:
     title: Verification summary
     deck: slides/04-summary.deck.md
     slides: [0, 1]
-    slide_duration: 4.5
+    slide_duration: 9
     captions:
-      - at: 1.9
+      - slide: 0
         text: "Every assertion result is recorded in evidence.json."
-      - at: 7.0
+      - slide: 1
         text: "Raw recordings and per-segment subtitles are preserved."

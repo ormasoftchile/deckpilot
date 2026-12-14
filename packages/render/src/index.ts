@@ -41,10 +41,19 @@ export { CaptionsScaffoldGenerator } from './captionsScaffoldGenerator';
 // Render pipeline (deckpilot render video)
 export { composeSegments } from './compose';
 export type { SegmentInput, ComposeResult, ComposeOptions } from './compose';
-export { captureSegment } from './capture';
-export type { CaptureRequest, CaptureResult } from './capture';
-export { captionsToCues, validateManifest } from './storyboard';
-export type { StoryboardManifest, StoryboardSegment, DeckpilotSegment, DemoSegment, StoryboardCaption } from './storyboard';
+export { captureSegment, SETTLE_FRACTION, MAX_STEP_MS } from './capture';
+export type { CaptureRequest, CaptureResult, SlideTiming } from './capture';
+export { captionsToCues, validateManifest, CAPTION_DELAY_SEC } from './storyboard';
+export type { StoryboardManifest, StoryboardSegment, DeckpilotSegment, DemoSegment, StoryboardCaption, CaptionTiming } from './storyboard';
+export {
+  countWords,
+  splitSlides,
+  measureDeck,
+  measureSlide,
+  formatSlide,
+  MAX_WORDS_PER_SETTLED_SEC,
+} from './readability';
+export type { SlideReadability } from './readability';
 export { buildSrt, parseSrt, shiftCues, wrapCaption, srtTime } from './srt';
 export type { CaptionCue } from './srt';
 export * as renderFfmpeg from './ffmpeg';

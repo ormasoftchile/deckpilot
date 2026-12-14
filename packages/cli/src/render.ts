@@ -20,7 +20,10 @@ import {
   captionsToCues,
   validateManifest,
   parseSrt,
+  formatSlide,
+  MAX_WORDS_PER_SETTLED_SEC,
   type SegmentInput,
+  type SlideReadability,
   type StoryboardManifest,
   type StoryboardSegment,
 } from '@deckpilot/render';
@@ -102,6 +105,7 @@ export async function runRenderVideo(args: string[]): Promise<number> {
   // 2) Produce each segment (headless capture or demo package ingest).
   const segmentInputs: SegmentInput[] = [];
   const captureReport: unknown[] = [];
+  const readabilityViolations: Array<SlideReadability & { segment: string }> = [];
   for (const seg of manifest.segments) {
     if (seg.type === 'demo') {
       const input = await loadDemoSegment(seg, storyboardDir);
@@ -126,13 +130,21 @@ export async function runRenderVideo(args: string[]): Promise<number> {
       theme: seg.theme,
     });
     // Demo-package contract: <id>.srt alongside the video. Deckpilot segments
-    // carry authored captions from the storyboard (deterministic timing).
+    // carry authored captions from the storyboard, anchored to the MEASURED
+    // settle time of the slide each caption belongs to.
     segmentInputs.push({
       id: seg.id,
       video: cap.videoFile,
-      cues: captionsToCues(seg.captions, Math.round(cap.durationSec * 1000)),
+      cues: captionsToCues(seg.captions, Math.round(cap.durationSec * 1000), {
+        slideDurationSec: seg.slide_duration,
+        slideTimings: cap.slides.map((s) => ({ order: s.order, settleSec: s.settleSec })),
+      }),
       kind: 'deckpilot slides',
     });
+    for (const s of cap.readability) {
+      log(`    ${formatSlide(s)}`);
+      if (!s.readable) readabilityViolations.push({ segment: seg.id, ...s });
+    }
     log(`  ${seg.id}: ${cap.states.length} states, ${cap.durationSec.toFixed(2)}s`);
     captureReport.push({ id: seg.id, type: 'deckpilot', deck: seg.deck, ...cap, videoFile: path.relative(outDir, cap.videoFile) });
   }
@@ -145,14 +157,21 @@ export async function runRenderVideo(args: string[]): Promise<number> {
   });
 
   const v = result.validation;
+  const readabilityOk = readabilityViolations.length === 0;
   const ok = v.durationWithinTarget && v.resolutionOk && v.fpsOk && v.srtStructuralOk &&
-    v.pictureUnmodified && v.trackDefault && v.cueSync;
+    v.pictureUnmodified && v.trackDefault && v.cueSync && readabilityOk;
   const report = {
     generatedAt: new Date().toISOString(),
     storyboard: path.relative(process.cwd(), storyboardPath),
     meta: manifest.meta,
     segments: result.timeline,
     capture: captureReport,
+    readability: {
+      policy: 'words per second of SETTLED slide time — only fully-revealed time counts',
+      maxWordsPerSettledSec: MAX_WORDS_PER_SETTLED_SEC,
+      violations: readabilityViolations,
+      ok: readabilityOk,
+    },
     video: {
       file: 'proof.mp4',
       srtFile: 'proof.srt',
@@ -161,6 +180,7 @@ export async function runRenderVideo(args: string[]): Promise<number> {
     },
     validation: {
       ...v,
+      readabilityOk,
       captionDelivery: 'embedded mov_text track (default-on) + adjacent proof.srt; picture never modified',
     },
   };
@@ -169,7 +189,10 @@ export async function runRenderVideo(args: string[]): Promise<number> {
   log('');
   log(`proof.mp4  ${(result.totalMs / 1000).toFixed(2)}s  ${v.resolutionOk ? '1920x1080' : 'WRONG SIZE'}  ${v.fpsOk ? '30fps' : 'WRONG FPS'}`);
   log(`proof.srt  ${v.totalCues} cues  maxSkew ${v.maxSkewMs}ms`);
-  log(`validation: ${ok ? 'ALL PASS' : 'FAILED'} (duration ${v.durationWithinTarget ? 'ok' : 'OUT OF TARGET'} | picture ${v.pictureUnmodified ? 'unmodified' : 'MODIFIED'} | track ${v.trackDefault ? 'default' : 'NOT DEFAULT'} | cueSync ${v.cueSync ? 'ok' : 'MISMATCH'})`);
+  log(`validation: ${ok ? 'ALL PASS' : 'FAILED'} (duration ${v.durationWithinTarget ? 'ok' : 'OUT OF TARGET'} | picture ${v.pictureUnmodified ? 'unmodified' : 'MODIFIED'} | track ${v.trackDefault ? 'default' : 'NOT DEFAULT'} | cueSync ${v.cueSync ? 'ok' : 'MISMATCH'} | readability ${readabilityOk ? 'ok' : `${readabilityViolations.length} SLIDE(S) TOO DENSE`})`);
+  for (const r of readabilityViolations) {
+    log(`  UNREADABLE ${r.segment} ${formatSlide(r)}`);
+  }
   log(`report: ${path.join(outDir, 'render-report.json')}`);
   void flags;
   return ok ? 0 : 1;

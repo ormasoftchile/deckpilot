@@ -19,6 +19,17 @@ import { startServer } from '../scenarios/lib/server.mjs';
 import { stillToVideo, concat, probe } from './ffmpeg.mjs';
 
 /**
+ * Reveal pacing policy.
+ *
+ * SETTLE_FRACTION is the minimum share of `slide_duration` that the fully
+ * revealed slide must remain on screen. MAX_STEP_MS caps how long any single
+ * reveal step may flash. Together they guarantee the content is readable even
+ * when a slide has many fragment steps.
+ */
+export const SETTLE_FRACTION = 0.65;
+export const MAX_STEP_MS = 500;
+
+/**
  * Render one deckpilot storyboard segment into a normalized MP4.
  *
  * @param {object} opts
@@ -80,21 +91,29 @@ export async function renderDeckSegment({ segment, rootDir, repoRoot }) {
   }
 
   // Each slide's hold time (slide_duration seconds) is split across its
-  // reveal states: intermediate steps flash briefly (~600ms, slow enough to
-  // see each block step in) while the final fully-revealed state holds the
-  // remainder, so the complete slide stays readable and storyboard caption
-  // offsets stay valid.
+  // reveal states: intermediate steps flash briefly while the final
+  // fully-revealed state holds the remainder.
+  //
+  // READABILITY FIX: a previous policy reserved a flat 1.2s for the settled
+  // state and spent the rest on reveal steps at up to 600ms each. On a 3.5s
+  // slide with 3 fragment steps that left 1.7s of readable slide — the content
+  // was never on screen long enough to read (measured: 39-72 words per slide,
+  // needing 650-2050 wpm). Now the settled state is GUARANTEED at least
+  // SETTLE_FRACTION of the slide, and the reveal is capped to whatever is left.
   const parts = [];
   let part = 0;
+  const slideTimings = [];
   for (const slideIndex of segment.slides) {
     const slideStates = states.filter((s) => s.slideIndex === slideIndex);
     const steps = Math.max(1, slideStates.length - 1);
-    const revealMs = Math.min(600, ((segment.slide_duration - 1.2) * 1000) / steps);
+    const totalMs = segment.slide_duration * 1000;
+    const revealBudgetMs = Math.min(steps * MAX_STEP_MS, (1 - SETTLE_FRACTION) * totalMs);
+    const revealMs = steps > 0 ? Math.floor(revealBudgetMs / steps) : 0;
+    const settleMs = totalMs - revealMs * steps;
+    slideTimings.push({ slideIndex, order: slideTimings.length, steps, revealMs, settleSec: settleMs / 1000 });
     for (let i = 0; i < slideStates.length; i++) {
       const isFinal = i === slideStates.length - 1;
-      const seconds = isFinal
-        ? segment.slide_duration - (revealMs / 1000) * steps
-        : revealMs / 1000;
+      const seconds = isFinal ? settleMs / 1000 : revealMs / 1000;
       const out = path.join(rawDir, `part-${String(part++).padStart(2, '0')}.mp4`);
       await stillToVideo(slideStates[i].file, Math.max(0.2, seconds), out, { cwd: rootDir });
       parts.push(out);
@@ -108,5 +127,5 @@ export async function renderDeckSegment({ segment, rootDir, repoRoot }) {
   await fs.mkdir(path.dirname(segmentVideo), { recursive: true });
   await concat(path.relative(rootDir, listFile).replace(/\\/g, '/'), path.relative(rootDir, segmentVideo).replace(/\\/g, '/'), { cwd: rootDir });
   const info = await probe(path.relative(rootDir, segmentVideo).replace(/\\/g, '/'), { cwd: rootDir });
-  return { video: segmentVideo, durationSec: info.durationSec, states };
+  return { video: segmentVideo, durationSec: info.durationSec, states, slides: slideTimings };
 }

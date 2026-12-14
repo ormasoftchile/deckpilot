@@ -15,6 +15,9 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
+// Must load before node-pty: suppresses the noisy ConPTY teardown helper.
+// See ./quiet-conpty.mjs for the full story.
+import './quiet-conpty.mjs';
 import pty from 'node-pty';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -138,8 +141,9 @@ export async function startTerm({ cmd, args = [], cwd, env = {}, fontSize = 22 }
     });
     ws.on('close', () => {
       // Killing an already-exited ConPTY shell makes node-pty spawn a console
-      // agent that errors ("AttachConsole failed") on our stderr — skip the
-      // kill when the process is already gone.
+      // agent that errors ("AttachConsole failed") on our stderr. That output is
+      // now suppressed by ./quiet-conpty.mjs; we still skip the kill when the
+      // process is gone because there is nothing to clean up.
       if (!procExited) { try { proc?.kill(); } catch {} }
       proc = null;
     });

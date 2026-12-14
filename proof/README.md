@@ -1,12 +1,12 @@
 # Proof — srt-dubber feature verification
 
-Evidence-based PR review artifact: a 89s video (1920x1080 @ 30fps) that demonstrates and objectively verifies **srt-dubber** (Voice-over recording and dubbing for SRT-subtitled videos (srt-dubber 0.2.0)) — record one voice take per subtitle slot, re-sync after SRT edits, assemble a dubbed MP4.
+Evidence-based PR review artifact: a 135s video (1920x1080 @ 30fps) that demonstrates and objectively verifies **srt-dubber** (Voice-over recording and dubbing for SRT-subtitled videos (srt-dubber 0.2.0)) — record one voice take per subtitle slot, re-sync after SRT edits, assemble a dubbed MP4.
 
 Verified commits:
 - **Feature under test — srt-dubber**: `42c0b332171e20014d9cc72d2fbc3d5a2e34c667` (main, clean tree) — "feat: add forced alignment from cue manifests (version:minor) (#19)"
-- **Slide renderer — deckpilot**: `16ff22a075411f09faa570369ddd73e247e2ed71` (main, dirty tree) — "chore: bump version to 0.13.60 [skip ci]"
+- **Slide renderer — deckpilot**: `9882fbaee41afdb552717fa4c848ce0d83bae10b` (dev/try-screen-record, dirty tree) — "trying record of screen (experimental)"
 
-Generated 2026-12-08T22:00:18.362Z by `node proof/build.mjs`. Nothing in this folder was hand-edited after generation; every number below comes from the run that produced the video.
+Generated 2026-12-14T16:29:24.804Z by `node proof/build.mjs`. Nothing in this folder was hand-edited after generation; every number below comes from the run that produced the video.
 
 ## Two visually distinct segment types
 
@@ -30,27 +30,27 @@ Generated 2026-12-08T22:00:18.362Z by `node proof/build.mjs`. Nothing in this fo
 
 None. 33/33 assertions passed in this run.
 
-Captions: **validated** — single layer (embedded mov_text track + `proof.srt`), picture never modified. 21 cues synced to proof.srt, max skew 0ms
+Captions: **validated** — single layer (embedded mov_text track + `proof.srt`), picture never modified. 23 cues synced to proof.srt, max skew 0ms
 
-Duration/resolution check: **88.83s** (target 60–90s: OK), **1920x1080** (OK), **30 fps** (OK), codec h264. SRT structure: OK (21 cues).
+Duration/resolution check: **134.67s** (target 60–90s: OK), **1920x1080** (OK), **30 fps** (OK), codec h264. SRT structure: OK (23 cues).
 
 ### Take provenance (inputs, not app behavior)
 
-- `seg-02-record`: n/a (TUI record scenario)
-- `seg-04-prepare-resync`: stand-in (synthesized test input: environment had no audible voice)
-- `seg-06-assemble-error`: stand-in (synthesized test input: environment had no audible voice)
+- `seg-02-record`: tui-recording — captured via page (Playwright recordVideo)
+- `seg-04-prepare-resync`: stand-in (synthesized test input: environment had no audible voice) — captured via page (Playwright recordVideo)
+- `seg-06-assemble-error`: stand-in (synthesized test input: environment had no audible voice) — captured via page (Playwright recordVideo)
 
 ## Timeline
 
 | segment | type | start | duration |
 |---|---|---|---|
-| seg-01-objectives | deckpilot | 0.00s | 7.00s |
-| seg-02-record | playwright | 7.00s | 23.57s |
-| seg-03-watch-record | deckpilot | 30.57s | 4.50s |
-| seg-04-prepare-resync | playwright | 35.07s | 18.73s |
-| seg-05-watch-pipeline | deckpilot | 53.80s | 4.50s |
-| seg-06-assemble-error | playwright | 58.30s | 21.53s |
-| seg-07-summary | deckpilot | 79.83s | 9.00s |
+| seg-01-objectives | deckpilot | 0.00s | 18.00s |
+| seg-02-record | playwright | 18.00s | 30.23s |
+| seg-03-watch-record | deckpilot | 48.23s | 9.00s |
+| seg-04-prepare-resync | playwright | 57.23s | 23.40s |
+| seg-05-watch-pipeline | deckpilot | 80.63s | 9.00s |
+| seg-06-assemble-error | playwright | 89.63s | 27.03s |
+| seg-07-summary | deckpilot | 116.67s | 18.00s |
 
 ## Scenarios (executable, unattended)
 

@@ -14,6 +14,7 @@ jobs:
       issues: write
       pull-requests: write
       actions: write
+      id-token: write # OIDC token for npm trusted publishing (tokenless)
 
     steps:
     - name: Checkout main
@@ -121,6 +122,52 @@ jobs:
         else
           echo "Skipping VS Code Marketplace publish - VSCE_PAT not configured"
         fi
+
+    # ── npm distribution ─────────────────────────────────────────────────────
+    # Publishes the `@deckpilot/*` workspace packages so `npx @deckpilot/cli`
+    # works without cloning the repo. Pattern follows the triton repo's
+    # publish-npm.yml: OIDC trusted publishing (tokenless), lockstep versions,
+    # and an "already published" guard so a re-run is a no-op rather than an
+    # error.
+    #
+    # Node 24 is required here: tokenless OIDC publishing needs npm >= 11.5.1,
+    # and Node 24 ships it. Do NOT `npm install -g npm@latest` — the in-place
+    # global upgrade drops npm's bundled `sigstore` and breaks provenance with
+    # "Cannot find module 'sigstore'". The vsix build above stays on Node 20.
+    - name: Setup Node.js 24 for npm publishing
+      uses: actions/setup-node@v4
+      with:
+        node-version: '24'
+        registry-url: 'https://registry.npmjs.org'
+
+    - name: Show npm version (must be >= 11.5.1 for OIDC)
+      run: npm --version
+
+    # Publish in dependency order: core <- language/render <- cli. Each is
+    # skipped when the version is already on the registry, so re-running a
+    # release cannot double-publish.
+    - name: Publish @deckpilot packages to npm
+      env:
+        VERSION: ${{ steps.version.outputs.new_version }}
+      run: |
+        set -euo pipefail
+        for DIR in packages/core packages/language packages/render packages/cli; do
+          cd "$DIR"
+          if [ ! -f dist/index.js ]; then
+            echo "::error::$DIR/dist/index.js missing - build did not run"
+            exit 1
+          fi
+          NAME="$(node -p "require('./package.json').name")"
+          if npm view "$NAME@$VERSION" version >/dev/null 2>&1; then
+            echo "$NAME@$VERSION already published - skipping."
+          else
+            echo "Publishing $NAME@$VERSION ..."
+            # --provenance=false: npm rejects provenance for PRIVATE source
+            # repos. Drop this flag if the repo goes public.
+            npm publish --provenance=false --access public
+          fi
+          cd ../..
+        done
 
     - name: Trigger viewer deploy
       # The version bump commit uses [skip ci], which suppresses the

@@ -20,6 +20,18 @@ import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { probe } from './ffmpeg';
+import { measureDeck, MAX_WORDS_PER_SETTLED_SEC, type SlideReadability } from './readability';
+
+/**
+ * Reveal pacing policy.
+ *
+ * SETTLE_FRACTION is the minimum share of `slide_duration` that the fully
+ * revealed slide must remain on screen. MAX_STEP_MS caps how long any single
+ * reveal step may flash. Together they guarantee content is readable even when
+ * a slide has many fragment steps.
+ */
+export const SETTLE_FRACTION = 0.65;
+export const MAX_STEP_MS = 500;
 
 export interface CaptureRequest {
   /** Absolute path to the .deck.md to render. */
@@ -33,8 +45,20 @@ export interface CaptureRequest {
   /** Static dir hosting the render surface (built apps/viewer). */
   surfaceDir: string;
   theme?: 'dark' | 'light';
-  /** Hold time per intermediate reveal state (default 600ms). */
+  /** Per-step reveal cap (default MAX_STEP_MS). */
   stepMs?: number;
+}
+
+/** Measured pacing for one rendered slide, in segment order. */
+export interface SlideTiming {
+  /** Deck slide index. */
+  slideIndex: number;
+  /** Position in the segment's `slides` list. */
+  order: number;
+  steps: number;
+  revealMs: number;
+  /** Seconds the fully revealed slide is on screen. */
+  settleSec: number;
 }
 
 export interface CaptureResult {
@@ -42,6 +66,11 @@ export interface CaptureResult {
   durationSec: number;
   states: Array<{ slideIndex: number; step: number; file: string; durationMs: number }>;
   measurements: Array<{ slide: number; steps: number; domFragments: number; diagrams: number }>;
+  /** Measured reveal/settle pacing per slide. */
+  slides: SlideTiming[];
+  /** Words per settled second per slide — see ./readability. */
+  readability: SlideReadability[];
+  maxWordsPerSettledSec: number;
 }
 
 const MIME: Record<string, string> = {
@@ -134,6 +163,7 @@ export async function captureSegment(req: CaptureRequest): Promise<CaptureResult
   const browser = await playwright.chromium.launch();
   const states: CaptureResult['states'] = [];
   const measurements: CaptureResult['measurements'] = [];
+  const slideTimings: SlideTiming[] = [];
 
   try {
     const context = await browser.newContext({
@@ -220,17 +250,26 @@ export async function captureSegment(req: CaptureRequest): Promise<CaptureResult
         if (step > 30) break;
       }
 
-      // Duration policy (MVP): steps flash briefly; the final settled state
-      // holds the remainder of slide_duration. autoPilot pacing lands later.
+      // Duration policy: reveal steps must never eat the slide. The fully
+      // revealed state is guaranteed at least SETTLE_FRACTION of
+      // slide_duration, and the reveal is capped to whatever is left.
+      //
+      // (A previous policy reserved a flat 1.2s for the settled state and spent
+      // the rest on steps of up to 600ms. On a 3.5s slide with 3 fragment steps
+      // that left 1.7s of readable slide — measured 650-2050 wpm required. The
+      // settle guarantee is what makes a slide readable at any step count.)
       const steps = Math.max(1, slideStates.length - 1);
-      const revealMs = Math.min(stepMs, ((req.slideDurationSec - 1.2) * 1000) / steps);
+      const totalMs = req.slideDurationSec * 1000;
+      const maxStepMs = Math.min(stepMs, MAX_STEP_MS);
+      const revealBudgetMs = Math.min(steps * maxStepMs, (1 - SETTLE_FRACTION) * totalMs);
+      const revealMs = steps > 0 ? Math.floor(revealBudgetMs / steps) : 0;
+      const settleMs = totalMs - revealMs * steps;
       slideStates.forEach((s, i) => {
-        s.durationMs = i === slideStates.length - 1
-          ? Math.max(400, req.slideDurationSec * 1000 - revealMs * steps)
-          : revealMs;
+        s.durationMs = i === slideStates.length - 1 ? settleMs : revealMs;
       });
       states.push(...slideStates);
       measurements.push({ slide: slideIndex, steps: slideStates.length - 1, domFragments: measure.domFragments, diagrams: measure.diagrams });
+      slideTimings.push({ slideIndex, order: slideTimings.length, steps, revealMs, settleSec: settleMs / 1000 });
     }
 
     await context.close();
@@ -246,7 +285,18 @@ export async function captureSegment(req: CaptureRequest): Promise<CaptureResult
   const videoFile = path.join(req.outDir, 'segment.mp4');
   await encodeStillSequence(states, videoFile, req.outDir);
   const info = await probe(videoFile);
-  return { videoFile, durationSec: info.durationSec, states, measurements };
+  // Readability is measured against the settle times actually produced above.
+  const deckText = await fs.readFile(req.deckPath, 'utf8');
+  const readability = measureDeck(deckText, slideTimings);
+  return {
+    videoFile,
+    durationSec: info.durationSec,
+    states,
+    measurements,
+    slides: slideTimings,
+    readability,
+    maxWordsPerSettledSec: MAX_WORDS_PER_SETTLED_SEC,
+  };
 }
 
 /** Encode stills + per-still durations into a 30fps H.264 mp4 (exact timing). */

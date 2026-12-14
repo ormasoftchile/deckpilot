@@ -1,0 +1,56 @@
+{
+  "id": "seg-11-demo",
+  "scenario": "scenarios/06-deckpilot-web.mjs",
+  "generatedAt": "2026-12-14T16:56:18.150Z",
+  "sourceRecording": "recordings/raw/seg-11-demo.webm",
+  "sourceSubtitles": "subtitles/seg-11-demo.srt",
+  "takeSource": null,
+  "assertionCount": 4,
+  "assertions": [
+    {
+      "name": "AC1 the picker lists the workspace decks",
+      "expected": true,
+      "actual": true,
+      "detail": "47 decks",
+      "passed": true
+    },
+    {
+      "name": "AC2 the slide renders content",
+      "expected": true,
+      "actual": true,
+      "detail": "Deckpilot Viewer\nA read-only browser viewer for .deck.md pre",
+      "passed": true
+    },
+    {
+      "name": "AC3 advancing changes the slide indicator",
+      "expected": true,
+      "actual": true,
+      "detail": "1 / 10 -> 2 / 10",
+      "passed": true
+    },
+    {
+      "name": "AC4 indicator reports the final position",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    }
+  ],
+  "captions": [
+    {
+      "atMs": 2479,
+      "text": "Deckpilot runs in the browser: every deck in the workspace, listed."
+    },
+    {
+      "atMs": 5832,
+      "text": "Opening a deck renders the presentation."
+    },
+    {
+      "atMs": 11585,
+      "text": "Navigation moves through the deck and reports where you are."
+    },
+    {
+      "atMs": 18168,
+      "text": "The progress bar tracks position through the deck."
+    }
+  ]
+}

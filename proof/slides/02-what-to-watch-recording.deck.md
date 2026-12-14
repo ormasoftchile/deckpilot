@@ -7,11 +7,7 @@ slideBreak: marker
 
 # What to watch
 
-**The recording session** (real `srt-dubber` TUI in the terminal).
+**The recording session** — real `srt-dubber` TUI.
 
-- The session screen lists one slot per subtitle entry
-- `r` opens the recorder: `r` record, `s` stop, `n` next
-- The counter must reach `recorded: 3`
-- Real 48 kHz mono WAV takes must land in `takes/`
-
-Keystrokes are highlighted at the top right of the terminal.
+- Counters must reach `recorded: 3`
+- WAV takes land in `takes/`

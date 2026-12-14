@@ -9,18 +9,16 @@ slideBreak: marker
 
 **33 / 33 assertions passed.**
 
-- `seg-02-record` — PASS: 15/15 assertions
-- `seg-04-prepare-resync` — PASS: 11/11 assertions
-- `seg-06-assemble-error` — PASS: 7/7 assertions
+- `seg-02-record` — PASS 15/15
+- `seg-04-prepare-resync` — PASS 11/11
+- `seg-06-assemble-error` — PASS 7/7
 
-No assertion failed. Every acceptance criterion checked in this run held.
+No assertion failed.
 
 <!-- slide -->
 
 # Evidence & artifacts
 
-- `evidence.json` — commit, assertions, failures, limitations
-- `recordings/raw/` — unedited Playwright captures (`.webm`)
-- `subtitles/` + `proof.srt` — recording-relative and final captions
-
-This summary deck is generated from the run that produced the video.
+- `evidence.json` — assertions and failures
+- `recordings/raw/` — untouched captures
+- `proof.srt` — final captions

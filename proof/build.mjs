@@ -30,6 +30,8 @@ import { promisify } from 'node:util';
 import { ffmpeg, probe, normalize, concat, embedSubtitles, videoStreamMd5, extractEmbeddedSrt, probeSubtitleStream } from './lib/ffmpeg.mjs';
 import { renderDeckSegment } from './lib/slides.mjs';
 import { buildSummaryDeck } from './lib/summary.mjs';
+import { checkDeck, formatSlide, MAX_WORDS_PER_SETTLED_SEC } from './lib/readability.mjs';
+import { renderHighlights } from './lib/highlight-compose.mjs';
 import { buildSrt, srtTime, cuesFromEvents } from './scenarios/lib/harness.mjs';
 
 const execFileAsync = promisify(execFile);
@@ -43,6 +45,21 @@ const yaml = require('js-yaml');
 const NPM = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 
 const args = process.argv.slice(2);
+const storyboardArgIndex = args.indexOf('--storyboard');
+const storyboardFile = storyboardArgIndex >= 0 ? args[storyboardArgIndex + 1] : 'storyboard.yaml';
+// Each storyboard produces its own set of top-level artifacts so several proof
+// videos can coexist in one proof/ directory.
+//   storyboard.yaml      -> proof.mp4    / proof.srt    / evidence.json
+//   storyboard-web.yaml  -> proof-web.mp4 / proof-web.srt / evidence-web.json
+const storyboardBase = path.basename(storyboardFile, path.extname(storyboardFile)).replace(/^storyboard-?/, '');
+const outSfx = storyboardBase ? `-${storyboardBase}` : '';
+const outName = `proof${outSfx}`;
+// --verify-only: run every assertion but record nothing and compose nothing.
+// This is what makes the demos usable in CI, where there is no interactive
+// desktop to capture and no GPU for Windows Graphics Capture. The act-and-verify
+// half (winapp ui invoke/set-value/wait-for/get-value) is headless-safe.
+const verifyOnly = args.includes('--verify-only');
+if (verifyOnly) process.env.PROOF_VERIFY_ONLY = '1';
 const SKIP_APP_BUILD = args.includes('--skip-app-build');
 
 async function run(cmd, cmdArgs, opts = {}) {
@@ -129,16 +146,49 @@ function shiftCues(cues, offsetMs, segmentMs) {
     .map((c) => ({ startMs: c.startMs + offsetMs, endMs: Math.min(c.endMs, segmentMs) + offsetMs, text: c.text }));
 }
 
-/** Captions for a deckpilot segment come from the storyboard. */
-function cuesFromStoryboard(segment) {
+/**
+ * Captions for a deckpilot segment come from the storyboard.
+ *
+ * A caption that names `slide` starts once that slide's reveal has settled —
+ * the settle time is MEASURED during render and passed in as `slideTimings` —
+ * plus a small `delay`. This is what stops the caption lagging the content:
+ * a fixed `at` had to clear the worst-case reveal, so on slides that settled in
+ * 0.5s the caption still waited 3.5s. The cue then runs until the next caption
+ * (or the end of the segment), so it describes the slide for exactly as long as
+ * the slide is on screen. `at` remains an absolute override.
+ */
+const CAPTION_DELAY_SEC = 0.25;
+
+function cuesFromStoryboard(segment, slideTimings = [], segmentMs = Number.POSITIVE_INFINITY) {
   const caps = segment.captions ?? [];
+  const startMsFor = (c) => {
+    if (c.slide !== undefined) {
+      // `settleSec` is how LONG the revealed slide stays up, so the moment it
+      // settles is slide_duration - settleSec (= revealMs) after the slide
+      // begins. The caption follows that moment by `delay`.
+      const timing = slideTimings.find((t) => t.order === c.slide);
+      if (!timing) {
+        // Failing loud beats a caption that silently lands at the wrong moment.
+        throw new Error(
+          `caption "${c.text}" is anchored to slide ${c.slide}, but the render produced ` +
+            `no timing for it (${slideTimings.length} slide timing(s): ` +
+            `${slideTimings.map((t) => `order ${t.order}`).join(', ') || 'none'})`,
+        );
+      }
+      const revealMs = Math.max(0, segment.slide_duration * 1000 - timing.settleSec * 1000);
+      const delayMs = (c.delay ?? CAPTION_DELAY_SEC) * 1000;
+      return Math.round(c.slide * segment.slide_duration * 1000 + revealMs + delayMs);
+    }
+    return Math.round((c.at ?? 0) * 1000);
+  };
   return caps.map((c, i) => {
     const next = caps[i + 1];
-    const startMs = Math.round(c.at * 1000);
-    // Readable dwell: up to 5s, never overlapping the next cue.
-    let endMs = next ? Math.min(Math.round(next.at * 1000) - 250, startMs + 5000) : startMs + 5000;
-    if (endMs - startMs < 2000) endMs = startMs + 2000;
-    return { startMs, endMs, text: c.text };
+    const startMs = startMsFor(c);
+    // Hold the cue until the next one takes over; the last one runs to the end
+    // of the segment so there is no trailing gap while the slide is still up.
+    const rawEndMs = next ? startMsFor(next) - 250 : segmentMs;
+    const endMs = Math.max(rawEndMs, startMs + 2000); // readable dwell floor
+    return { startMs, endMs: Math.min(endMs, segmentMs), text: c.text };
   });
 }
 
@@ -228,7 +278,7 @@ async function validateCaptions({ finalRel, cleanRel, proofSrt }) {
 // ---------------------------------------------------------------------------
 async function main() {
   const startedAt = new Date().toISOString();
-  const storyboardPath = path.join(rootDir, 'storyboard.yaml');
+  const storyboardPath = path.join(rootDir, storyboardFile);
   const storyboard = yaml.load(await fs.readFile(storyboardPath, 'utf8'));
   const segments = storyboard.segments;
 
@@ -266,18 +316,79 @@ async function main() {
     }
   }
 
+  // --verify-only: the assertions are the deliverable. Recording needs a real
+  // desktop; asserting does not. Stop here and report.
+  if (verifyOnly) {
+    console.log('[verify-only] recording and composition skipped');
+    const flat = reports.flatMap((r) =>
+      (r.assertions ?? []).map((a) => ({ segmentId: r.segmentId ?? r.id, ...a })));
+    const failed = flat.filter((a) => !a.passed);
+    const scenarioErrors = reports.filter((r) => r.error);
+    await fs.writeFile(
+      path.join(rootDir, `evidence${outSfx}.json`),
+      JSON.stringify({
+        generatedAt: startedAt,
+        mode: 'verify-only',
+        note: 'assertions only — no video recorded (run without --verify-only for the proof video)',
+        scenarios: reports.map((r) => ({
+          id: r.segmentId ?? r.id, scenario: r.scenario, captureSource: r.captureSource,
+          verifyOnly: true, assertionCount: (r.assertions ?? []).length,
+          assertions: r.assertions ?? [], error: r.error,
+        })),
+        totals: {
+          assertions: flat.length,
+          passed: flat.length - failed.length,
+          failed: failed.length,
+        },
+        failures,
+      }, null, 2), 'utf8');
+    console.log(`  assertions  ${flat.length - failed.length}/${flat.length} passed`);
+    for (const f of failed) console.log(`  FAILED ${f.segmentId}: ${f.name} — observed ${JSON.stringify(f.actual)}`);
+    for (const s of scenarioErrors) console.log(`  SCENARIO ERROR ${s.segmentId}: ${String(s.error).split('\n')[0]}`);
+    const ok = failed.length === 0 && failures.length === 0 && scenarioErrors.length === 0;
+    console.log(`  RESULT: ${ok ? 'PASSED' : 'FAILED'}`);
+    console.log(`  report: evidence${outSfx}.json`);
+    process.exit(ok ? 0 : 1);
+  }
+
   console.log('[4/7] generating verification-summary deck from results');
   const summaryDeck = buildSummaryDeck(reports, { commit });
-  const summaryDeckPath = path.join(rootDir, 'slides', '04-summary.deck.md');
+  const summaryDeckPath = path.join(rootDir, 'slides', `04-summary${outSfx}.deck.md`);
   await fs.writeFile(summaryDeckPath, summaryDeck, 'utf8');
 
   console.log('[5/7] rendering Deckpilot segments');
   const renderedSegments = [];
+  const readabilitySlides = [];
   for (const seg of segments) {
     if (seg.type === 'deckpilot') {
-      const { video, durationSec } = await renderDeckSegment({ segment: seg, rootDir, repoRoot });
-      renderedSegments.push({ seg, video, durationSec, cues: cuesFromStoryboard(seg) });
+      const { video, durationSec, slides: slideTimings } = await renderDeckSegment({ segment: seg, rootDir, repoRoot });
+      renderedSegments.push({ seg, video, durationSec, cues: cuesFromStoryboard(seg, slideTimings, Math.round(durationSec * 1000)) });
       console.log(`      ${seg.id}: ${durationSec.toFixed(2)}s from ${seg.deck}`);
+
+      // Slide readability gate. Uses the settle times the render ABOVE actually
+      // produced — measured, not assumed. A slide that cannot be read in the
+      // time it is held is a hard failure: an earlier cut of this video passed
+      // every other invariant while being unreadable.
+      const deckText = await fs.readFile(path.join(rootDir, seg.deck), 'utf8');
+      const { slides: measured, violations } = checkDeck({
+        deckText,
+        deckPath: seg.deck,
+        slideTimings,
+        slideOrder: seg.slides,
+      });
+      for (const m of measured) {
+        console.log(`        ${formatSlide(m)}`);
+        readabilitySlides.push({ segmentId: seg.id, ...m });
+      }
+      for (const v of violations) {
+        failures.push({
+          segmentId: seg.id,
+          name: `slide readability: ${seg.deck} slide ${v.slideIndex}`,
+          expected: `<= ${MAX_WORDS_PER_SETTLED_SEC} words per settled second`,
+          actual: `${v.wordsPerSec.toFixed(2)} w/s (${v.words} words in ${v.settleSec.toFixed(1)}s settled)`,
+          detail: 'Slide content is too dense to read at the paced reveal/hold times.',
+        });
+      }
     }
   }
 
@@ -304,7 +415,24 @@ async function main() {
       cues = r.cues;
     }
     const out = path.join(segDir, `${seg.id}.mp4`);
-    await normalize(path.relative(rootDir, source).replace(/\\/g, '/'), path.relative(rootDir, out).replace(/\\/g, '/'), { cwd: rootDir });
+    // Compose-time highlights are drawn BEFORE normalization: the rects come
+    // from `winapp ui inspect` and are in the CAPTURE's pixel space, so they
+    // must be applied while the video still has that geometry. Drawing after
+    // normalize() scales the footage to 1920x1080 but leaves the rects at
+    // capture scale, and the box lands in the letterbox margin.
+    // Note this deliberately modifies the picture; the caption layer still does
+    // not (validated below against the pre-caption concat).
+    const hlReport = reports.find((r) => (r.segmentId ?? r.id) === seg.id);
+    const highlights = hlReport?.highlights ?? [];
+    let toNormalize = source;
+    if (highlights.length > 0) {
+      const highlighted = path.join(segDir, `${seg.id}.highlighted.mp4`);
+      await renderHighlights(source, highlighted, highlights);
+      toNormalize = highlighted;
+      console.log(`      ${seg.id}: ${highlights.length} compose-time highlight(s) applied`);
+    }
+
+    await normalize(path.relative(rootDir, toNormalize).replace(/\\/g, '/'), path.relative(rootDir, out).replace(/\\/g, '/'), { cwd: rootDir });
     const info = await probe(path.relative(rootDir, out).replace(/\\/g, '/'), { cwd: rootDir });
     normalized.push({ seg, file: out, durationSec: info.durationSec, cues, sourceRel: path.relative(rootDir, source).replace(/\\/g, '/') });
     console.log(`      ${seg.id}: normalized ${info.durationSec.toFixed(2)}s (${info.codec} ${info.width}x${info.height} @ ${info.fps}fps)`);
@@ -329,7 +457,47 @@ async function main() {
     for (const c of shiftCues(relCues, n.startMs, Math.round(n.durationSec * 1000))) allCues.push(c);
   }
   allCues.sort((a, b) => a.startMs - b.startMs);
-  await fs.writeFile(path.join(rootDir, 'proof.srt'), buildSrt(allCues), 'utf8');
+  await fs.writeFile(path.join(rootDir, outName + '.srt'), buildSrt(allCues), 'utf8');
+
+  // Emit the demo segment packages the PRODUCT path consumes
+  // (`deckpilot render video` expects <dir>/<id>.webm + <id>.srt + report.json).
+  // Without this step proof/segments/ silently goes stale and the CLI renders
+  // whatever was recorded the first time it was ever run.
+  for (const n of normalized) {
+    if (n.seg.type !== 'playwright') continue;
+    const report = reports.find((r) => r.segmentId === n.seg.id);
+    if (!report || report.error || !report.videoFile) continue;
+    const pkgDir = path.join(rootDir, 'segments', n.seg.id);
+    await fs.rm(pkgDir, { recursive: true, force: true });
+    await fs.mkdir(pkgDir, { recursive: true });
+    const ext = path.extname(report.videoFile) || '.webm';
+    await fs.copyFile(path.join(rootDir, report.videoFile), path.join(pkgDir, `${n.seg.id}${ext}`));
+    await fs.copyFile(path.join(rootDir, 'subtitles', `${n.seg.id}.srt`), path.join(pkgDir, `${n.seg.id}.srt`));
+    await fs.writeFile(
+      path.join(pkgDir, 'report.json'),
+      JSON.stringify(
+        {
+          id: n.seg.id,
+          scenario: report.scenario,
+          generatedAt: startedAt,
+          sourceRecording: report.videoFile,
+          sourceSubtitles: `subtitles/${n.seg.id}.srt`,
+          // Provenance is recorded in two places by the harness: as a top-level
+          // field from `finish({ takeSource })` and under `facts` from
+          // `rec.fact('takeSource', ...)`. Read BOTH — collapsing them to null
+          // when only one is populated would erase real provenance.
+          takeSource: report.facts?.takeSource ?? report.takeSource ?? null,
+          assertionCount: (report.assertions ?? []).length,
+          assertions: report.assertions ?? [],
+          captions: report.captionEvents ?? [],
+        },
+        null,
+        2,
+      ),
+      'utf8',
+    );
+    console.log(`      ${n.seg.id}: segment package -> segments/${n.seg.id}/`);
+  }
 
   // Concat (identical codec params) then embed captions as the single
   // caption layer (never burned into the picture — see lib/ffmpeg.mjs).
@@ -340,18 +508,20 @@ async function main() {
   // Encode to a temp name, then replace proof.mp4 with retries: on Windows an
   // open media-player handle on the previous proof.mp4 would otherwise fail
   // the whole build at the last step.
-  const tmpOut = 'proof-new.mp4';
-  await embedSubtitles(cleanRel, 'proof.srt', tmpOut, { cwd: rootDir });
-  const replaced = await replaceWithRetry(path.join(rootDir, tmpOut), path.join(rootDir, 'proof.mp4'));
+  const tmpOut = outName + '-new.mp4';
+  await embedSubtitles(cleanRel, outName + '.srt', tmpOut, { cwd: rootDir });
+  const replaced = await replaceWithRetry(path.join(rootDir, tmpOut), path.join(rootDir, outName + '.mp4'));
   // Validate the file that was actually produced (proof.mp4, or the kept
   // temp encode if proof.mp4 was locked by an external player).
-  const finalRel = replaced ? 'proof.mp4' : tmpOut;
+  const finalRel = replaced ? outName + '.mp4' : tmpOut;
 
   console.log('[7/7] validating');
   const finalInfo = await probe(finalRel, { cwd: rootDir });
+  const [targetMinSec, targetMaxSec] = storyboard.meta.duration_target ?? [60, 90];
   const validation = {
     durationSec: finalInfo.durationSec,
-    durationWithinTarget: finalInfo.durationSec >= 60 && finalInfo.durationSec <= 90,
+    durationTargetSec: [targetMinSec, targetMaxSec],
+    durationWithinTarget: finalInfo.durationSec >= targetMinSec && finalInfo.durationSec <= targetMaxSec,
     resolution: `${finalInfo.width}x${finalInfo.height}`,
     resolutionOk: finalInfo.width === 1920 && finalInfo.height === 1080,
     fps: finalInfo.fps,
@@ -360,7 +530,7 @@ async function main() {
   };
 
   // Caption validation: single layer, embedded track synced to proof.srt.
-  const proofSrtText = await fs.readFile(path.join(rootDir, 'proof.srt'), 'utf8');
+  const proofSrtText = await fs.readFile(path.join(rootDir, outName + '.srt'), 'utf8');
   const captions = await validateCaptions({ finalRel, cleanRel, proofSrt: proofSrtText });
   console.log(`      captions: ${captions.ok ? 'OK' : 'FAILED'} (picture unmodified, track default-on, cues synced)`);
 
@@ -391,6 +561,13 @@ async function main() {
       id: r.segmentId ?? r.id,
       scenario: r.scenario,
       note: r.note,
+      // How the footage was made and what the test inputs were. Recorded by the
+      // harness; surfaced here because a provenance field that never reaches
+      // the artifact is the same as not recording it. `takeSource` lives in two
+      // places (top-level from finish(), under facts from rec.fact()) — read
+      // both rather than reporting null for one of them.
+      captureSource: r.captureSource ?? null,
+      takeSource: r.facts?.takeSource ?? r.takeSource ?? null,
       videoFile: r.videoFile,
       subtitleFile: r.subtitleFile,
       videoDurationMs: r.videoDurationMs,
@@ -410,14 +587,21 @@ async function main() {
     failures,
     video: {
       file: finalRel,
-      deliveredAs: 'proof.mp4',
+      deliveredAs: outName + '.mp4',
       replaceSucceeded: replaced,
       ...validation,
       subtitleTrack: 'mov_text (eng, default-on) — the single caption layer; the picture is not modified',
       captionDelivery: 'embedded subtitle track + adjacent proof.srt; never burned in (players render exactly one source)',
-      unifiedSrt: 'proof.srt',
+      unifiedSrt: outName + '.srt',
     },
     captions,
+    readability: {
+      policy: 'words per second of SETTLED slide time — only fully-revealed time counts, because content is not readable mid-reveal',
+      maxWordsPerSettledSec: MAX_WORDS_PER_SETTLED_SEC,
+      settleFraction: 0.65,
+      slides: readabilitySlides,
+      violationCount: readabilitySlides.filter((s) => !s.readable).length,
+    },
     limitations: [
       'srt-dubber is a native FTXUI terminal app with no web UI, so Playwright cannot attach to it directly. The demo bridge (scenarios/lib/term.mjs) runs the REAL binary under a real ConPTY (node-pty) and renders its genuine ANSI output through xterm.js; Playwright drives that page with real keystrokes and records it. Every pixel of application output comes from the real process.',
       'Deckpilot has no headless slide-to-video renderer (its video features screen-record the VS Code window via an external recorder). The Deckpilot segments use the smallest workaround: the real renderer (apps/viewer + @deckpilot/preview) is captured per reveal state and assembled with FFmpeg. No slide pixels are synthesized.',
@@ -429,21 +613,26 @@ async function main() {
       'No audio track: narration and music are excluded by design.',
     ],
   };
-  await fs.writeFile(path.join(rootDir, 'evidence.json'), JSON.stringify(evidence, null, 2), 'utf8');
+  await fs.writeFile(path.join(rootDir, 'evidence' + outSfx + '.json'), JSON.stringify(evidence, null, 2), 'utf8');
 
   // README (kept in sync with actual results by the build).
   const readme = renderReadme({ evidence, storyboard });
-  await fs.writeFile(path.join(rootDir, 'README.md'), readme, 'utf8');
+  await fs.writeFile(path.join(rootDir, 'README' + outSfx + '.md'), readme, 'utf8');
 
   console.log('\nDone.');
   console.log(`  proof.mp4   ${finalInfo.width}x${finalInfo.height} @ ${finalInfo.fps}fps, ${finalInfo.durationSec.toFixed(2)}s, ${finalInfo.codec}`);
   console.log(`  assertions  ${evidence.totals.passed}/${evidence.totals.assertions} passed`);
   console.log(`  failures    ${failures.length}`);
-  if (!validation.durationWithinTarget || !validation.resolutionOk || !validation.fpsOk || !captions.ok || !srtOk) {
+  const validationIssues = !validation.durationWithinTarget || !validation.resolutionOk || !validation.fpsOk || !captions.ok || !srtOk;
+  if (validationIssues) {
     console.log('  VALIDATION ISSUES — see evidence.json');
   }
+  // Never conceal failures: a failed assertion, a scenario error or an
+  // unreadable slide must fail the run so CI and reviewers actually see it.
+  const failed = failures.length > 0 || validationIssues;
+  console.log(failed ? `  RESULT: FAILED (${failures.length} failure(s))` : '  RESULT: PASSED');
   // ConPTY teardown agents can keep the event loop alive; the pipeline is done.
-  process.exit(0);
+  process.exit(failed ? 1 : 0);
 }
 
 function renderReadme({ evidence, storyboard }) {
@@ -464,7 +653,14 @@ function renderReadme({ evidence, storyboard }) {
     : `## Failures\n\nNone. ${t.passed}/${t.assertions} assertions passed in this run.\n`;
   const syncSummary = `Captions: **${evidence.captions.ok ? 'validated' : 'FAILED'}** — single layer (embedded mov_text track + \`proof.srt\`), picture never modified. ${evidence.captions.samples.filter((s) => s.kind === 'cue-sync').map((s) => `${s.cues} cues synced to proof.srt, max skew ${s.maxSkewMs}ms`).join(' ')}`;
   const takeSources = evidence.scenarios
-    .map((s) => `- \`${s.id}\`: ${s.facts?.takeSource?.source ?? 'n/a (TUI record scenario)'}`)
+    .map((s) => {
+      // `takeSource` is resolved in the evidence assembly (facts OR top-level);
+      // read that rather than re-deriving and losing one of the two sources.
+      const ts = s.takeSource;
+      const desc = typeof ts === 'string' ? ts : (ts?.source ?? 'n/a (TUI record scenario)');
+      const capture = s.captureSource ? ` — captured via ${s.captureSource}` : '';
+      return `- \`${s.id}\`: ${desc}${capture}`;
+    })
     .join('\n');
 
   return `# Proof — srt-dubber feature verification

@@ -51,7 +51,11 @@ export async function run({ id = '02-prepare-resync' } = {}) {
   await rec.type('srt-dubber --prepare demo.srt');
   await rec.key('Enter');
   await rec.expectTerm('AC3 prepare reports the take count', /Prepared 3 narration take\(s\)\./);
-  await rec.pause(900);
+  // Point at the result the caption above describes. Caption-dwell is already
+  // running, so no extra caption is needed (and adding one would break the
+  // >=2.5s cue spacing).
+  await rec.highlightTerm(/Prepared \d+ narration take/, { hold: 2400, label: 'prepare output' });
+  await rec.pause(400);
 
   // Independent verification: processed/ files on disk.
   const processed = [];
@@ -75,6 +79,7 @@ export async function run({ id = '02-prepare-resync' } = {}) {
   await rec.type('srt-dubber --resync demo.srt');
   await rec.key('Enter');
   await rec.expectTerm('AC4 resync completes', /Resync complete\./);
+  await rec.highlightTerm(/Resync complete/, { hold: 2400, label: 'resync' });
   // Capture the exact report block as evidence (no assumptions about spacing).
   const resyncScreen = await rec.termText();
   rec.fact('resyncScreen', resyncScreen.split('\n').map((l) => l.trimEnd()).filter((l) => /Matched|New \(|Orphaned|Total:|Resync/.test(l)));

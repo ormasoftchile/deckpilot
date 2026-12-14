@@ -6,10 +6,10 @@
     "slot_duration_ms": 1900,
     "text": "Welcome to the srt-dubber demo.",
     "raw_take_path": "takes\\1.wav",
-    "processed_take_path": "",
+    "processed_take_path": "processed\\1.wav",
     "raw_duration_ms": -1,
-    "processed_duration_ms": -1,
-    "status": "pending"
+    "processed_duration_ms": 1200,
+    "status": "ok"
   },
   {
     "index": 2,
@@ -18,10 +18,10 @@
     "slot_duration_ms": 2400,
     "text": "Each subtitle slot gets its own voice take.",
     "raw_take_path": "takes\\2.wav",
-    "processed_take_path": "",
+    "processed_take_path": "processed\\2.wav",
     "raw_duration_ms": -1,
-    "processed_duration_ms": -1,
-    "status": "pending"
+    "processed_duration_ms": 1200,
+    "status": "ok"
   },
   {
     "index": 3,
@@ -30,9 +30,9 @@
     "slot_duration_ms": 2200,
     "text": "Finally the takes are mixed into the video.",
     "raw_take_path": "takes\\3.wav",
-    "processed_take_path": "",
+    "processed_take_path": "processed\\3.wav",
     "raw_duration_ms": -1,
-    "processed_duration_ms": -1,
-    "status": "pending"
+    "processed_duration_ms": 1200,
+    "status": "ok"
   }
 ]

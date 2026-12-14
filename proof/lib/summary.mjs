@@ -27,18 +27,19 @@ export function buildSummaryDeck(reports, meta) {
 
   const perScenario = reports.map((r) => {
     const c = countAssertions(r);
-    const mark = c.failed === 0 ? 'PASS' : `FAIL (${c.failed} failed)`;
-    return `- \`${r.id}\` — ${mark}: ${c.passed}/${c.total} assertions`;
+    const mark = c.failed === 0 ? 'PASS' : 'FAIL';
+    return `- \`${r.id}\` — ${mark} ${c.passed}/${c.total}`;
   });
 
   const failures = all.filter((a) => !a.passed).map((a) => {
     return `- **${a.name}** — expected \`${JSON.stringify(a.expected)}\`, got \`${JSON.stringify(a.actual)}\`${a.detail ? ` (${a.detail})` : ''}`;
   });
 
-  const consoleNotes = reports
-    .filter((r) => r.consoleErrors.length > 0)
-    .map((r) => `- \`${r.id}\`: ${r.consoleErrors.length} console message(s) — details in \`evidence.json\``);
-
+  // Slide copy is paced for reading (see lib/readability.mjs): a headline and
+  // short signposts only. The detail lives in evidence.json and README.md,
+  // which the slide points at. The one exception is the failure list — that
+  // stays verbatim and complete, density be damned; the readability gate
+  // exempts it explicitly rather than encouraging anyone to trim failures.
   const slide1 = [
     '---',
     'title: Verification summary',
@@ -55,7 +56,7 @@ export function buildSummaryDeck(reports, meta) {
     '',
     ...(failures.length > 0
       ? ['## Failures (verbatim)', '', ...failures]
-      : ['No assertion failed. Every acceptance criterion checked in this run held.']),
+      : ['No assertion failed.']),
   ].join('\n');
 
   const slide2 = [
@@ -63,12 +64,9 @@ export function buildSummaryDeck(reports, meta) {
     '',
     '# Evidence & artifacts',
     '',
-    '- `evidence.json` — commit, assertions, failures, limitations',
-    '- `recordings/raw/` — unedited Playwright captures (`.webm`)',
-    '- `subtitles/` + `proof.srt` — recording-relative and final captions',
-    '',
-    'This summary deck is generated from the run that produced the video.',
-    ...(consoleNotes.length > 0 ? ['', 'Console observations:', ...consoleNotes] : []),
+    '- `evidence.json` — assertions and failures',
+    '- `recordings/raw/` — untouched captures',
+    '- `proof.srt` — final captions',
   ].join('\n');
 
   return `${slide1}\n\n${slide2}\n`;

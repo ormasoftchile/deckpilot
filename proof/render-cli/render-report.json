@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-09T01:32:58.170Z",
-  "storyboard": "storyboard-cli.yaml",
+  "generatedAt": "2026-12-14T12:45:52.208Z",
+  "storyboard": "proof\\storyboard-cli.yaml",
   "meta": {
     "title": "srt-dubber — Feature Verification (deckpilot render video)",
     "feature": "Voice-over recording and dubbing for SRT-subtitled videos (srt-dubber 0.2.0)",
@@ -9,8 +9,8 @@
     "fps": 30,
     "audio": "none",
     "duration_target_sec": [
-      60,
-      90
+      90,
+      150
     ]
   },
   "segments": [
@@ -18,43 +18,43 @@
       "id": "seg-01-objectives",
       "kind": "deckpilot slides",
       "startMs": 0,
-      "durationMs": 7033
+      "durationMs": 18067
     },
     {
       "id": "seg-02-record",
       "kind": "playwright demo",
-      "startMs": 7033,
-      "durationMs": 23567
+      "startMs": 18067,
+      "durationMs": 31233
     },
     {
       "id": "seg-03-watch-record",
       "kind": "deckpilot slides",
-      "startMs": 30600,
-      "durationMs": 4533
+      "startMs": 49300,
+      "durationMs": 9033
     },
     {
       "id": "seg-04-prepare-resync",
       "kind": "playwright demo",
-      "startMs": 35133,
-      "durationMs": 18733
+      "startMs": 58333,
+      "durationMs": 19233
     },
     {
       "id": "seg-05-watch-pipeline",
       "kind": "deckpilot slides",
-      "startMs": 53866,
-      "durationMs": 4533
+      "startMs": 77566,
+      "durationMs": 9033
     },
     {
       "id": "seg-06-assemble-error",
       "kind": "playwright demo",
-      "startMs": 58399,
-      "durationMs": 21533
+      "startMs": 86599,
+      "durationMs": 22067
     },
     {
       "id": "seg-07-summary",
       "kind": "deckpilot slides",
-      "startMs": 79932,
-      "durationMs": 9033
+      "startMs": 108666,
+      "durationMs": 18133
     }
   ],
   "capture": [
@@ -63,106 +63,146 @@
       "type": "deckpilot",
       "deck": "slides/01-objectives.deck.md",
       "videoFile": "frames\\seg-01-objectives\\segment.mp4",
-      "durationSec": 7.033333,
+      "durationSec": 18.066667,
       "states": [
         {
           "slideIndex": 0,
           "step": 0,
           "file": "P:\\Projects\\deckpilot\\proof\\render-cli\\frames\\seg-01-objectives\\s01-step-0.png",
-          "durationMs": 600
+          "durationMs": 500
         },
         {
           "slideIndex": 0,
           "step": 1,
           "file": "P:\\Projects\\deckpilot\\proof\\render-cli\\frames\\seg-01-objectives\\s01-step-1.png",
-          "durationMs": 600
-        },
-        {
-          "slideIndex": 0,
-          "step": 2,
-          "file": "P:\\Projects\\deckpilot\\proof\\render-cli\\frames\\seg-01-objectives\\s01-step-2.png",
-          "durationMs": 2300
+          "durationMs": 8500
         },
         {
           "slideIndex": 1,
           "step": 0,
           "file": "P:\\Projects\\deckpilot\\proof\\render-cli\\frames\\seg-01-objectives\\s02-step-0.png",
-          "durationMs": 600
+          "durationMs": 500
         },
         {
           "slideIndex": 1,
           "step": 1,
           "file": "P:\\Projects\\deckpilot\\proof\\render-cli\\frames\\seg-01-objectives\\s02-step-1.png",
-          "durationMs": 600
-        },
-        {
-          "slideIndex": 1,
-          "step": 2,
-          "file": "P:\\Projects\\deckpilot\\proof\\render-cli\\frames\\seg-01-objectives\\s02-step-2.png",
-          "durationMs": 2300
+          "durationMs": 8500
         }
       ],
       "measurements": [
         {
           "slide": 0,
-          "steps": 2,
-          "domFragments": 2,
+          "steps": 1,
+          "domFragments": 1,
           "diagrams": 0
         },
         {
           "slide": 1,
-          "steps": 2,
-          "domFragments": 2,
+          "steps": 1,
+          "domFragments": 1,
           "diagrams": 0
         }
-      ]
+      ],
+      "slides": [
+        {
+          "slideIndex": 0,
+          "order": 0,
+          "steps": 1,
+          "revealMs": 500,
+          "settleSec": 8.5
+        },
+        {
+          "slideIndex": 1,
+          "order": 1,
+          "steps": 1,
+          "revealMs": 500,
+          "settleSec": 8.5
+        }
+      ],
+      "readability": [
+        {
+          "slideIndex": 0,
+          "order": 0,
+          "words": 12,
+          "settleSec": 8.5,
+          "wordsPerSec": 1.411764705882353,
+          "readable": true,
+          "exempt": false
+        },
+        {
+          "slideIndex": 1,
+          "order": 1,
+          "words": 16,
+          "settleSec": 8.5,
+          "wordsPerSec": 1.8823529411764706,
+          "readable": true,
+          "exempt": false
+        }
+      ],
+      "maxWordsPerSettledSec": 3.5
     },
     {
       "id": "seg-02-record",
       "type": "demo",
       "package": "segments/seg-02-record",
-      "cues": 5
+      "cues": 7
     },
     {
       "id": "seg-03-watch-record",
       "type": "deckpilot",
       "deck": "slides/02-what-to-watch-recording.deck.md",
       "videoFile": "frames\\seg-03-watch-record\\segment.mp4",
-      "durationSec": 4.533333,
+      "durationSec": 9.033333,
       "states": [
         {
           "slideIndex": 0,
           "step": 0,
           "file": "P:\\Projects\\deckpilot\\proof\\render-cli\\frames\\seg-03-watch-record\\s01-step-0.png",
-          "durationMs": 600
+          "durationMs": 500
         },
         {
           "slideIndex": 0,
           "step": 1,
           "file": "P:\\Projects\\deckpilot\\proof\\render-cli\\frames\\seg-03-watch-record\\s01-step-1.png",
-          "durationMs": 600
+          "durationMs": 500
         },
         {
           "slideIndex": 0,
           "step": 2,
           "file": "P:\\Projects\\deckpilot\\proof\\render-cli\\frames\\seg-03-watch-record\\s01-step-2.png",
-          "durationMs": 600
-        },
-        {
-          "slideIndex": 0,
-          "step": 3,
-          "file": "P:\\Projects\\deckpilot\\proof\\render-cli\\frames\\seg-03-watch-record\\s01-step-3.png",
-          "durationMs": 2700
+          "durationMs": 8000
         }
       ],
       "measurements": [
         {
           "slide": 0,
-          "steps": 3,
-          "domFragments": 3,
+          "steps": 2,
+          "domFragments": 2,
           "diagrams": 0
         }
-      ]
+      ],
+      "slides": [
+        {
+          "slideIndex": 0,
+          "order": 0,
+          "steps": 2,
+          "revealMs": 500,
+          "settleSec": 8
+        }
+      ],
+      "readability": [
+        {
+          "slideIndex": 0,
+          "order": 0,
+          "words": 19,
+          "settleSec": 8,
+          "wordsPerSec": 2.375,
+          "readable": true,
+          "exempt": false
+        }
+      ],
+      "maxWordsPerSettledSec": 3.5
     },
     {
       "id": "seg-04-prepare-resync",
@@ -175,41 +215,56 @@
       "type": "deckpilot",
       "deck": "slides/03-what-to-watch-pipeline.deck.md",
       "videoFile": "frames\\seg-05-watch-pipeline\\segment.mp4",
-      "durationSec": 4.533333,
+      "durationSec": 9.033333,
       "states": [
         {
           "slideIndex": 0,
           "step": 0,
           "file": "P:\\Projects\\deckpilot\\proof\\render-cli\\frames\\seg-05-watch-pipeline\\s01-step-0.png",
-          "durationMs": 600
+          "durationMs": 500
         },
         {
           "slideIndex": 0,
           "step": 1,
           "file": "P:\\Projects\\deckpilot\\proof\\render-cli\\frames\\seg-05-watch-pipeline\\s01-step-1.png",
-          "durationMs": 600
+          "durationMs": 500
         },
         {
           "slideIndex": 0,
           "step": 2,
           "file": "P:\\Projects\\deckpilot\\proof\\render-cli\\frames\\seg-05-watch-pipeline\\s01-step-2.png",
-          "durationMs": 600
-        },
-        {
-          "slideIndex": 0,
-          "step": 3,
-          "file": "P:\\Projects\\deckpilot\\proof\\render-cli\\frames\\seg-05-watch-pipeline\\s01-step-3.png",
-          "durationMs": 2700
+          "durationMs": 8000
         }
       ],
       "measurements": [
         {
           "slide": 0,
-          "steps": 3,
-          "domFragments": 3,
+          "steps": 2,
+          "domFragments": 2,
           "diagrams": 0
         }
-      ]
+      ],
+      "slides": [
+        {
+          "slideIndex": 0,
+          "order": 0,
+          "steps": 2,
+          "revealMs": 500,
+          "settleSec": 8
+        }
+      ],
+      "readability": [
+        {
+          "slideIndex": 0,
+          "order": 0,
+          "words": 20,
+          "settleSec": 8,
+          "wordsPerSec": 2.5,
+          "readable": true,
+          "exempt": false
+        }
+      ],
+      "maxWordsPerSettledSec": 3.5
     },
     {
       "id": "seg-06-assemble-error",
@@ -222,49 +277,43 @@
       "type": "deckpilot",
       "deck": "slides/04-summary.deck.md",
       "videoFile": "frames\\seg-07-summary\\segment.mp4",
-      "durationSec": 9.033333,
+      "durationSec": 18.133333,
       "states": [
         {
           "slideIndex": 0,
           "step": 0,
           "file": "P:\\Projects\\deckpilot\\proof\\render-cli\\frames\\seg-07-summary\\s01-step-0.png",
-          "durationMs": 600
+          "durationMs": 500
         },
         {
           "slideIndex": 0,
           "step": 1,
           "file": "P:\\Projects\\deckpilot\\proof\\render-cli\\frames\\seg-07-summary\\s01-step-1.png",
-          "durationMs": 600
+          "durationMs": 500
         },
         {
           "slideIndex": 0,
           "step": 2,
           "file": "P:\\Projects\\deckpilot\\proof\\render-cli\\frames\\seg-07-summary\\s01-step-2.png",
-          "durationMs": 600
+          "durationMs": 500
         },
         {
           "slideIndex": 0,
           "step": 3,
           "file": "P:\\Projects\\deckpilot\\proof\\render-cli\\frames\\seg-07-summary\\s01-step-3.png",
-          "durationMs": 2700
+          "durationMs": 7500
         },
         {
           "slideIndex": 1,
           "step": 0,
           "file": "P:\\Projects\\deckpilot\\proof\\render-cli\\frames\\seg-07-summary\\s02-step-0.png",
-          "durationMs": 600
+          "durationMs": 500
         },
         {
           "slideIndex": 1,
           "step": 1,
           "file": "P:\\Projects\\deckpilot\\proof\\render-cli\\frames\\seg-07-summary\\s02-step-1.png",
-          "durationMs": 600
-        },
-        {
-          "slideIndex": 1,
-          "step": 2,
-          "file": "P:\\Projects\\deckpilot\\proof\\render-cli\\frames\\seg-07-summary\\s02-step-2.png",
-          "durationMs": 3300
+          "durationMs": 8500
         }
       ],
       "measurements": [
@@ -276,17 +325,60 @@
         },
         {
           "slide": 1,
-          "steps": 2,
-          "domFragments": 2,
+          "steps": 1,
+          "domFragments": 1,
           "diagrams": 0
         }
-      ]
+      ],
+      "slides": [
+        {
+          "slideIndex": 0,
+          "order": 0,
+          "steps": 3,
+          "revealMs": 500,
+          "settleSec": 7.5
+        },
+        {
+          "slideIndex": 1,
+          "order": 1,
+          "steps": 1,
+          "revealMs": 500,
+          "settleSec": 8.5
+        }
+      ],
+      "readability": [
+        {
+          "slideIndex": 0,
+          "order": 0,
+          "words": 18,
+          "settleSec": 7.5,
+          "wordsPerSec": 2.4,
+          "readable": true,
+          "exempt": false
+        },
+        {
+          "slideIndex": 1,
+          "order": 1,
+          "words": 12,
+          "settleSec": 8.5,
+          "wordsPerSec": 1.411764705882353,
+          "readable": true,
+          "exempt": false
+        }
+      ],
+      "maxWordsPerSettledSec": 3.5
     }
   ],
+  "readability": {
+    "policy": "words per second of SETTLED slide time — only fully-revealed time counts",
+    "maxWordsPerSettledSec": 3.5,
+    "violations": [],
+    "ok": true
+  },
   "video": {
     "file": "proof.mp4",
     "srtFile": "proof.srt",
-    "durationSec": 88.965,
+    "durationSec": 126.799,
     "durationWithinTarget": true,
     "resolutionOk": true,
     "fpsOk": true,
@@ -294,7 +386,7 @@
     "pictureUnmodified": true,
     "trackDefault": true,
     "cueSync": true,
-    "totalCues": 21,
+    "totalCues": 23,
     "maxSkewMs": 0
   },
   "validation": {
@@ -305,8 +397,9 @@
     "pictureUnmodified": true,
     "trackDefault": true,
     "cueSync": true,
-    "totalCues": 21,
+    "totalCues": 23,
     "maxSkewMs": 0,
+    "readabilityOk": true,
     "captionDelivery": "embedded mov_text track (default-on) + adjacent proof.srt; picture never modified"
   }
 }

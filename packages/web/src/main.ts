@@ -111,6 +111,10 @@ export async function loadDeck(filePath: string): Promise<void> {
     currentDeck = result.deck;
     currentSlideIndex = 0;
     sendDeckLoaded(currentDeck);
+    // deckLoaded only tells the viewer how many slides there are — it does not
+    // render one (handleDeckLoaded updates the indicator and stops). Without
+    // this the first slide never appears until the user navigates.
+    sendSlideChanged(currentDeck, 0);
   } catch (err) {
     console.error('[web-host] Failed to load deck:', err);
     sendToPresentation({

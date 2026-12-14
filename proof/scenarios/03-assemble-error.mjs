@@ -45,6 +45,7 @@ export async function run({ id = '03-assemble-error' } = {}) {
   await rec.type('srt-dubber --assemble-with-takes demo.srt demo.mp4 takes', 45);
   await rec.key('Enter');
   await rec.expectTerm('AC5 assembly reports the dubbed video', /Built: output\\demo-dubbed\.mp4/);
+  await rec.highlightTerm(/demo-dubbed\.mp4/, { hold: 2400, label: 'dubbed output' });
   await rec.pause(1100);
 
   // Independent verification of the produced artifact (ffprobe, not the UI).
@@ -75,6 +76,7 @@ export async function run({ id = '03-assemble-error' } = {}) {
   await rec.type('srt-dubber --assemble-with-takes demo.srt demo.mp4 takes', 45);
   await rec.key('Enter');
   await rec.expectTerm('AC6 error names the missing subtitle', /take not found for subtitle 2/);
+  await rec.highlightTerm(/take not found for subtitle \d+/, { hold: 2600, label: 'loud failure' });
   await rec.pause(1000);
   await rec.type('echo exit=%ERRORLEVEL%');
   await rec.key('Enter');
