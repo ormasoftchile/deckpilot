@@ -51,6 +51,16 @@ function alreadyPublished(name, version) {
   }
 }
 
+/**
+ * npm stages first publishes for security review: the version exists but is not
+ * publicly resolvable yet (`npm view` reports 0.0.0-stage / 404). Re-publishing
+ * then fails with E409 "Cannot publish over previously staged version", so a
+ * naive already-published check makes every re-run look like a failure.
+ */
+function isStaged(text) {
+  return /E409|previously staged/i.test(String(text ?? ''));
+}
+
 let failed = 0;
 
 for (const rel of ORDER) {
@@ -76,13 +86,22 @@ for (const rel of ORDER) {
 
   console.log(`${dryRun ? 'DRY   ' : 'PUB   '}${name}@${version}  <- ${rel}`);
   try {
+    // stdout stays live (npm's progress is useful); stderr is captured so
+    // isStaged() can read npm's error text - `inherit` leaves err.stderr empty.
     execFileSync(NPM, args, {
       cwd: join(rootDir, rel),
-      stdio: 'inherit',
+      stdio: ['inherit', 'inherit', 'pipe'],
+      encoding: 'utf8',
       windowsHide: true,
       shell: SHELL,
     });
   } catch (err) {
+    const stderr = String(err.stderr ?? '').trim();
+    if (stderr) process.stderr.write(stderr + '\n');
+    if (isStaged(stderr)) {
+      console.log(`SKIP  ${name}@${version} already published (npm security staging - not yet publicly visible)`);
+      continue;
+    }
     console.error(`FAIL  ${name}@${version}: ${err.message}`);
     failed++;
   }
