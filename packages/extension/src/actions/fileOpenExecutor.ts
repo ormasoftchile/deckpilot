@@ -5,7 +5,7 @@
 
 import * as vscode from 'vscode';
 import * as path from 'path';
-import { Action, FileOpenParams } from '@deckpilot/core/models/action';
+import { Action, FileOpenParams } from '@cristianormazabal/deckpilot-core/models/action';
 import { ActionExecutor, ExecutionContext, ExecutionResult, BaseActionExecutor } from './types';
 import { openPlacedDocument } from './editorPlacement';
 import { ValidationError } from './errors';

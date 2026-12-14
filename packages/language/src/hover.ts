@@ -17,8 +17,8 @@ import {
   ActionBlockRange,
   ENV_DECLARATION_SCHEMA,
   VALIDATION_RULES,
-} from '@deckpilot/core/models/actionSchema';
-import { ActionType } from '@deckpilot/core/models/action';
+} from '@cristianormazabal/deckpilot-core/models/actionSchema';
+import { ActionType } from '@cristianormazabal/deckpilot-core/models/action';
 import type { TextDocument, Position } from './textDocument';
 
 /**

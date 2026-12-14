@@ -3,7 +3,7 @@
  * Per contracts/state-stack.md
  */
 
-import { Snapshot } from '@deckpilot/core/models/snapshot';
+import { Snapshot } from '@cristianormazabal/deckpilot-core/models/snapshot';
 
 /**
  * Maximum snapshots before eviction

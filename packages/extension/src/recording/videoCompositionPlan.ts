@@ -1,8 +1,8 @@
-import type { VideoAudioPolicy } from "@deckpilot/core/models/deckItem";
+import type { VideoAudioPolicy } from "@cristianormazabal/deckpilot-core/models/deckItem";
 import type {
   RecordingEvent,
   RecordingSession,
-} from "@deckpilot/core/models/recording";
+} from "@cristianormazabal/deckpilot-core/models/recording";
 
 export interface VideoCompositionDecision {
   videoId: string;

@@ -1,5 +1,5 @@
 {
-  "name": "@deckpilot/shortener",
+  "name": "@cristianormazabal/deckpilot-shortener",
   "private": true,
   "version": "0.1.0",
   "description": "Short-URL redirector for Deckpilot decks (d3ck.md).",

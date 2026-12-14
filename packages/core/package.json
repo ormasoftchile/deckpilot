@@ -1,8 +1,7 @@
 {
-  "name": "@deckpilot/core",
-  "version": "0.0.1",
-  "private": true,
-  "description": "Shared Deckpilot logic (parser, models, env, validation, pure renderer pieces). Used by the VS Code extension and the web app.",
+  "name": "@cristianormazabal/deckpilot-core",
+  "version": "0.13.60",
+  "description": "Deckpilot core: deck parsing, models and rendering primitives.",
   "license": "MIT",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -88,5 +87,22 @@
   "devDependencies": {
     "@types/js-yaml": "^4.0.9",
     "@types/markdown-it": "^14.1.2"
-  }
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": false
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ormasoftchile/deckpilot.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://github.com/ormasoftchile/deckpilot/tree/main/packages/core",
+  "bugs": {
+    "url": "https://github.com/ormasoftchile/deckpilot/issues"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ]
 }

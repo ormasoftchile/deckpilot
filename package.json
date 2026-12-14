@@ -350,7 +350,9 @@
     "version:patch": "npm version patch --no-git-tag-version",
     "version:minor": "npm version minor --no-git-tag-version",
     "version:major": "npm version major --no-git-tag-version",
-    "compile:companions": "npm --workspace deckpilot-triton run compile && npm --workspace deckpilot-mermaid run compile"
+    "compile:companions": "npm --workspace deckpilot-triton run compile && npm --workspace deckpilot-mermaid run compile",
+    "publish:packages": "node scripts/publish-packages.mjs",
+    "release:version": "node scripts/release-version.mjs"
   },
   "devDependencies": {
     "@types/chai": "^5.2.3",
@@ -375,8 +377,8 @@
     "typescript": "^5.3.2"
   },
   "dependencies": {
-    "@deckpilot/core": "*",
-    "@deckpilot/language": "*",
+    "@cristianormazabal/deckpilot-core": "*",
+    "@cristianormazabal/deckpilot-language": "*",
     "js-yaml": "^4.1.1",
     "markdown-it": "^14.0.0"
   }

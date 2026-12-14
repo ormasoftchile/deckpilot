@@ -1,0 +1,122 @@
+{
+  "generatedAt": "2026-12-09T00:37:11.296Z",
+  "storyboard": "packages\\cli\\test-fixtures\\render\\storyboard.yaml",
+  "meta": {
+    "title": "Render video smoke test",
+    "feature": "deckpilot render video (WP2 smoke)",
+    "resolution": "1920x1080",
+    "fps": 30,
+    "audio": "none",
+    "duration_target_sec": [
+      5,
+      90
+    ]
+  },
+  "segments": [
+    {
+      "id": "seg-01-slides",
+      "kind": "deckpilot slides",
+      "startMs": 0,
+      "durationMs": 9267
+    },
+    {
+      "id": "seg-02-demo",
+      "kind": "playwright demo",
+      "startMs": 9267,
+      "durationMs": 5000
+    }
+  ],
+  "capture": [
+    {
+      "id": "seg-01-slides",
+      "type": "deckpilot",
+      "deck": "smoke.deck.md",
+      "videoFile": "frames\\seg-01-slides\\segment.mp4",
+      "durationSec": 9.266667,
+      "states": [
+        {
+          "slideIndex": 0,
+          "step": 0,
+          "file": "P:\\Projects\\deckpilot\\packages\\cli\\test-fixtures\\render\\proof\\frames\\seg-01-slides\\s01-step-0.png",
+          "durationMs": 600
+        },
+        {
+          "slideIndex": 0,
+          "step": 1,
+          "file": "P:\\Projects\\deckpilot\\packages\\cli\\test-fixtures\\render\\proof\\frames\\seg-01-slides\\s01-step-1.png",
+          "durationMs": 600
+        },
+        {
+          "slideIndex": 0,
+          "step": 2,
+          "file": "P:\\Projects\\deckpilot\\packages\\cli\\test-fixtures\\render\\proof\\frames\\seg-01-slides\\s01-step-2.png",
+          "durationMs": 2300
+        },
+        {
+          "slideIndex": 1,
+          "step": 0,
+          "file": "P:\\Projects\\deckpilot\\packages\\cli\\test-fixtures\\render\\proof\\frames\\seg-01-slides\\s02-step-0.png",
+          "durationMs": 600
+        },
+        {
+          "slideIndex": 1,
+          "step": 1,
+          "file": "P:\\Projects\\deckpilot\\packages\\cli\\test-fixtures\\render\\proof\\frames\\seg-01-slides\\s02-step-1.png",
+          "durationMs": 600
+        },
+        {
+          "slideIndex": 1,
+          "step": 2,
+          "file": "P:\\Projects\\deckpilot\\packages\\cli\\test-fixtures\\render\\proof\\frames\\seg-01-slides\\s02-step-2.png",
+          "durationMs": 2300
+        }
+      ],
+      "measurements": [
+        {
+          "slide": 0,
+          "steps": 2,
+          "domFragments": 2,
+          "diagrams": 0
+        },
+        {
+          "slide": 1,
+          "steps": 2,
+          "domFragments": 2,
+          "diagrams": 0
+        }
+      ]
+    },
+    {
+      "id": "seg-02-demo",
+      "type": "demo",
+      "package": "demo-pkg",
+      "cues": 2
+    }
+  ],
+  "video": {
+    "file": "proof.mp4",
+    "srtFile": "proof.srt",
+    "durationSec": 14.267,
+    "durationWithinTarget": true,
+    "resolutionOk": true,
+    "fpsOk": true,
+    "srtStructuralOk": true,
+    "pictureUnmodified": true,
+    "trackDefault": true,
+    "cueSync": true,
+    "totalCues": 4,
+    "maxSkewMs": 0
+  },
+  "validation": {
+    "durationWithinTarget": true,
+    "resolutionOk": true,
+    "fpsOk": true,
+    "srtStructuralOk": true,
+    "pictureUnmodified": true,
+    "trackDefault": true,
+    "cueSync": true,
+    "totalCues": 4,
+    "maxSkewMs": 0,
+    "captionDelivery": "embedded mov_text track (default-on) + adjacent proof.srt; picture never modified"
+  }
+}

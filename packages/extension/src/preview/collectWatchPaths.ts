@@ -9,8 +9,8 @@
  */
 
 import * as path from 'path';
-import type { Deck } from '@deckpilot/core/models/deck';
-import { parseRenderDirectives } from '@deckpilot/core/renderer/renderDirectiveParser';
+import type { Deck } from '@cristianormazabal/deckpilot-core/models/deck';
+import { parseRenderDirectives } from '@cristianormazabal/deckpilot-core/renderer/renderDirectiveParser';
 
 export function collectWatchPaths(deck: Deck): string[] {
   const deckPath = deck.filePath;

@@ -1,5 +1,5 @@
 /**
- * @deckpilot/cli — headless Deckpilot tooling.
+ * @cristianormazabal/deckpilot-cli — headless Deckpilot tooling.
  *
  * Programmatic entry: `validateDeckText()` returns exactly the diagnostics of
  * the VS Code `Deckpilot: Validate Deck` command with file:line locations.

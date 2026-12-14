@@ -3,7 +3,7 @@
  *
  * This replaces the extension `EnvRuleValidator.isValidRule` usage inside the
  * diagnostic provider. It is a pure function backed by the single source of
- * truth for rule names, `VALIDATION_RULES` in `@deckpilot/core`.
+ * truth for rule names, `VALIDATION_RULES` in `@cristianormazabal/deckpilot-core`.
  *
  * Behavior is identical to the original `EnvRuleValidator.isValidRule`:
  *   - exact match against `directory`, `file`, `command`, `url`, `port`
@@ -13,7 +13,7 @@
  * their `VALIDATION_RULES` name (only `regex:` currently), so this stays in
  * sync automatically if core adds more prefix-style rules.
  */
-import { VALIDATION_RULES } from '@deckpilot/core/models/actionSchema';
+import { VALIDATION_RULES } from '@cristianormazabal/deckpilot-core/models/actionSchema';
 
 /**
  * Return true if `rule` is a recognized env validation rule.

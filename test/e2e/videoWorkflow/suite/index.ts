@@ -1,11 +1,11 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { parseDeck } from '@deckpilot/core/parser';
+import { parseDeck } from '@cristianormazabal/deckpilot-core/parser';
 import { Conductor } from '../../../../packages/extension/src/conductor/conductor';
 import { RecordingSerializer } from '../../../../packages/extension/src/recording/recordingSerializer';
 import { VoiceOverScriptGenerator } from '../../../../packages/extension/src/recording/voiceOverScriptGenerator';
-import { CaptionsScaffoldGenerator } from '../../../../packages/extension/src/recording/captionsScaffoldGenerator';
+import { CaptionsScaffoldGenerator } from '../../../../packages/render/src/captionsScaffoldGenerator';
 import {
   createNarrationProject,
   loadNarrationTimings,

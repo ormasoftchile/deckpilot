@@ -4,9 +4,9 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { RecordingSession, RecordingSegment } from '@deckpilot/core/models/recording';
-import type { NarrationTiming } from './autoPilot';
-import { buildNarrationSegments } from './narrationSegments';
+import { RecordingSession, RecordingSegment } from '@cristianormazabal/deckpilot-core/models/recording';
+import type { NarrationTiming } from '@cristianormazabal/deckpilot-render';
+import { buildNarrationSegments } from '@cristianormazabal/deckpilot-render';
 
 export class VoiceOverScriptGenerator {
   async exportNarrationScripts(

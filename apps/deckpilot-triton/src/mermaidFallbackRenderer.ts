@@ -3,8 +3,8 @@ import type {
   DiagramRenderOptions,
   DiagramRenderResult,
   IDiagramRenderer,
-} from '@deckpilot/core/renderer/diagramRenderer';
-import { mermaidAppearance } from '@deckpilot/core/renderer/mermaidAppearance';
+} from '@cristianormazabal/deckpilot-core/renderer/diagramRenderer';
+import { mermaidAppearance } from '@cristianormazabal/deckpilot-core/renderer/mermaidAppearance';
 
 export class MermaidFallbackRenderer implements IDiagramRenderer {
   readonly appearanceProtocol = 1 as const;

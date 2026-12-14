@@ -1,0 +1,45 @@
+{
+  "name": "@cristianormazabal/deckpilot-render",
+  "version": "0.13.60",
+  "description": "Deckpilot render: headless deck capture and proof-video composition.",
+  "license": "MIT",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "default": "./dist/*.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "clean": "rimraf dist"
+  },
+  "dependencies": {
+    "@cristianormazabal/deckpilot-core": "*"
+  },
+  "optionalDependencies": {
+    "playwright": "^1.65.2"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": false
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ormasoftchile/deckpilot.git",
+    "directory": "packages/render"
+  },
+  "homepage": "https://github.com/ormasoftchile/deckpilot/tree/main/packages/render",
+  "bugs": {
+    "url": "https://github.com/ormasoftchile/deckpilot/issues"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ]
+}

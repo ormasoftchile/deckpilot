@@ -6,7 +6,7 @@
  */
 
 import * as vscode from 'vscode';
-import { Action, BrowserOpenParams } from '@deckpilot/core/models/action';
+import { Action, BrowserOpenParams } from '@cristianormazabal/deckpilot-core/models/action';
 import { ActionExecutor, ExecutionContext, ExecutionResult, BaseActionExecutor } from './types';
 import { ValidationError } from './errors';
 import { getOrCreateBrowserPanel } from '../browser/BrowserPanel';

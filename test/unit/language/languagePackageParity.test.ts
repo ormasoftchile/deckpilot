@@ -1,12 +1,12 @@
 /**
- * Phase 1 EXIT-GATE parity tests for the `@deckpilot/language` extraction.
+ * Phase 1 EXIT-GATE parity tests for the `@cristianormazabal/deckpilot-language` extraction.
  *
  * Author: Delibes (independent parity reviewer). De Unamuno performed the MOVE
  * of completion/hover/diagnostics out of the extension into the framework-neutral
- * `@deckpilot/language` package; these tests independently prove PARITY and
+ * `@cristianormazabal/deckpilot-language` package; these tests independently prove PARITY and
  * package isolation.
  *
- * WHY THIS FILE IMPORTS FROM `@deckpilot/language` DIRECTLY (not the extension
+ * WHY THIS FILE IMPORTS FROM `@cristianormazabal/deckpilot-language` DIRECTLY (not the extension
  * shims): the pre-existing provider tests under `test/unit/providers/*` import
  * via `packages/extension/src/providers/*`, which now re-export from the package.
  * That proves the shims work. This file exercises the EXTRACTED package's public
@@ -28,7 +28,7 @@
  */
 
 import { expect } from 'chai';
-import * as lang from '@deckpilot/language';
+import * as lang from '@cristianormazabal/deckpilot-language';
 import {
   ActionCompletionProvider,
   ActionHoverProvider,
@@ -40,7 +40,7 @@ import {
   CompletionKind,
   DiagnosticSeverity,
   type EnvExistenceChecker,
-} from '@deckpilot/language';
+} from '@cristianormazabal/deckpilot-language';
 
 /** Minimal framework-neutral TextDocument mock (matches the package duck type). */
 function mockDocument(lines: string[]) {
@@ -58,7 +58,7 @@ function mockDocument(lines: string[]) {
 // ───────────────────────────────────────────────────────────────────────────
 // 0. Public API surface — no signature/symbol drift after the move
 // ───────────────────────────────────────────────────────────────────────────
-describe('@deckpilot/language — public API surface', () => {
+describe('@cristianormazabal/deckpilot-language — public API surface', () => {
   it('exports the three provider classes', () => {
     expect(lang.ActionCompletionProvider).to.be.a('function');
     expect(lang.ActionHoverProvider).to.be.a('function');
@@ -88,7 +88,7 @@ describe('@deckpilot/language — public API surface', () => {
 // 1. isValidRule — behavior-change probe: still off core's VALIDATION_RULES
 //    (must match the original extension EnvRuleValidator.isValidRule semantics)
 // ───────────────────────────────────────────────────────────────────────────
-describe('@deckpilot/language — isValidRule parity with original EnvRuleValidator', () => {
+describe('@cristianormazabal/deckpilot-language — isValidRule parity with original EnvRuleValidator', () => {
   it('accepts the five exact-match rules', () => {
     for (const rule of ['directory', 'file', 'command', 'url', 'port']) {
       expect(isValidRule(rule), rule).to.be.true;
@@ -110,7 +110,7 @@ describe('@deckpilot/language — isValidRule parity with original EnvRuleValida
 // ───────────────────────────────────────────────────────────────────────────
 // 2. Completion — fires inside a .deck.md action fence; facade === class
 // ───────────────────────────────────────────────────────────────────────────
-describe('@deckpilot/language — completion parity (.deck.md action fence)', () => {
+describe('@cristianormazabal/deckpilot-language — completion parity (.deck.md action fence)', () => {
   const doc = mockDocument([
     '```action',
     'type: ',
@@ -151,7 +151,7 @@ describe('@deckpilot/language — completion parity (.deck.md action fence)', ()
 // ───────────────────────────────────────────────────────────────────────────
 // 3. Hover — on an action type keyword; facade === class
 // ───────────────────────────────────────────────────────────────────────────
-describe('@deckpilot/language — hover parity (.deck.md action type)', () => {
+describe('@cristianormazabal/deckpilot-language — hover parity (.deck.md action type)', () => {
   const doc = mockDocument([
     '```action',
     'type: file.open',
@@ -185,7 +185,7 @@ describe('@deckpilot/language — hover parity (.deck.md action type)', () => {
 // ───────────────────────────────────────────────────────────────────────────
 // 4. Diagnostics — action-block validation shapes + facade === class
 // ───────────────────────────────────────────────────────────────────────────
-describe('@deckpilot/language — diagnostics parity (.deck.md action blocks)', () => {
+describe('@cristianormazabal/deckpilot-language — diagnostics parity (.deck.md action blocks)', () => {
   it('flags an unknown action type as an Error with the Deckpilot source and a range', () => {
     const doc = mockDocument(['```action', 'type: nonexistent.action', '```']);
     const diags = getDiagnostics(doc as any);
@@ -249,7 +249,7 @@ describe('@deckpilot/language — diagnostics parity (.deck.md action blocks)', 
 // ───────────────────────────────────────────────────────────────────────────
 // 5. Diagnostics — env frontmatter validate: rule path (proves isValidRule wire)
 // ───────────────────────────────────────────────────────────────────────────
-describe('@deckpilot/language — env validate: rule diagnostics via isValidRule', () => {
+describe('@cristianormazabal/deckpilot-language — env validate: rule diagnostics via isValidRule', () => {
   it('flags an unknown validation rule name as an Error', () => {
     const doc = mockDocument([
       '---',
@@ -296,7 +296,7 @@ describe('@deckpilot/language — env validate: rule diagnostics via isValidRule
 // ───────────────────────────────────────────────────────────────────────────
 // 6. EnvExistenceChecker seam — injected vs not is IDENTICAL, and never invoked
 // ───────────────────────────────────────────────────────────────────────────
-describe('@deckpilot/language — EnvExistenceChecker is a reserved, non-gating seam', () => {
+describe('@cristianormazabal/deckpilot-language — EnvExistenceChecker is a reserved, non-gating seam', () => {
   // A spy checker matching the extension's real EnvRuleValidator signature.
   function makeSpyChecker() {
     const calls: Array<{ value: string; rule: string }> = [];
@@ -351,7 +351,7 @@ describe('@deckpilot/language — EnvExistenceChecker is a reserved, non-gating 
 //    equivalent authored as a .deck.md action fence DOES produce a diagnostic.
 //    Locks the real seam so nobody silently changes it.
 // ───────────────────────────────────────────────────────────────────────────
-describe('@deckpilot/language — .deck.yaml sidecar parity (fence-scoped by design)', () => {
+describe('@cristianormazabal/deckpilot-language — .deck.yaml sidecar parity (fence-scoped by design)', () => {
   // A representative .deck.yaml sidecar body: structured YAML, NO ```action
   // fence, NO leading --- frontmatter fence.
   const yamlSidecar = mockDocument([

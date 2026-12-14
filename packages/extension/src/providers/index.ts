@@ -11,4 +11,4 @@ export {
   ActionSchema,
   ActionParameterSchema,
   ActionBlockRange,
-} from '@deckpilot/core/models/actionSchema';
+} from '@cristianormazabal/deckpilot-core/models/actionSchema';

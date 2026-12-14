@@ -6,8 +6,8 @@
  * Runtime scenes are limited to 20; authored scenes are read-only.
  */
 
-import { Snapshot } from '@deckpilot/core/models/snapshot';
-import { SceneDefinition } from '@deckpilot/core/models/deck';
+import { Snapshot } from '@cristianormazabal/deckpilot-core/models/snapshot';
+import { SceneDefinition } from '@cristianormazabal/deckpilot-core/models/deck';
 
 /**
  * A stored scene entry.

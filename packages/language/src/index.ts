@@ -1,8 +1,8 @@
 /**
- * @deckpilot/language — framework-neutral Deckpilot language intelligence.
+ * @cristianormazabal/deckpilot-language — framework-neutral Deckpilot language intelligence.
  *
  * Completion, hover, and diagnostics for `.deck.md` / `.deck.yaml` authoring.
- * Depends ONLY on `@deckpilot/core`; never touches `vscode`, `fs`, `path`, or
+ * Depends ONLY on `@cristianormazabal/deckpilot-core`; never touches `vscode`, `fs`, `path`, or
  * `child_process`. Host adapters (VS Code extension, web editor, future LSP)
  * map the returned plain data onto their own APIs.
  */
@@ -27,6 +27,9 @@ export type { HoverResult } from './hover';
 // Diagnostics
 export { ActionDiagnosticProvider, getDiagnostics, DiagnosticSeverity } from './diagnostics';
 export type { DiagnosticResult, DiagnosticCode, DiagnosticData } from './diagnostics';
+
+// Legacy :::directive syntax lint
+export { findLegacyDirectiveDiagnostics } from './legacyDirectiveLint';
 
 // Quick-fix code actions (schema-driven corrections, e.g. rename a mistyped key)
 export { getCodeActions } from './codeActions';

@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import type { DeckpilotDiagramAPI } from '@deckpilot/core/renderer/diagramRenderer';
+import type { DeckpilotDiagramAPI } from '@cristianormazabal/deckpilot-core/renderer/diagramRenderer';
 import { MermaidDiagramRenderer } from './mermaidRenderer';
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {

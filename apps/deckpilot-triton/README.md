@@ -116,4 +116,4 @@ deckpilot-triton (activates second)
   └── calls api.registerDiagramRenderer(new TritonDiagramRenderer(...))
 ```
 
-To add a different diagram renderer (Graphviz, D2, PlantUML), follow the same pattern: implement `IDiagramRenderer` from `@deckpilot/core/renderer/diagramRenderer` and register it the same way.
+To add a different diagram renderer (Graphviz, D2, PlantUML), follow the same pattern: implement `IDiagramRenderer` from `@cristianormazabal/deckpilot-core/renderer/diagramRenderer` and register it the same way.

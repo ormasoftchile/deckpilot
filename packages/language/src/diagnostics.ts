@@ -21,6 +21,7 @@
  */
 
 import * as yaml from 'js-yaml';
+import { findLegacyDirectiveDiagnostics } from './legacyDirectiveLint';
 import {
   findActionBlocks,
   ACTION_SCHEMAS,
@@ -31,9 +32,9 @@ import {
   formatUnknownParameterMessage,
   ACTION_META_FIELD_NAMES,
   AUTO_RECORD_OPTIONS,
-} from '@deckpilot/core/models/actionSchema';
-import { ActionType } from '@deckpilot/core/models/action';
-import { findActionLinks, ActionLinkMatch } from '@deckpilot/core/parser/actionLinkParser';
+} from '@cristianormazabal/deckpilot-core/models/actionSchema';
+import { ActionType } from '@cristianormazabal/deckpilot-core/models/action';
+import { findActionLinks, ActionLinkMatch } from '@cristianormazabal/deckpilot-core/parser/actionLinkParser';
 import { isValidRule } from './validationRules';
 import type { EnvExistenceChecker } from './envExistenceChecker';
 import type { TextDocument } from './textDocument';
@@ -158,6 +159,9 @@ export class ActionDiagnosticProvider {
 
     // Validate env: frontmatter block
     this.validateEnvFrontmatter(document, diagnostics);
+
+    // Dead :::directive syntax (replaced by <!-- comment --> layout markers)
+    diagnostics.push(...findLegacyDirectiveDiagnostics(document));
 
     return diagnostics;
   }

@@ -1,9 +1,9 @@
 /**
- * @deckpilot/preview — the deck-rendering surface.
+ * @cristianormazabal/deckpilot-preview — the deck-rendering surface.
  *
  * CSS is NOT re-exported here (it's a side-effect import). `<DeckPreview>`
  * self-imports its own `./styles.css`; consumers who need the sheet without the
- * component can import it via the `@deckpilot/preview/styles.css` subpath.
+ * component can import it via the `@cristianormazabal/deckpilot-preview/styles.css` subpath.
  */
 
 export { DeckPreview } from './DeckPreview';

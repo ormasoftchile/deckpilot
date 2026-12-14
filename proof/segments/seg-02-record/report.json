@@ -1,0 +1,155 @@
+{
+  "id": "seg-02-record",
+  "scenario": "scenarios/01-record.mjs",
+  "generatedAt": "2026-12-14T16:29:24.804Z",
+  "sourceRecording": "recordings/raw/seg-02-record.webm",
+  "sourceSubtitles": "subtitles/seg-02-record.srt",
+  "takeSource": "tui-recording",
+  "assertionCount": 15,
+  "assertions": [
+    {
+      "name": "AC1 session screen lists the slots",
+      "expected": true,
+      "actual": true,
+      "detail": "pattern /3 entries/ in terminal screen",
+      "passed": true
+    },
+    {
+      "name": "AC1 counters start empty",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "AC2 recording screen shows caption 1/3",
+      "expected": true,
+      "actual": true,
+      "detail": "pattern /Caption 1\\/3/ in terminal screen",
+      "passed": true
+    },
+    {
+      "name": "AC2 recording indicator appears",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "AC2 session counter reaches recorded: 3",
+      "expected": true,
+      "actual": true,
+      "detail": "pattern /recorded: 3/ in terminal screen",
+      "passed": true
+    },
+    {
+      "name": "AC2 take 1 written with audio data",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "AC2 take 1 is 48kHz mono",
+      "expected": [
+        48000,
+        1
+      ],
+      "actual": [
+        48000,
+        1
+      ],
+      "passed": true
+    },
+    {
+      "name": "AC2 take 1 duration is plausible (0.5-3.5s)",
+      "expected": true,
+      "actual": true,
+      "detail": "1.25s",
+      "passed": true
+    },
+    {
+      "name": "AC2 take 2 written with audio data",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "AC2 take 2 is 48kHz mono",
+      "expected": [
+        48000,
+        1
+      ],
+      "actual": [
+        48000,
+        1
+      ],
+      "passed": true
+    },
+    {
+      "name": "AC2 take 2 duration is plausible (0.5-3.5s)",
+      "expected": true,
+      "actual": true,
+      "detail": "1.12s",
+      "passed": true
+    },
+    {
+      "name": "AC2 take 3 written with audio data",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "AC2 take 3 is 48kHz mono",
+      "expected": [
+        48000,
+        1
+      ],
+      "actual": [
+        48000,
+        1
+      ],
+      "passed": true
+    },
+    {
+      "name": "AC2 take 3 duration is plausible (0.5-3.5s)",
+      "expected": true,
+      "actual": true,
+      "detail": "1.15s",
+      "passed": true
+    },
+    {
+      "name": "AC1 project state file written",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    }
+  ],
+  "captions": [
+    {
+      "atMs": 1639,
+      "text": "The session screen lists every subtitle slot."
+    },
+    {
+      "atMs": 4240,
+      "text": "The recorded: counter starts at zero."
+    },
+    {
+      "atMs": 7269,
+      "text": "Press r to open the recording screen."
+    },
+    {
+      "atMs": 9585,
+      "text": "One take per slot: record, stop, next."
+    },
+    {
+      "atMs": 20210,
+      "text": "Three real takes recorded in takes/."
+    },
+    {
+      "atMs": 22812,
+      "text": "The counter now reads recorded: 3."
+    },
+    {
+      "atMs": 26928,
+      "text": "Verified on disk: 48 kHz mono WAV takes written by the TUI."
+    }
+  ]
+}

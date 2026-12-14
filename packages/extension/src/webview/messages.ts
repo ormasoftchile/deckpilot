@@ -4,9 +4,9 @@
  * and contracts/scene-store.md
  */
 
-import { ActionStatus, ActionType } from '@deckpilot/core/models/action';
-import { NavigationHistoryBreadcrumb } from '@deckpilot/core/models/deck';
-import { EnvStatus } from '@deckpilot/core/models/env';
+import { ActionStatus, ActionType } from '@cristianormazabal/deckpilot-core/models/action';
+import { NavigationHistoryBreadcrumb } from '@cristianormazabal/deckpilot-core/models/deck';
+import { EnvStatus } from '@cristianormazabal/deckpilot-core/models/env';
 import { SequenceErrorDetail } from '../actions/errors';
 
 // ============================================================================
@@ -223,7 +223,7 @@ export type WebviewToHostMessage =
 export interface SlideChangedMessage {
   type: 'slideChanged';
   payload: {
-    appearance?: import('@deckpilot/core/models/appearance').ResolvedAppearance;
+    appearance?: import('@cristianormazabal/deckpilot-core/models/appearance').ResolvedAppearance;
     appearanceCss?: string;
     diagramBlocks?: Array<{ blockId: string; html: string }>;
     slideIndex: number;
@@ -419,8 +419,8 @@ export interface StepStatusChangedMessage {
   type: 'stepStatusChanged';
   payload: {
     stepIndex: number;
-    status: import('@deckpilot/core/models/onboarding').StepStatus;
-    validationResult?: import('@deckpilot/core/models/onboarding').ValidationResult;
+    status: import('@cristianormazabal/deckpilot-core/models/onboarding').StepStatus;
+    validationResult?: import('@cristianormazabal/deckpilot-core/models/onboarding').ValidationResult;
   };
 }
 
@@ -433,7 +433,7 @@ export interface OnboardingStateLoadedMessage {
     steps: Array<{
       slideIndex: number;
       checkpoint?: string;
-      status: import('@deckpilot/core/models/onboarding').StepStatus;
+      status: import('@cristianormazabal/deckpilot-core/models/onboarding').StepStatus;
     }>;
   };
 }
@@ -477,7 +477,7 @@ export interface AppearanceChangedMessage {
   type: 'appearanceChanged';
   payload: {
     requestId?: number;
-    appearance: import('@deckpilot/core/models/appearance').ResolvedAppearance;
+    appearance: import('@cristianormazabal/deckpilot-core/models/appearance').ResolvedAppearance;
     css: string;
     slideIndex?: number;
     blocks: Array<{ blockId: string; html: string }>;

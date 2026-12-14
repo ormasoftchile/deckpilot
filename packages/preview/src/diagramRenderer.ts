@@ -1,7 +1,7 @@
 import { compileAndRenderSync } from '@cristianormazabal/triton-core';
-import type { Deck } from '@deckpilot/core/models/deck';
-import type { DiagramBlockRef } from '@deckpilot/core/models/diagram';
-import type { Slide } from '@deckpilot/core/models/slide';
+import type { Deck } from '@cristianormazabal/deckpilot-core/models/deck';
+import type { DiagramBlockRef } from '@cristianormazabal/deckpilot-core/models/diagram';
+import type { Slide } from '@cristianormazabal/deckpilot-core/models/slide';
 import { sanitizeSlideHtml } from './sanitize';
 
 const TRITON_THEME_PRESETS = new Set([

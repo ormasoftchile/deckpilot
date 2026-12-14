@@ -1,4 +1,4 @@
-import type { RecordingEvent, RecordingSegment, RecordingSession } from '@deckpilot/core/models/recording';
+import type { RecordingEvent, RecordingSegment, RecordingSession } from '@cristianormazabal/deckpilot-core/models/recording';
 import type { NarrationTiming } from './autoPilot';
 
 export function buildNarrationSegments(

@@ -15,7 +15,7 @@ import {
   extractFragmentDiagramSet,
   computeFragmentRevealOffsets,
   markDeferredReturns,
-} from '../../../packages/extension/src/recording/autoPilot';
+} from '../../../packages/render/src/autoPilot';
 import { parseDeck } from '../../../packages/core/src/parser/deckParser';
 import { annotateInlineActionIds } from '../../../packages/core/src/parser/actionLinkParser';
 import { createSlide } from '../../../packages/core/src/models/slide';

@@ -18,10 +18,10 @@
     "types": ["vite/client"],
     "baseUrl": ".",
     "paths": {
-      "@deckpilot/core": ["../../packages/core/src/index.ts"],
-      "@deckpilot/core/*": ["../../packages/core/src/*"],
-      "@deckpilot/preview": ["../../packages/preview/src/index.ts"],
-      "@deckpilot/preview/*": ["../../packages/preview/src/*"]
+      "@cristianormazabal/deckpilot-core": ["../../packages/core/src/index.ts"],
+      "@cristianormazabal/deckpilot-core/*": ["../../packages/core/src/*"],
+      "@cristianormazabal/deckpilot-preview": ["../../packages/preview/src/index.ts"],
+      "@cristianormazabal/deckpilot-preview/*": ["../../packages/preview/src/*"]
     }
   },
   "include": ["src", "src/vite-env.d.ts"]

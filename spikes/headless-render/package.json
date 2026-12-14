@@ -1,0 +1,10 @@
+{
+  "name": "deckpilot-spike-headless-render",
+  "private": true,
+  "version": "0.0.0",
+  "description": "WP0 spike: headless frame producer driving the real Deckpilot preview component. Scratch — not a package.",
+  "type": "module",
+  "devDependencies": {
+    "playwright": "1.65.2"
+  }
+}

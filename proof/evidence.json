@@ -1,0 +1,275 @@
+{
+  "generatedAt": "2026-12-14T19:10:06.163Z",
+  "mode": "verify-only",
+  "note": "assertions only — no video recorded (run without --verify-only for the proof video)",
+  "scenarios": [
+    {
+      "id": "seg-02-record",
+      "scenario": "scenarios/01-record.mjs",
+      "captureSource": "none (--verify-only)",
+      "verifyOnly": true,
+      "assertionCount": 15,
+      "assertions": [
+        {
+          "name": "AC1 session screen lists the slots",
+          "expected": true,
+          "actual": true,
+          "detail": "pattern /3 entries/ in terminal screen",
+          "passed": true
+        },
+        {
+          "name": "AC1 counters start empty",
+          "expected": true,
+          "actual": true,
+          "passed": true
+        },
+        {
+          "name": "AC2 recording screen shows caption 1/3",
+          "expected": true,
+          "actual": true,
+          "detail": "pattern /Caption 1\\/3/ in terminal screen",
+          "passed": true
+        },
+        {
+          "name": "AC2 recording indicator appears",
+          "expected": true,
+          "actual": true,
+          "passed": true
+        },
+        {
+          "name": "AC2 session counter reaches recorded: 3",
+          "expected": true,
+          "actual": true,
+          "detail": "pattern /recorded: 3/ in terminal screen",
+          "passed": true
+        },
+        {
+          "name": "AC2 take 1 written with audio data",
+          "expected": true,
+          "actual": true,
+          "passed": true
+        },
+        {
+          "name": "AC2 take 1 is 48kHz mono",
+          "expected": [
+            48000,
+            1
+          ],
+          "actual": [
+            48000,
+            1
+          ],
+          "passed": true
+        },
+        {
+          "name": "AC2 take 1 duration is plausible (0.5-3.5s)",
+          "expected": true,
+          "actual": true,
+          "detail": "1.27s",
+          "passed": true
+        },
+        {
+          "name": "AC2 take 2 written with audio data",
+          "expected": true,
+          "actual": true,
+          "passed": true
+        },
+        {
+          "name": "AC2 take 2 is 48kHz mono",
+          "expected": [
+            48000,
+            1
+          ],
+          "actual": [
+            48000,
+            1
+          ],
+          "passed": true
+        },
+        {
+          "name": "AC2 take 2 duration is plausible (0.5-3.5s)",
+          "expected": true,
+          "actual": true,
+          "detail": "1.12s",
+          "passed": true
+        },
+        {
+          "name": "AC2 take 3 written with audio data",
+          "expected": true,
+          "actual": true,
+          "passed": true
+        },
+        {
+          "name": "AC2 take 3 is 48kHz mono",
+          "expected": [
+            48000,
+            1
+          ],
+          "actual": [
+            48000,
+            1
+          ],
+          "passed": true
+        },
+        {
+          "name": "AC2 take 3 duration is plausible (0.5-3.5s)",
+          "expected": true,
+          "actual": true,
+          "detail": "1.12s",
+          "passed": true
+        },
+        {
+          "name": "AC1 project state file written",
+          "expected": true,
+          "actual": true,
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "seg-04-prepare-resync",
+      "scenario": "scenarios/02-prepare-resync.mjs",
+      "captureSource": "none (--verify-only)",
+      "verifyOnly": true,
+      "assertionCount": 11,
+      "assertions": [
+        {
+          "name": "AC3 prepare reports the take count",
+          "expected": true,
+          "actual": true,
+          "detail": "pattern /Prepared 3 narration take\\(s\\)\\./ in terminal screen",
+          "passed": true
+        },
+        {
+          "name": "AC3 processed/1.wav written with data",
+          "expected": true,
+          "actual": true,
+          "passed": true
+        },
+        {
+          "name": "AC3 processed/2.wav written with data",
+          "expected": true,
+          "actual": true,
+          "passed": true
+        },
+        {
+          "name": "AC3 processed/3.wav written with data",
+          "expected": true,
+          "actual": true,
+          "passed": true
+        },
+        {
+          "name": "SRT edit applied",
+          "expected": true,
+          "actual": true,
+          "detail": "pattern /1 file\\(s\\) copied\\./ in terminal screen",
+          "passed": true
+        },
+        {
+          "name": "AC4 resync completes",
+          "expected": true,
+          "actual": true,
+          "detail": "pattern /Resync complete\\./ in terminal screen",
+          "passed": true
+        },
+        {
+          "name": "AC4 text matches counted",
+          "expected": "2",
+          "actual": "2",
+          "passed": true
+        },
+        {
+          "name": "AC4 index fallback counted",
+          "expected": "1",
+          "actual": "1",
+          "passed": true
+        },
+        {
+          "name": "AC4 no orphaned takes",
+          "expected": "0",
+          "actual": "0",
+          "passed": true
+        },
+        {
+          "name": "AC4 project keeps 3 takes after resync",
+          "expected": 3,
+          "actual": 3,
+          "passed": true
+        },
+        {
+          "name": "AC4 project now tracks 3 cues",
+          "expected": 3,
+          "actual": 3,
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "seg-06-assemble-error",
+      "scenario": "scenarios/03-assemble-error.mjs",
+      "captureSource": "none (--verify-only)",
+      "verifyOnly": true,
+      "assertionCount": 7,
+      "assertions": [
+        {
+          "name": "AC5 assembly reports the dubbed video",
+          "expected": true,
+          "actual": true,
+          "detail": "pattern /Built: output\\\\demo-dubbed\\.mp4/ in terminal screen",
+          "passed": true
+        },
+        {
+          "name": "AC5 dubbed mp4 has video+audio streams",
+          "expected": [
+            "audio:aac",
+            "video:h264"
+          ],
+          "actual": [
+            "audio:aac",
+            "video:h264"
+          ],
+          "passed": true
+        },
+        {
+          "name": "AC5 duration preserved (8s source)",
+          "expected": true,
+          "actual": true,
+          "detail": "8.000000s",
+          "passed": true
+        },
+        {
+          "name": "AC5 voiceover.wav written",
+          "expected": true,
+          "actual": true,
+          "passed": true
+        },
+        {
+          "name": "AC6 take 2 removed",
+          "expected": false,
+          "actual": false,
+          "passed": true
+        },
+        {
+          "name": "AC6 error names the missing subtitle",
+          "expected": true,
+          "actual": true,
+          "detail": "pattern /take not found for subtitle 2/ in terminal screen",
+          "passed": true
+        },
+        {
+          "name": "AC6 non-zero exit code",
+          "expected": true,
+          "actual": true,
+          "detail": "pattern /exit=1/ in terminal screen",
+          "passed": true
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "assertions": 33,
+    "passed": 33,
+    "failed": 0
+  },
+  "failures": []
+}

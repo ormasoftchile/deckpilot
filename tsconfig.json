@@ -22,15 +22,18 @@
     "noImplicitOverride": true,
     "baseUrl": ".",
     "paths": {
-      "@deckpilot/core": ["packages/core/src/index.ts"],
-      "@deckpilot/core/*": ["packages/core/src/*"],
-      "@deckpilot/language": ["packages/language/src/index.ts"],
-      "@deckpilot/language/*": ["packages/language/src/*"]
+      "@cristianormazabal/deckpilot-core": ["packages/core/src/index.ts"],
+      "@cristianormazabal/deckpilot-core/*": ["packages/core/src/*"],
+      "@cristianormazabal/deckpilot-language": ["packages/language/src/index.ts"],
+      "@cristianormazabal/deckpilot-language/*": ["packages/language/src/*"],
+      "@cristianormazabal/deckpilot-render": ["packages/render/src/index.ts"],
+      "@cristianormazabal/deckpilot-render/*": ["packages/render/src/*"]
     }
   },
   "references": [
     { "path": "packages/core" },
     { "path": "packages/language" },
+    { "path": "packages/render" },
     { "path": "packages/cli" }
   ],
   "include": [
@@ -42,6 +45,7 @@
     "out",
     "packages/core",
     "packages/language",
+    "packages/render",
     "packages/web"
   ]
 }

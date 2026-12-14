@@ -1,4 +1,4 @@
-# @deckpilot/viewer
+# @cristianormazabal/deckpilot-viewer
 
 Public, read-only browser viewer for Deckpilot `.deck.md` presentations.
 
@@ -15,7 +15,7 @@ https://viewer.example.com/?url=https://raw.githubusercontent.com/org/repo/main/
 - **Safe by design.** Actions (`terminal.run`, `debug.start`, `vscode.command`,
   `file.open`, etc.) are rendered as **disabled buttons**. They never execute.
 - **Shares code with the extension.** Parsing, models, fragment/voice-cue
-  extraction, and sidecar merging come from `@deckpilot/core` — the same package
+  extraction, and sidecar merging come from `@cristianormazabal/deckpilot-core` — the same package
   the VS Code extension uses.
 - **Reveal.js** renders the slides with fragments, transitions, and keyboard nav.
 - **Sanitized HTML.** Every slide is run through DOMPurify before rendering.
@@ -49,17 +49,17 @@ apps/viewer/
     components/            # Landing, DeckViewer, PresenterNotes, ErrorView
     lib/
       urlValidator.ts      # URL scheme / host allow-list + sidecar URL derivation
-      deckLoader.ts        # fetch deck + optional sidecar, parse via @deckpilot/core
+      deckLoader.ts        # fetch deck + optional sidecar, parse via @cristianormazabal/deckpilot-core
       sanitize.ts          # DOMPurify wrapper for slide HTML
       actionRenderer.ts    # rewrites `action:` anchors → disabled buttons
       hashRouter.ts        # #slide=N deep link sync
-    stubs/                 # fs/path/gray-matter shims so @deckpilot/core runs in browser
+    stubs/                 # fs/path/gray-matter shims so @cristianormazabal/deckpilot-core runs in browser
 ```
 
 Shared with the extension:
 
 ```
-packages/core/             # @deckpilot/core — models, parser, env, renderer pieces
+packages/core/             # @cristianormazabal/deckpilot-core — models, parser, env, renderer pieces
 ```
 
 The viewer **deliberately bypasses** core's `parseDeck` (which calls into the
@@ -72,7 +72,7 @@ From the repo root:
 
 ```sh
 npm install
-npm run --workspace @deckpilot/viewer dev
+npm run --workspace @cristianormazabal/deckpilot-viewer dev
 ```
 
 This serves the viewer on http://localhost:5173. The sample deck is available
@@ -81,7 +81,7 @@ at http://localhost:5173/sample.deck.md.
 ## Production build
 
 ```sh
-npm run --workspace @deckpilot/viewer build
+npm run --workspace @cristianormazabal/deckpilot-viewer build
 ```
 
 Output lands in `apps/viewer/dist/` — a fully static, single-page bundle.
@@ -129,7 +129,7 @@ whose PR is no longer open.
 ### GitHub Pages
 
 ```sh
-npm run --workspace @deckpilot/viewer build
+npm run --workspace @cristianormazabal/deckpilot-viewer build
 # publish apps/viewer/dist/ to gh-pages branch
 ```
 
@@ -149,7 +149,7 @@ Pages, Vercel static, S3 + CloudFront, plain nginx). Ensure:
 ## Security model
 
 - All deck content is treated as **untrusted input**.
-- Markdown is rendered via `markdown-it` (in `@deckpilot/core`).
+- Markdown is rendered via `markdown-it` (in `@cristianormazabal/deckpilot-core`).
 - The resulting HTML is run through **DOMPurify** with `<script>`, `<iframe>`,
   inline event handlers, and other XSS vectors stripped.
 - `action:` URIs are rewritten to disabled `<button>` elements *before*

@@ -8,7 +8,7 @@ import {
   parseActionLinks,
   parseActionUri,
   findActionLinks,
-} from '@deckpilot/core/parser/actionLinkParser';
+} from '@cristianormazabal/deckpilot-core/parser/actionLinkParser';
 
 describe('findActionLinks', () => {
   it('locates links with line, column and per-key offsets', () => {

@@ -3,7 +3,7 @@
  * Per contracts/action-executor.md
  */
 
-import { Action, SequenceParams, ActionType, createAction } from '@deckpilot/core/models/action';
+import { Action, SequenceParams, ActionType, createAction } from '@cristianormazabal/deckpilot-core/models/action';
 import { ActionExecutor, ExecutionContext, ExecutionResult, BaseActionExecutor } from './types';
 import { ValidationError, StepResult, SequenceErrorDetail } from './errors';
 import { getActionRegistry } from './registry';

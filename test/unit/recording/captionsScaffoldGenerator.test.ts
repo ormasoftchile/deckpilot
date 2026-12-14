@@ -4,7 +4,7 @@
  */
 
 import { expect } from 'chai';
-import { CaptionsScaffoldGenerator } from '../../../packages/extension/src/recording/captionsScaffoldGenerator';
+import { CaptionsScaffoldGenerator } from '../../../packages/render/src/captionsScaffoldGenerator';
 import { createMockSession, createMockSegment, createMockEvent } from './helpers';
 
 describe('CaptionsScaffoldGenerator', () => {

@@ -3,7 +3,7 @@
  * Per contracts/action-executor.md
  */
 
-import { ActionType } from '@deckpilot/core/models/action';
+import { ActionType } from '@cristianormazabal/deckpilot-core/models/action';
 import { ActionExecutor } from './types';
 import { UnknownActionError } from './errors';
 

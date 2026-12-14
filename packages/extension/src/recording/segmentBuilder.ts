@@ -8,9 +8,9 @@
  * 4. Action boundaries (secondary markers within slides)
  */
 
-import { Slide } from '@deckpilot/core/models/slide';
-import { RecordingEvent, RecordingSegment, VoiceOverCue, IgnoredInterval } from '@deckpilot/core/models/recording';
-import type { NarrationTiming } from './autoPilot';
+import { Slide } from '@cristianormazabal/deckpilot-core/models/slide';
+import { RecordingEvent, RecordingSegment, VoiceOverCue, IgnoredInterval } from '@cristianormazabal/deckpilot-core/models/recording';
+import type { NarrationTiming } from '@cristianormazabal/deckpilot-render';
 
 /**
  * Event types that are "notable" for segment boundary and voice cue matching:

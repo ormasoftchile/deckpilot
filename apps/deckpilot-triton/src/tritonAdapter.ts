@@ -1,12 +1,12 @@
 import * as vscode from 'vscode';
 import { pathToFileURL } from 'node:url';
-import { matter } from '@deckpilot/core/parser/frontmatter';
+import { matter } from '@cristianormazabal/deckpilot-core/parser/frontmatter';
 import type {
   IDiagramRenderer,
   DiagramFenceInfo,
   DiagramRenderOptions,
   DiagramRenderResult,
-} from '@deckpilot/core/renderer/diagramRenderer';
+} from '@cristianormazabal/deckpilot-core/renderer/diagramRenderer';
 
 /**
  * Minimal shape of the Triton module we need.

@@ -13,9 +13,9 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as yaml from 'js-yaml';
 import * as vscode from 'vscode';
-import { parseDeck } from '@deckpilot/core/parser';
-import type { Deck } from '@deckpilot/core/models/deck';
-import type { SidecarFile, SidecarSlide } from '@deckpilot/core/models/sidecar';
+import { parseDeck } from '@cristianormazabal/deckpilot-core/parser';
+import type { Deck } from '@cristianormazabal/deckpilot-core/models/deck';
+import type { SidecarFile, SidecarSlide } from '@cristianormazabal/deckpilot-core/models/sidecar';
 
 /**
  * Pure function: build the YAML content for a sidecar file from a resolved Deck.

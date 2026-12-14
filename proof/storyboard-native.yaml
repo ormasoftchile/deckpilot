@@ -1,0 +1,45 @@
+# Storyboard — a native app demo
+# Target: 1920x1080 @ 30fps, no audio. The app has no browser core, so Playwright
+# cannot see it: it is driven through UI Automation (winapp ui) and recorded with
+# Windows Graphics Capture. Highlights are drawn at COMPOSE time from the rect
+# `winapp ui inspect` reported — a live overlay would be invisible to WGC and
+# would force a screen scrape.
+meta:
+  title: A native app, driven and verified
+  feature: Driving a non-browser desktop app and proving each action took effect
+  app_under_test: Notepad (native Win32) via winapp ui — UI Automation
+  demo_workspace: a fresh Notepad window
+  resolution: 1920x1080
+  fps: 30
+  audio: none
+  narration: none
+  duration_target: [45, 180]
+
+segments:
+  - id: seg-20-intro
+    type: deckpilot
+    title: A native app, on video
+    deck: slides/native-01-intro.deck.md
+    slides: [0, 1]
+    slide_duration: 12
+    captions:
+      - slide: 0
+        text: "A native app with no browser core, demoed on video."
+      - slide: 1
+        text: "Act, verify against the app's own state, then point at it."
+
+  - id: seg-21-demo
+    type: playwright
+    title: Notepad driven and verified
+    scenario: scenarios/07-notepad-demo.mjs
+    duration_hint: 15
+
+  - id: seg-22-summary
+    type: deckpilot
+    title: What to watch
+    deck: slides/04-summary-native.deck.md
+    slides: [0]
+    slide_duration: 12
+    captions:
+      - slide: 0
+        text: "Every action was verified by reading the app back."

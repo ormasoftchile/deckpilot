@@ -1,7 +1,7 @@
 /**
  * IDiagramRenderer — the plugin contract for diagram renderers in Deckpilot.
  *
- * This interface lives in @deckpilot/core so adapter extensions can import it
+ * This interface lives in @cristianormazabal/deckpilot-core so adapter extensions can import it
  * without pulling in VS Code API dependencies.
  *
  * Adapter extensions (e.g. deckpilot-triton) implement IDiagramRenderer and

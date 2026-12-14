@@ -5,22 +5,22 @@
  * `Deckpilot: Validate Deck` command, with 1-based file:line:column
  * locations:
  *
- * - Schema diagnostics from `@deckpilot/language` (action blocks, inline
+ * - Schema diagnostics from `@cristianormazabal/deckpilot-language` (action blocks, inline
  *   `action:` links, env frontmatter) — the same engine the editor runs live,
  *   with "did you mean ...?" corrections.
- * - Parse errors from the real `@deckpilot/core` deck parser.
+ * - Parse errors from the real `@cristianormazabal/deckpilot-core` deck parser.
  * - Preflight checks (file paths, line ranges, command availability, debug
- *   configs, trust, env rules) from `@deckpilot/core/validation` — the SAME
+ *   configs, trust, env rules) from `@cristianormazabal/deckpilot-core/validation` — the SAME
  *   `PreflightValidator` the VS Code command runs, with shared line mapping.
  *
  * Authoring agents and CI can invoke this without a VS Code host.
  */
 
 import * as path from 'path';
-import { parseDeck } from '@deckpilot/core/parser/deckParser';
-import { PreflightValidator, resolveIssueLine } from '@deckpilot/core/validation';
-import { EnvFileLoader, EnvResolver } from '@deckpilot/core/env';
-import { getDiagnostics, type DiagnosticResult, type TextDocument } from '@deckpilot/language';
+import { parseDeck } from '@cristianormazabal/deckpilot-core/parser/deckParser';
+import { PreflightValidator, resolveIssueLine } from '@cristianormazabal/deckpilot-core/validation';
+import { EnvFileLoader, EnvResolver } from '@cristianormazabal/deckpilot-core/env';
+import { getDiagnostics, type DiagnosticResult, type TextDocument } from '@cristianormazabal/deckpilot-language';
 
 /** Severity of a reported diagnostic. */
 export type DiagnosticSeverityName = 'error' | 'warning' | 'info';

@@ -1,6 +1,6 @@
 /**
  * Contract tests for the `DeckSource` abstraction defined in
- * `@deckpilot/core/sources/deckSource`.
+ * `@cristianormazabal/deckpilot-core/sources/deckSource`.
  *
  * Concrete implementations live in their host packages (e.g.
  * `packages/web/src/sources/httpApiSource.ts`) which are NOT part of the
@@ -9,7 +9,7 @@
  */
 
 import { expect } from 'chai';
-import type { DeckSource, DeckRef } from '@deckpilot/core/sources/deckSource';
+import type { DeckSource, DeckRef } from '@cristianormazabal/deckpilot-core/sources/deckSource';
 
 describe('DeckSource contract', () => {
   it('is implementable by a minimal fake', async () => {

@@ -1,20 +1,20 @@
 /**
  * Preflight move parity — the preflight validators were moved from
- * `packages/extension/src/validation` into `@deckpilot/core/validation` so the
+ * `packages/extension/src/validation` into `@cristianormazabal/deckpilot-core/validation` so the
  * VS Code `Deckpilot: Validate Deck` command and the headless
  * `deckpilot validate` CLI run the EXACT same checks. The historical import
  * paths remain as one-line re-export shims (same pattern as the
- * `@deckpilot/language` extraction); these tests prove the shims cannot drift
+ * `@cristianormazabal/deckpilot-language` extraction); these tests prove the shims cannot drift
  * from the implementations.
  */
 
 import { expect } from 'chai';
 
-import * as coreValidation from '@deckpilot/core/validation';
-import * as corePreflight from '@deckpilot/core/validation/preflightValidator';
-import * as coreTypes from '@deckpilot/core/validation/types';
-import * as coreEnvRule from '@deckpilot/core/validation/envRuleValidator';
-import * as corePlatform from '@deckpilot/core/actions/platformResolver';
+import * as coreValidation from '@cristianormazabal/deckpilot-core/validation';
+import * as corePreflight from '@cristianormazabal/deckpilot-core/validation/preflightValidator';
+import * as coreTypes from '@cristianormazabal/deckpilot-core/validation/types';
+import * as coreEnvRule from '@cristianormazabal/deckpilot-core/validation/envRuleValidator';
+import * as corePlatform from '@cristianormazabal/deckpilot-core/actions/platformResolver';
 
 import * as shimValidation from '../../../packages/extension/src/validation';
 import * as shimPreflight from '../../../packages/extension/src/validation/preflightValidator';

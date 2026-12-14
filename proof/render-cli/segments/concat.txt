@@ -1,0 +1,7 @@
+file 'seg-01-objectives.mp4'
+file 'seg-02-record.mp4'
+file 'seg-03-watch-record.mp4'
+file 'seg-04-prepare-resync.mp4'
+file 'seg-05-watch-pipeline.mp4'
+file 'seg-06-assemble-error.mp4'
+file 'seg-07-summary.mp4'

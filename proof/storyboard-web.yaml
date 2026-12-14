@@ -1,0 +1,43 @@
+# Storyboard — Deckpilot web preview
+# Target: 1920x1080 @ 30fps, no audio. Slide segments explain; the demo segment
+# is a Playwright recording of the real web preview (a page, so highlights are
+# painted in-page and appear in the recording).
+meta:
+  title: Deckpilot — presentation in the browser
+  feature: The extension's presentation surface, replayed as a web app (packages/web)
+  app_under_test: packages/web — browser replica of the VS Code webview
+  demo_workspace: examples/*.deck.md (real decks in this repo)
+  resolution: 1920x1080
+  fps: 30
+  audio: none
+  narration: none
+  duration_target: [60, 180]
+
+segments:
+  - id: seg-10-intro
+    type: deckpilot
+    title: Deckpilot in the browser
+    deck: slides/web-01-intro.deck.md
+    slides: [0, 1]
+    slide_duration: 12
+    captions:
+      - slide: 0
+        text: "Deckpilot's presentation runs in the browser."
+      - slide: 1
+        text: "Pick a deck, present it, step through the fragments."
+
+  - id: seg-11-demo
+    type: playwright
+    title: The web preview, driven and highlighted
+    scenario: scenarios/06-deckpilot-web.mjs
+    duration_hint: 25
+
+  - id: seg-12-summary
+    type: deckpilot
+    title: What to watch
+    deck: slides/04-summary-web.deck.md
+    slides: [0]
+    slide_duration: 12
+    captions:
+      - slide: 0
+        text: "The deck picker lists every deck in the workspace."

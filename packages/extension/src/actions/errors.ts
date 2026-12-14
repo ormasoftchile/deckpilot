@@ -3,7 +3,7 @@
  * Per contracts/action-executor.md
  */
 
-import { ActionType } from '@deckpilot/core/models/action';
+import { ActionType } from '@cristianormazabal/deckpilot-core/models/action';
 
 /**
  * Thrown when action parameters fail validation

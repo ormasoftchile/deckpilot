@@ -4,7 +4,7 @@
  */
 
 import * as vscode from 'vscode';
-import { Action, ActionType } from '@deckpilot/core/models/action';
+import { Action, ActionType } from '@cristianormazabal/deckpilot-core/models/action';
 import { ActionExecutor, ExecutionContext, ExecutionResult } from './types';
 import { getActionRegistry } from './registry';
 

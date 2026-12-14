@@ -5,7 +5,7 @@
 import * as vscode from 'vscode';
 import { spawn, SpawnOptions } from 'child_process';
 import * as path from 'path';
-import type { CommandRenderParams } from '@deckpilot/core/renderer/renderDirectiveParser';
+import type { CommandRenderParams } from '@cristianormazabal/deckpilot-core/renderer/renderDirectiveParser';
 import { isTrusted } from '../utils/workspaceTrust';
 
 /**

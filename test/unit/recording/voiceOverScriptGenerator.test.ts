@@ -10,7 +10,7 @@ import * as os from 'os';
 import * as path from 'path';
 import type { RecordingSession } from '../../../packages/core/src/models/recording';
 import { VoiceOverScriptGenerator } from '../../../packages/extension/src/recording/voiceOverScriptGenerator';
-import { CaptionsScaffoldGenerator } from '../../../packages/extension/src/recording/captionsScaffoldGenerator';
+import { CaptionsScaffoldGenerator } from '../../../packages/render/src/captionsScaffoldGenerator';
 import { createMockSession, createMockSegment, createMockEvent } from './helpers';
 
 describe('VoiceOverScriptGenerator', () => {

@@ -7,8 +7,8 @@
  *   <!-- voice[1]: text -->        — fragment-level cue (1-based index)
  */
 
-import { Slide } from '@deckpilot/core/models/slide';
-import { VoiceOverCue } from '@deckpilot/core/models/recording';
+import { Slide } from '@cristianormazabal/deckpilot-core/models/slide';
+import { VoiceOverCue } from '@cristianormazabal/deckpilot-core/models/recording';
 
 /**
  * Regex to match voice-over cue comments in slide content.

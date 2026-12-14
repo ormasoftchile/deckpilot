@@ -1,5 +1,5 @@
 {
-  "name": "@deckpilot/preview",
+  "name": "@cristianormazabal/deckpilot-preview",
   "version": "0.0.1",
   "private": true,
   "description": "React deck-rendering surface for Deckpilot: the pure buildSlides transform plus a persistent Reveal.js instance with the hardened mobile lifecycle and in-place content sync. Browser-only — consumed as source by the public web viewer and the online editor. Never imports vscode / fs / child_process.",
@@ -19,7 +19,7 @@
   },
   "dependencies": {
     "@cristianormazabal/triton-core": "^0.3.41",
-    "@deckpilot/core": "*",
+    "@cristianormazabal/deckpilot-core": "*",
     "dompurify": "^3.1.7"
   },
   "peerDependencies": {

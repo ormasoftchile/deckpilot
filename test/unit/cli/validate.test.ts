@@ -1,5 +1,5 @@
 /**
- * Headless validation API tests — `@deckpilot/cli`'s `validateDeckText()`
+ * Headless validation API tests — `@cristianormazabal/deckpilot-cli`'s `validateDeckText()`
  * returns exactly the diagnostics of `Deckpilot: Validate Deck` with
  * file:line locations, for authoring agents and CI.
  *
@@ -12,8 +12,8 @@ import {
   formatDiagnostic,
   hasErrors,
   documentFromText,
-} from '@deckpilot/cli';
-import { getDiagnostics } from '@deckpilot/language';
+} from '@cristianormazabal/deckpilot-cli';
+import { getDiagnostics } from '@cristianormazabal/deckpilot-language';
 
 const MISTAKE_DECK = [
   '# Test Deck',

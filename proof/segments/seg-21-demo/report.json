@@ -1,0 +1,46 @@
+{
+  "id": "seg-21-demo",
+  "scenario": "scenarios/07-notepad-demo.mjs",
+  "generatedAt": "2026-12-14T19:11:42.756Z",
+  "sourceRecording": "recordings/raw/seg-21-demo.mp4",
+  "sourceSubtitles": "subtitles/seg-21-demo.srt",
+  "takeSource": null,
+  "assertionCount": 3,
+  "assertions": [
+    {
+      "name": "AC1 UIA resolves the editor",
+      "expected": true,
+      "actual": true,
+      "detail": "{\"x\":272,\"y\":341,\"width\":1032,\"height\":632}",
+      "passed": true
+    },
+    {
+      "name": "AC2 text reaches the application",
+      "expected": "value of 'Text editor' is \"Deckpilot was here\"",
+      "actual": "{\"elementId\":\"doc-texteditor-526b\",\"text\":\"Deckpilot was here\"}",
+      "detail": "after 1446ms",
+      "passed": true
+    },
+    {
+      "name": "AC3 the state actually moves",
+      "expected": "value of 'Text editor' is \"three takes recorded\"",
+      "actual": "{\"elementId\":\"doc-texteditor-526b\",\"text\":\"three takes recorded\"}",
+      "detail": "after 1769ms",
+      "passed": true
+    }
+  ],
+  "captions": [
+    {
+      "atMs": 402,
+      "text": "A native app, driven through UI Automation."
+    },
+    {
+      "atMs": 4004,
+      "text": "Send text, then read it back from the app."
+    },
+    {
+      "atMs": 9656,
+      "text": "The action is only done when the state changes."
+    }
+  ]
+}

@@ -7,9 +7,9 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { parseDeck } from '@deckpilot/core/parser/deckParser';
-import { readDeckContentImport } from '@deckpilot/core/parser';
-import { matter } from '@deckpilot/core/parser/frontmatter';
+import { parseDeck } from '@cristianormazabal/deckpilot-core/parser/deckParser';
+import { readDeckContentImport } from '@cristianormazabal/deckpilot-core/parser';
+import { matter } from '@cristianormazabal/deckpilot-core/parser/frontmatter';
 import { collectWatchPaths } from './collectWatchPaths';
 import { renderPreviewError, renderPreviewHtml, RenderPreviewOptions } from './previewRenderer';
 import { headingSettingsClass } from '../utils/headingClass';
@@ -18,8 +18,8 @@ import { DiagramRendererRegistry } from '../renderer/diagram/registry';
 import { RenderBlockUpdatePayload } from '../webview/messages';
 import { DiagramService, annotateDiagramPlaceholders } from '../services/diagramService';
 import { AppearanceService } from '../services/appearanceService';
-import { appearanceCss, type ResolvedAppearance } from '@deckpilot/core/models/appearance';
-import type { Deck } from '@deckpilot/core/models/deck';
+import { appearanceCss, type ResolvedAppearance } from '@cristianormazabal/deckpilot-core/models/appearance';
+import type { Deck } from '@cristianormazabal/deckpilot-core/models/deck';
 import { loadDeckTiming } from '../recording/deckTiming';
 import { getRecorderConfig } from '../recording/recorderOrchestrator';
 

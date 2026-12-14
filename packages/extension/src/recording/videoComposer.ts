@@ -1,8 +1,8 @@
 import * as cp from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
-import type { RecordingComposition, RecordingSession } from '@deckpilot/core/models/recording';
-import type { Slide } from '@deckpilot/core/models/slide';
+import type { RecordingComposition, RecordingSession } from '@cristianormazabal/deckpilot-core/models/recording';
+import type { Slide } from '@cristianormazabal/deckpilot-core/models/slide';
 import { buildVideoCompositionPlan, VideoCompositionPlan } from './videoCompositionPlan';
 
 interface MediaInfo {

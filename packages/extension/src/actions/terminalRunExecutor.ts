@@ -5,7 +5,7 @@
 
 import * as vscode from 'vscode';
 import * as path from 'path';
-import { Action, TerminalRunParams } from '@deckpilot/core/models/action';
+import { Action, TerminalRunParams } from '@cristianormazabal/deckpilot-core/models/action';
 import { ActionExecutor, ExecutionContext, ExecutionResult, BaseActionExecutor } from './types';
 import { ValidationError } from './errors';
 import { PlatformResolver, isPlatformCommandMap } from './platformResolver';
