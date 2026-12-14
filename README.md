@@ -693,6 +693,35 @@ The product and repository are branded **Deckpilot**. Marketplace and package id
 
 See [CHANGELOG.md](CHANGELOG.md).
 
+## Releasing
+
+A release is cut by merging a PR into `main`. The version bump comes from the
+PR title:
+
+| PR title contains | bump |
+|---|---|
+| `[version:major]` | major |
+| `[version:minor]` | minor |
+| neither | patch |
+
+Or trigger `.github/workflows/release.yml` manually (`workflow_dispatch`) and
+pick the level.
+
+One merge publishes everything in lockstep:
+
+- `@cristianormazabal/deckpilot-{core,language,render,cli}` to npm
+- the VS Code extension to the Marketplace (skipped when `VSCE_PAT` is unset)
+- a GitHub Release with the packaged `.vsix` files
+
+npm publishing uses **trusted publishing (OIDC)** — tokenless. The first
+publish of each package has to be manual (`npm run publish:packages`), because
+npm's Trusted Publisher settings only exist once the package does. After that,
+delete the bootstrap token.
+
+Versions stay in lockstep: `scripts/release-version.mjs` writes the same
+version into the root and all four published packages, and `package.json` is
+the single source of truth.
+
 ## License
 
 MIT
