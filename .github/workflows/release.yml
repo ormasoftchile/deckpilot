@@ -3,6 +3,19 @@ name: Release Extension
 on:
   pull_request_target:
     types: [closed]
+  # Manual releases: lets a release be cut (and re-cut) without merging a PR,
+  # which is also how the npm trusted-publishing path gets exercised on demand.
+  workflow_dispatch:
+    inputs:
+      level:
+        description: 'Release level'
+        required: true
+        default: 'patch'
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
 
 jobs:
   release:
@@ -46,15 +59,20 @@ jobs:
     - name: Determine release bump
       id: bump_kind
       env:
-        PR_TITLE: ${{ github.event.pull_request.title }}
+        PR_TITLE: ${{ github.event.pull_request.title || '' }}
+        INPUT_LEVEL: ${{ github.event.inputs.level || '' }}
+        EVENT_NAME: ${{ github.event_name }}
       run: |
-        if echo "$PR_TITLE" | grep -q '\[version:major\]'; then
-          echo "kind=major" >> "$GITHUB_OUTPUT"
+        if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+          kind="${INPUT_LEVEL:-patch}"
+        elif echo "$PR_TITLE" | grep -q '\[version:major\]'; then
+          kind=major
         elif echo "$PR_TITLE" | grep -q '\[version:minor\]'; then
-          echo "kind=minor" >> "$GITHUB_OUTPUT"
+          kind=minor
         else
-          echo "kind=patch" >> "$GITHUB_OUTPUT"
+          kind=patch
         fi
+        echo "kind=$kind" >> "$GITHUB_OUTPUT"
 
     - name: Bump extension version
       id: version
