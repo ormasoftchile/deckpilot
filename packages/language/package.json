@@ -1,6 +1,6 @@
 {
   "name": "@cristianormazabal/deckpilot-language",
-  "version": "0.13.60",
+  "version": "0.14.0",
   "description": "Deckpilot language: grammar and language tooling for .deck.md.",
   "license": "MIT",
   "main": "./dist/index.js",
