@@ -134,17 +134,22 @@ jobs:
         npx vsce package --no-dependencies
         mv *.vsix ../../
 
+    # Plain `gh release` rather than an action: the release actions ship a
+    # Node 20 runtime, which GitHub now forces onto Node 24 and warns about on
+    # every run. (Same approach as the triton repo.)
     - name: Create GitHub Release
-      uses: softprops/action-gh-release@v2
-      with:
-        tag_name: v${{ steps.version.outputs.new_version }}
-        files: |
-          executable-talk-*.vsix
-          deckpilot-triton-*.vsix
-          deckpilot-mermaid-*.vsix
-        generate_release_notes: true
       env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        VERSION: ${{ steps.version.outputs.new_version }}
+      run: |
+        set -euo pipefail
+        assets=(executable-talk-*.vsix deckpilot-triton-*.vsix deckpilot-mermaid-*.vsix)
+        if gh release view "v$VERSION" >/dev/null 2>&1; then
+          echo "Release v$VERSION exists - uploading assets"
+          gh release upload "v$VERSION" "${assets[@]}" --clobber
+        else
+          gh release create "v$VERSION" "${assets[@]}" --generate-notes --latest
+        fi
 
     - name: Publish to VS Code Marketplace
       env:
