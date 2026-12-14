@@ -59,10 +59,15 @@ jobs:
     - name: Bump extension version
       id: version
       run: |
-        npm run version:${{ steps.bump_kind.outputs.kind }}
+        # scripts/release-version.mjs is the lockstep bumper: root is the source
+        # of truth and the SAME version is written to packages/{core,language,
+        # render,cli} so the npm publish below cannot ship a stale version.
+        # (Plain `npm version` only bumps the root, which left the published
+        # packages frozen at whatever they were last set to.)
+        node scripts/release-version.mjs "${{ steps.bump_kind.outputs.kind }}" >> "$GITHUB_OUTPUT"
         NEW_VERSION=$(node -p "require('./package.json').version")
         node -e "const fs=require('fs'); for (const path of ['apps/deckpilot-triton/package.json', 'apps/deckpilot-mermaid/package.json']) { const pkg=JSON.parse(fs.readFileSync(path,'utf8')); pkg.version=process.argv[1]; fs.writeFileSync(path, JSON.stringify(pkg, null, 2) + '\n'); }" "$NEW_VERSION"
-        git add package.json package-lock.json apps/deckpilot-triton/package.json apps/deckpilot-mermaid/package.json
+        git add package.json package-lock.json packages/core/package.json packages/language/package.json packages/render/package.json packages/cli/package.json apps/deckpilot-triton/package.json apps/deckpilot-mermaid/package.json
         git commit -m "chore: bump version to ${NEW_VERSION} [skip ci]"
         git tag "v${NEW_VERSION}"
         git push origin main --tags
