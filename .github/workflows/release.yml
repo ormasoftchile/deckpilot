@@ -1,10 +1,15 @@
 name: Release Extension
 
 on:
+  # Primary path: a commit landing on main whose message carries a release tag,
+  # e.g. "feat: ... [version:minor]". Same convention as the triton repo. This
+  # exists because `pull_request_target` is unreliable here (see the job `if:`).
+  push:
+    branches: [main]
+  # Legacy path: PR merged to main, level from the PR title.
   pull_request_target:
     types: [closed]
-  # Manual releases: lets a release be cut (and re-cut) without merging a PR,
-  # which is also how the npm trusted-publishing path gets exercised on demand.
+  # Manual releases: lets a release be cut (and re-cut) on demand.
   workflow_dispatch:
     inputs:
       level:
@@ -20,13 +25,15 @@ on:
 jobs:
   release:
     name: Release Extension
-    # Runs on a merged PR (the normal path) OR on a manual workflow_dispatch.
-    # The dispatch branch matters because `pull_request_target` runs are
-    # currently failing at startup repo-wide (an untouched workflow fails the
-    # same way), so manual dispatch is the only reliable trigger.
+    # Three ways to release. `push` is the primary one because
+    # `pull_request_target` runs have been failing at startup repo-wide (an
+    # untouched workflow fails identically), so a PR-merge release cannot be
+    # relied on. A plain push to main is a no-op unless the commit message
+    # carries [version:...], so the version-bump commit cannot re-trigger itself.
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.event.pull_request.merged == true && github.event.pull_request.base.ref == 'main')
+      (github.event_name == 'push' && contains(github.event.head_commit.message, '[version:')) ||
+      (github.event_name == 'pull_request_target' && github.event.pull_request.merged == true && github.event.pull_request.base.ref == 'main')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -37,7 +44,7 @@ jobs:
 
     steps:
     - name: Checkout main
-      uses: actions/checkout@v4
+      uses: actions/checkout@v5
       with:
         ref: main
         fetch-depth: 0
@@ -45,7 +52,7 @@ jobs:
         persist-credentials: true
 
     - name: Setup Node.js
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@v5
       with:
         node-version: 20.x
         cache: npm
@@ -66,19 +73,29 @@ jobs:
       id: bump_kind
       env:
         PR_TITLE: ${{ github.event.pull_request.title || '' }}
+        HEAD_MSG: ${{ github.event.head_commit.message || '' }}
         INPUT_LEVEL: ${{ github.event.inputs.level || '' }}
         EVENT_NAME: ${{ github.event_name }}
       run: |
+        # Level source depends on how the release was triggered:
+        #   workflow_dispatch  -> the input
+        #   push               -> the HEAD commit message [version:...]
+        #   pull_request_target-> the PR title [version:...] (default patch)
+        src="$HEAD_MSG"
         if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
-          kind="${INPUT_LEVEL:-patch}"
-        elif echo "$PR_TITLE" | grep -q '\[version:major\]'; then
-          kind=major
-        elif echo "$PR_TITLE" | grep -q '\[version:minor\]'; then
-          kind=minor
-        else
-          kind=patch
+          echo "kind=${INPUT_LEVEL:-patch}" >> "$GITHUB_OUTPUT"
+          exit 0
         fi
-        echo "kind=$kind" >> "$GITHUB_OUTPUT"
+        if [ "$EVENT_NAME" = "pull_request_target" ]; then
+          src="$PR_TITLE"
+        fi
+        if echo "$src" | grep -qi '\[version:major\]'; then
+          echo "kind=major" >> "$GITHUB_OUTPUT"
+        elif echo "$src" | grep -qi '\[version:minor\]'; then
+          echo "kind=minor" >> "$GITHUB_OUTPUT"
+        else
+          echo "kind=patch" >> "$GITHUB_OUTPUT"
+        fi
 
     - name: Bump extension version
       id: version
@@ -118,7 +135,7 @@ jobs:
         mv *.vsix ../../
 
     - name: Create GitHub Release
-      uses: softprops/action-gh-release@v1
+      uses: softprops/action-gh-release@v2
       with:
         tag_name: v${{ steps.version.outputs.new_version }}
         files: |
@@ -164,7 +181,7 @@ jobs:
     # global upgrade drops npm's bundled `sigstore` and breaks provenance with
     # "Cannot find module 'sigstore'". The vsix build above stays on Node 20.
     - name: Setup Node.js 24 for npm publishing
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@v5
       with:
         node-version: '24'
         registry-url: 'https://registry.npmjs.org'
@@ -175,7 +192,7 @@ jobs:
     # Publish in dependency order: core <- language/render <- cli. Each is
     # skipped when the version is already on the registry, so re-running a
     # release cannot double-publish.
-    - name: Publish @deckpilot packages to npm
+    - name: Publish @cristianormazabal/deckpilot-* to npm
       env:
         VERSION: ${{ steps.version.outputs.new_version }}
       run: |

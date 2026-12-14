@@ -39,6 +39,7 @@
     "url": "https://github.com/ormasoftchile/deckpilot/issues"
   },
   "files": [
+    "LICENSE",
     "dist",
     "README.md"
   ]
