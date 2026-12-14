@@ -20,7 +20,13 @@ on:
 jobs:
   release:
     name: Release Extension
-    if: github.event.pull_request.merged == true && github.event.pull_request.base.ref == 'main'
+    # Runs on a merged PR (the normal path) OR on a manual workflow_dispatch.
+    # The dispatch branch matters because `pull_request_target` runs are
+    # currently failing at startup repo-wide (an untouched workflow fails the
+    # same way), so manual dispatch is the only reliable trigger.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.merged == true && github.event.pull_request.base.ref == 'main')
     runs-on: ubuntu-latest
     permissions:
       contents: write
