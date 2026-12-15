@@ -39,7 +39,7 @@ const WINHIGHLIGHT = process.env.WINHIGHLIGHT_EXE ?? 'highlight-cli';
 const FFMPEG = process.env.FFMPEG_EXE ?? 'ffmpeg';
 
 /**
- * Build `winhighlight` argv from a plain options object.
+ * Build `highlight-cli` argv from a plain options object.
  *
  * Deliberately PURE and exported: the tool is built separately, so this is the
  * part that can be unit-tested and reviewed against its contract today. Every
@@ -457,7 +457,7 @@ export class ScenarioRunner {
   /**
    * Draw a highlight over an ARBITRARY native window — not a Playwright page.
    *
-   * Requires the separate `winhighlight` tool. This paints over the SCREEN, so
+   * Requires the separate `highlight-cli` tool. This paints over the SCREEN, so
    * it is visible only to a screen recording: it will NOT appear in Playwright's
    * recordVideo output (that captures the page compositor, not the desktop).
    * Pair it with {@link startScreenCapture}, not with launch()/launchTerm().

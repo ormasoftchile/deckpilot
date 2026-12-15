@@ -517,7 +517,11 @@ async function main() {
 
   console.log('[7/7] validating');
   const finalInfo = await probe(finalRel, { cwd: rootDir });
-  const [targetMinSec, targetMaxSec] = storyboard.meta.duration_target ?? [60, 90];
+  // `duration_target_sec` is canonical (it is what `deckpilot render video`
+  // validates); `duration_target` is accepted as an alias so a storyboard does
+  // not have to know which composer is reading it.
+  const [targetMinSec, targetMaxSec] =
+    storyboard.meta.duration_target_sec ?? storyboard.meta.duration_target ?? [60, 90];
   const validation = {
     durationSec: finalInfo.durationSec,
     durationTargetSec: [targetMinSec, targetMaxSec],
