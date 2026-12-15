@@ -63,6 +63,29 @@ import type { Deck } from '@cristianormazabal/deckpilot-core/models/deck';
 
 Core MUST NOT import from extension code. If a piece of logic needs `vscode`, `child_process`, or other VS Code-only APIs, it belongs in `packages/extension`.
 
+## Proof videos
+
+This repo can produce an evidence-based demo video — Deckpilot slides + recorded
+demo segments + captions — and an agent can do it end to end. It is not covered
+here; read `.github/skills/proof-video/SKILL.md` (Quickstart at the top), or ask
+for it in chat with the `/proof-video` prompt.
+
+Two entry points worth knowing before you start:
+
+```bash
+node proof/check-env.mjs        # what is installed / what is missing, and how to install it
+node proof/build.mjs --verify-only   # run every assertion, record nothing (CI-safe)
+```
+
+The pipeline lives in `proof/`: `storyboard.yaml` (segment order, slides,
+captions) + `slides/*.deck.md` (explanation) + `scenarios/*.mjs` (executable
+demos that ASSERT and record) -> `proof.mp4`, `proof.srt`, `evidence.json`.
+
+Capture surface depends on what the app *is* — web/Electron/TUI are driven and
+recorded by Playwright with in-page highlights; a native GUI needs `winapp ui`
+(UI Automation) and Windows Graphics Capture. See
+`.github/skills/proof-video/references/surfaces-map.md`.
+
 ## Key Files
 
 - `packages/extension/src/extension.ts` - Extension entry point

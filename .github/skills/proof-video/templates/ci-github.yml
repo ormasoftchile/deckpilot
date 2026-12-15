@@ -1,0 +1,64 @@
+# Proof video on every PR — GitHub Actions template.
+#
+# Copy to <target-repo>/.github/workflows/proof.yml and adjust the two
+# marked steps: how the app under test is built, and the scenario list
+# (node proof/build.mjs already runs them all).
+#
+# Invariants (see references/ci.md):
+#  - fetch-depth: 0 — evidence.json records the verified commit + base ref.
+#  - The app under test is built FROM THE PR CHECKOUT. Grabbing a prebuilt
+#    binary turns the evidence into fiction ("verified commit" would lie).
+#  - Hosted runners have no microphone: hardware-dependent scenarios must
+#    gate on device presence (see pitfalls: empty takes) and degrade to
+#    stand-in inputs with recorded provenance.
+name: proof-video
+on: [pull_request]
+
+jobs:
+  proof:
+    runs-on: ubuntu-latest        # browser demos; windows-latest for TUI/ConPTY parity
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Install harness
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          cd proof && npm ci   # harness deps: playwright (+ ws node-pty @xterm/* for TUI demos)
+
+      # >>> STEP 1: build the app under test FROM THE PR CHECKOUT <<<
+      # (Example: the Deckpilot viewer is the render surface AND the app under
+      # test for viewer changes. For a CLI app, build it here instead.)
+      - name: Build app under test
+        run: npm run --workspace @deckpilot/viewer build
+
+      # >>> STEP 2: run scenarios + compose + validate <<<
+      - name: Render proof video
+        run: node proof/build.mjs
+
+      - name: Upload evidence
+        if: always()   # failed runs are the interesting ones — never lose them
+        uses: actions/upload-artifact@v4
+        with:
+          name: proof
+          path: |
+            proof/proof/proof.mp4
+            proof/proof/proof.srt
+            proof/proof/render-report.json
+            proof/segments/
+          if-no-files-found: warn
+
+      - name: Comment PR summary
+        if: always()
+        run: node proof/pr-comment.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -1,0 +1,54 @@
+# Proof video on every PR — Azure DevOps pipeline template.
+#
+# Copy to <target-repo>/azure-pipelines-proof.yml (or merge the steps into an
+# existing pipeline). Same invariants as the GitHub template: fetch-depth 0,
+# app built from the PR checkout, evidence published even on failure.
+trigger: none
+pr:
+  branches:
+    include: [ main ]
+
+pool:
+  vmImage: 'windows-latest'   # TUI/ConPTY parity; ubuntu-latest works for browser demos
+
+steps:
+  - checkout: self
+    fetchDepth: 0             # evidence needs the base ref + real commit info
+
+  - task: NodeTool@0
+    inputs:
+      versionSpec: '22.x'
+
+  - script: choco install ffmpeg -y
+    displayName: Install FFmpeg
+
+  - script: |
+      npm ci
+      npx playwright install --with-deps chromium
+      cd proof && npm ci
+    displayName: Install harness
+
+  # >>> Build the app under test FROM THE PR CHECKOUT <<<
+  - script: npm run --workspace @deckpilot/viewer build
+    displayName: Build app under test
+
+  - script: node proof/build.mjs
+    displayName: Render proof video
+
+  - task: PublishPipelineArtifact@1
+    condition: always()       # failed runs are the interesting ones
+    inputs:
+      targetPath: proof/proof
+      artifactName: proof
+
+  - task: PublishPipelineArtifact@1
+    condition: always()
+    inputs:
+      targetPath: proof/segments
+      artifactName: proof-segments
+
+  - script: node proof/pr-comment.mjs
+    condition: always()
+    displayName: PR summary
+    env:
+      SYSTEM_ACCESSTOKEN: $(System.AccessToken)
