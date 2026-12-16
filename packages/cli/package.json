@@ -1,6 +1,6 @@
 {
   "name": "@cristianormazabal/deckpilot-cli",
-  "version": "0.14.4",
+  "version": "0.14.5",
   "description": "Deckpilot CLI: validate decks and render proof videos from the terminal.",
   "license": "MIT",
   "bin": {
