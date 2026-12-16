@@ -23,6 +23,57 @@ const { ScenarioRunner } = await import(pathToFileURL(path.join(
 )).href);
 const { parseSrt } = await import(pathToFileURL(path.join(root, 'packages', 'render', 'dist', 'srt.js')).href);
 const { captureSegment } = await import(pathToFileURL(path.join(root, 'packages', 'render', 'dist', 'capture.js')).href);
+const { composeSegments } = await import(pathToFileURL(path.join(root, 'packages', 'render', 'dist', 'compose.js')).href);
+const { scanFrameParameters } = await import(pathToFileURL(path.join(root, 'packages', 'render', 'dist', 'ffmpeg.js')).href);
+const frameInfo = file => JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0',
+  '-show_entries', 'frame=pix_fmt,width,height,sample_aspect_ratio,color_range,color_space,color_transfer,color_primaries,chroma_location,best_effort_timestamp_time,pkt_duration_time',
+  '-of', 'json', file], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 })).frames;
+const assertEditable = (file, startSec) => {
+  const frames = frameInfo(file);
+  const signatures = new Set(frames.map(({ best_effort_timestamp_time, pkt_duration_time, side_data_list, ...parameters }) => JSON.stringify(parameters)));
+  assert.equal(signatures.size, 1, `frame parameters change within ${file}: ${[...signatures].join(', ')}`);
+  const expected = frames.filter(frame => Number(frame.best_effort_timestamp_time) >= startSec - 0.000001).length;
+  assert.ok(expected > 0);
+  const cutFile = path.join(path.dirname(file), `${path.basename(file, '.mp4')}-trimmed.mp4`);
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', file,
+    '-filter_complex', `[0:v]trim=start=${startSec},setpts=PTS-STARTPTS[v]`, '-map', '[v]',
+    '-an', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '28', cutFile]);
+  const cutFrames = frameInfo(cutFile);
+  const actual = cutFrames.length;
+  const endSec = Number(cutFrames.at(-1)?.best_effort_timestamp_time) + 1 / 30;
+  assert.ok(Math.abs(actual - expected) <= 1, JSON.stringify({ file, startSec, expected, actual }));
+  assert.ok(Math.abs(endSec - expected / 30) <= 1 / 30 + 0.000001, JSON.stringify({ file, endSec, expectedEndSec: expected / 30 }));
+  return { frames: frames.length, expected, actual, endSec };
+};
+if (!process.argv.includes('--surface-only') && !process.argv.includes('--center-only') && !process.argv.includes('--harness-only')) {
+  const repro = path.join(output, 'frame-parameters');
+  await fs.mkdir(repro, { recursive: true });
+  const segments = [];
+  for (const [index, color] of ['red', 'green', 'blue'].entries()) {
+    const video = path.join(repro, `input-${index}.mp4`);
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', `color=c=${color}:s=320x180:r=30:d=1.2`,
+      '-c:v', 'libx264', '-pix_fmt', 'yuv420p', ...(index === 1 ? ['-chroma_sample_location', 'center'] : []), video]);
+    segments.push({ id: `synthetic-${index}`, kind: 'synthetic mixed-chroma regression input', video,
+      cues: [{ startMs: 0, endMs: 1100, text: color }] });
+  }
+  const mixedList = path.join(repro, 'mixed.txt');
+  const mixedVideo = path.join(repro, 'mixed.mp4');
+  await fs.writeFile(mixedList, segments.map(segment => `file '${path.basename(segment.video)}'`).join('\n'));
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', mixedList, '-c', 'copy', mixedVideo]);
+  const mixedScan = await scanFrameParameters(mixedVideo);
+  assert.equal(mixedScan.uniform, false, 'validation must reject changing chroma location');
+  assert.equal(mixedScan.frameCount, 108);
+  assert.equal(mixedScan.profiles.length, 2);
+  const composed = await composeSegments(segments, { outDir: path.join(repro, 'composed'), durationTargetSec: [3, 4] });
+  assert.equal(composed.validation.frameParametersUniform, true);
+  assert.equal(composed.frameParameters.frameCount, 108);
+  const checked = assertEditable(composed.videoFile, 2.5);
+  await fs.writeFile(path.join(repro, 'acceptance.json'), JSON.stringify(checked, null, 2));
+  if (process.argv.includes('--frame-parameters-only')) {
+    console.log(`PASS: synthetic mixed-chroma composition is uniform and trims correctly: ${JSON.stringify(checked)}`);
+    process.exit(0);
+  }
+}
 const demoDeck = '# Navigate a deck\n\nThis is the real Deckpilot viewer.\n\n# A visible result\n\nNavigation changes the displayed slide.\n';
 await fs.writeFile(path.join(output, 'slides.deck.md'), '# Watch the workflow\n\nSlides introduce a real browser demo.\n\n# Ready for voiceover\n\nOne video. One subtitle narrative.\n');
 await fs.writeFile(path.join(output, 'center.deck.md'), '---\ntitle: Center test\nslideBreak: marker\n---\n\n<!-- center -->\n\n# Centered content\n\n<!-- /center -->\n\n<!-- slide -->\n\n# Next slide\n');
@@ -223,7 +274,7 @@ await fs.writeFile(path.join(output, 'storyboard.yaml'), JSON.stringify(storyboa
 const cliOutput = invoke(['render', 'video', 'storyboard.yaml', '--out', 'video']);
 const final = path.join(output, 'video');
 const report = JSON.parse(await fs.readFile(path.join(final, 'render-report.json'), 'utf8'));
-for (const check of ['durationWithinTarget', 'resolutionOk', 'fpsOk', 'srtStructuralOk', 'pictureUnmodified', 'trackDefault', 'cueSync', 'readabilityOk', 'narration']) {
+for (const check of ['durationWithinTarget', 'resolutionOk', 'fpsOk', 'frameParametersUniform', 'srtStructuralOk', 'pictureUnmodified', 'trackDefault', 'cueSync', 'readabilityOk', 'narration']) {
   assert.equal(report.validation[check], true, `${check}: ${JSON.stringify(report.validation)}`);
 }
 assert.equal(report.narration.wordsPerSecond, 2.3);
@@ -241,6 +292,9 @@ assert.match(cues[1].text, /Start with a deck/);
 assert.match(cues[2].text, /Advancing displays/);
 assert.match(cues[3].text, /ready for voiceover/);
 const video = path.join(final, 'proof.mp4');
+const sourceEdit = assertEditable(video, (report.segments[2].startMs + 500) / 1000);
+assert.equal(report.video.frameParameters.frameCount, sourceEdit.frames);
+assert.equal(report.video.frameParameters.profiles.length, 1);
 const streams = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-show_streams', '-of', 'json', video], { encoding: 'utf8' })).streams;
 assert.ok(!streams.some(stream => stream.codec_type === 'audio'));
 assert.ok(streams.some(stream => stream.codec_name === 'mov_text'));
@@ -298,5 +352,40 @@ if (process.env.SRT_DUBBER_PATH) {
     sourceHash, dubbedHash, dubbedDurationSec, insertedHolds: 0,
   }, null, 2));
   console.log(`PASS: srt-dubber imported full-duration tone takes with zero inserted holds. Evidence: ${dubbing}`);
+  const overflow = path.join(dubbing, 'overflow');
+  const overflowTakes = path.join(overflow, 'tone-takes');
+  await fs.mkdir(overflowTakes, { recursive: true });
+  const overflowSrt = path.join(overflow, 'narration.srt');
+  await fs.copyFile(srt, overflowSrt);
+  for (const [index, cue] of cues.entries()) {
+    const durationSec = (cue.endMs - cue.startMs) / 1000 * 1.08 + 1.5;
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i',
+      `sine=frequency=${440 + index * 110}:sample_rate=44100:duration=${durationSec}`,
+      '-ac', '1', '-c:a', 'pcm_s16le', path.join(overflowTakes, `${index + 1}.wav`)]);
+  }
+  const overflowOutput = execFileSync(process.env.SRT_DUBBER_PATH,
+    ['--assemble-with-takes', overflowSrt, video, overflowTakes], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+  process.stdout.write(overflowOutput);
+  const project = JSON.parse(await fs.readFile(path.join(overflow, 'narration-project.json'), 'utf8'));
+  const holds = project.filter(entry => entry.processed_duration_ms > entry.slot_duration_ms).map(entry => ({
+    atMs: entry.end_ms, durationMs: entry.processed_duration_ms - entry.slot_duration_ms,
+  }));
+  assert.ok(holds.length > 0, 'long takes must actually insert holds');
+  const heldSec = holds.reduce((sum, hold) => sum + hold.durationMs, 0) / 1000;
+  const overflowVideo = path.join(overflow, 'output', 'narration-dubbed.mp4');
+  const extendedFrames = frameInfo(overflowVideo);
+  const sourceFrames = frameInfo(video);
+  const expectedFrames = sourceFrames.length + heldSec * 30;
+  const expectedEndSec = Number(sourceFrames.at(-1).best_effort_timestamp_time) + 1 / 30 + heldSec;
+  const actualEndSec = Number(extendedFrames.at(-1).best_effort_timestamp_time) + 1 / 30;
+  assert.ok(Math.abs(extendedFrames.length - expectedFrames) <= 2,
+    JSON.stringify({ actualFrames: extendedFrames.length, expectedFrames, holds }));
+  assert.ok(Math.abs(actualEndSec - expectedEndSec) <= 0.1, JSON.stringify({ actualEndSec, expectedEndSec, holds }));
+  await fs.writeFile(path.join(overflow, 'acceptance.json'), JSON.stringify({
+    takeSource: 'synthetic sine waves deliberately longer than caption slots after the 8% speedup allowance',
+    holds, sourceFrames: sourceFrames.length, expectedFrames, actualFrames: extendedFrames.length,
+    expectedEndSec, actualEndSec,
+  }, null, 2));
+  console.log(`PASS: srt-dubber inserted ${holds.length} holds; ${extendedFrames.length} frames (expected ${expectedFrames.toFixed(2)}), video ends at ${actualEndSec.toFixed(3)}s (expected ${expectedEndSec.toFixed(3)}s). Evidence: ${overflow}`);
 }
 console.log(`PASS: real viewer recording with automatic speech holds, highlight pixels (${cyanPixels}), four narration-pass cues and CLI rows, silent MP4, embedded subtitles, and expected rejection of unfit speech. Outputs: ${final}`);

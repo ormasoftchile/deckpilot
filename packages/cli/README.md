@@ -39,6 +39,13 @@ mix `deckpilot` segments (deck path, slide indices, captions) and `demo` package
 (matching-ID video and segment-relative SRT). See the installed video skill's
 `references/storyboard-schema.md` and `references/setup.md` for the contracts.
 
+Composition normalizes every segment to 1920x1080 at 30 fps, H.264 yuv420p,
+left-sited chroma, and BT.709 limited range. Validation scans every decoded
+frame for changes in size, pixel format, aspect ratio, color properties, chroma
+location, and alpha mode; any change fails the command. The report's
+`video.frameParameters` records the frame count and each distinct profile,
+including its zero-based first frame.
+
 The npm package includes the slide viewer. Install Playwright/Chromium and put
 ffmpeg/ffprobe on PATH. `DECKPILOT_RENDER_SURFACE` optionally overrides the viewer.
 

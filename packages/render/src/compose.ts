@@ -22,6 +22,8 @@ import {
   videoStreamMd5,
   extractEmbeddedSrt,
   probeSubtitleStream,
+  scanFrameParameters,
+  type FrameParameterScan,
 } from './ffmpeg';
 import { buildSrt, parseSrt, shiftCues, type CaptionCue } from './srt';
 import { measureNarration, DEFAULT_NARRATION_WORDS_PER_SECOND, type NarrationCue } from './narration';
@@ -43,10 +45,12 @@ export interface ComposeResult {
   timeline: Array<{ id: string; kind: string; startMs: number; durationMs: number }>;
   totalMs: number;
   narration: { wordsPerSecond: number; cues: NarrationCue[] };
+  frameParameters: FrameParameterScan;
   validation: {
     durationWithinTarget: boolean;
     resolutionOk: boolean;
     fpsOk: boolean;
+    frameParametersUniform: boolean;
     srtStructuralOk: boolean;
     pictureUnmodified: boolean;
     trackDefault: boolean;
@@ -112,6 +116,7 @@ export async function composeSegments(
 
   // 5) validate.
   const finalInfo = await probe(videoFile);
+  const frameParameters = await scanFrameParameters(videoFile);
   const md5Clean = await videoStreamMd5(cleanFile);
   const md5Final = await videoStreamMd5(videoFile);
   const pictureUnmodified = md5Clean === md5Final && md5Final.length > 0;
@@ -145,10 +150,12 @@ export async function composeSegments(
     timeline,
     totalMs,
     narration: { wordsPerSecond, cues: narrationCues },
+    frameParameters,
     validation: {
       durationWithinTarget: finalInfo.durationSec >= minSec && finalInfo.durationSec <= maxSec,
       resolutionOk: finalInfo.width === 1920 && finalInfo.height === 1080,
       fpsOk: Math.abs(finalInfo.fps - 30) < 0.5,
+      frameParametersUniform: frameParameters.uniform,
       srtStructuralOk,
       pictureUnmodified,
       trackDefault,
