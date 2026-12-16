@@ -1,6 +1,6 @@
 {
   "name": "@cristianormazabal/deckpilot-core",
-  "version": "0.14.3",
+  "version": "0.14.4",
   "description": "Deckpilot core: deck parsing, models and rendering primitives.",
   "license": "MIT",
   "main": "./dist/index.js",
