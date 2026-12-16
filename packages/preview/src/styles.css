@@ -204,6 +204,16 @@
   min-height: 100%;
   text-align: center;
 }
+.reveal .slide-layout-center {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100%;
+  text-align: center;
+}
+.reveal .slide-layout-center .layout-center {
+  min-height: 0;
+}
 .reveal .layout-columns {
   display: grid;
   grid-template-columns: 1fr 1fr;

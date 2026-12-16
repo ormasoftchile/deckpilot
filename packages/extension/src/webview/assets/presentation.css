@@ -641,6 +641,13 @@ body.theme-light #slide-content code.action-preview {
   justify-content: center;
 }
 
+#slide-content .slide-layout-center {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
 #slide-content .layout-columns {
   display: grid;
   grid-template-columns: 1fr 1fr;

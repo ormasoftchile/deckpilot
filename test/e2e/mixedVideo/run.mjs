@@ -26,6 +26,7 @@ const { captureSegment } = await import(pathToFileURL(path.join(root, 'packages'
 const demoDeck = '# Navigate a deck\n\nThis is the real Deckpilot viewer.\n\n# A visible result\n\nNavigation changes the displayed slide.\n';
 await fs.writeFile(path.join(output, 'slides.deck.md'), '# Watch the workflow\n\nSlides introduce a real browser demo.\n\n# Ready for voiceover\n\nOne video. One subtitle narrative.\n');
 await fs.writeFile(path.join(output, 'center.deck.md'), '---\ntitle: Center test\nslideBreak: marker\n---\n\n<!-- center -->\n\n# Centered content\n\n<!-- /center -->\n\n<!-- slide -->\n\n# Next slide\n');
+await fs.writeFile(path.join(output, 'title.deck.md'), '---\ntitle: Title test\n---\n\n# Title\n\n<!-- layout: center -->\n\nA centered subtitle.\n\n# Wrapped title\n\n<!-- layout: center -->\n\n<!-- center -->\n\nA wrapped subtitle.\n\n<!-- /center -->\n');
 const mime = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.woff': 'font/woff', '.woff2': 'font/woff2' };
 const server = createServer(async (request, response) => {
   const pathname = new URL(request.url, 'http://localhost').pathname;
@@ -37,6 +38,11 @@ const server = createServer(async (request, response) => {
   if (pathname === '/center.deck.md') {
     response.writeHead(200, { 'Content-Type': 'text/markdown' });
     response.end(await fs.readFile(path.join(output, 'center.deck.md')));
+    return;
+  }
+  if (pathname === '/title.deck.md') {
+    response.writeHead(200, { 'Content-Type': 'text/markdown' });
+    response.end(await fs.readFile(path.join(output, 'title.deck.md')));
     return;
   }
   if (pathname.endsWith('.yaml') || pathname.endsWith('.env')) {
@@ -75,6 +81,28 @@ if (!process.argv.includes('--harness-only')) {
       const bounds = await page.locator('.slides section.present .layout-center h1').boundingBox();
       assert.ok(Math.abs(bounds.y + bounds.height / 2 - viewport.height / 2) < viewport.height * 0.1, JSON.stringify({ viewport, bounds }));
       await page.screenshot({ path: path.join(output, `center-${viewport.width}.png`) });
+      await page.goto(`${origin}/?capture=1&url=${encodeURIComponent(origin + '/title.deck.md')}`, { waitUntil: 'networkidle' });
+      for (const slide of [0, 1]) {
+        await page.evaluate(index => {
+          history.replaceState(null, '', `${location.pathname}${location.search}#slide=${index + 1}`);
+          window.dispatchEvent(new HashChangeEvent('hashchange'));
+        }, slide);
+        await page.waitForFunction(index => document.querySelector('.slides section.present')?.getAttribute('data-slide-index') === String(index), slide);
+        await page.keyboard.press('ArrowRight');
+        await page.waitForFunction(() => {
+          const paragraph = document.querySelector('.slides section.present p');
+          return paragraph && Number(getComputedStyle(paragraph).opacity) === 1
+            && document.getAnimations().every(animation => animation.playState !== 'running');
+        });
+        const section = page.locator('.slides section.present');
+        await section.locator('h1').waitFor();
+        assert.equal(await section.locator('h1').textContent(), slide === 0 ? 'Title' : 'Wrapped title');
+        const heading = await section.locator('h1').boundingBox();
+        const paragraph = await section.locator('p').boundingBox();
+        const midpoint = (heading.y + paragraph.y + paragraph.height) / 2;
+        assert.ok(Math.abs(midpoint - viewport.height / 2) < viewport.height * 0.1, JSON.stringify({ viewport, slide, heading, paragraph, midpoint }));
+        await page.screenshot({ path: path.join(output, `title-${slide}-${viewport.width}.png`), animations: 'disabled' });
+      }
     }
     const captured = await captureSegment({ deckPath: path.join(output, 'center.deck.md'), slides: [0], slideDurationSec: 2, outDir: path.join(output, 'capture-check'), surfaceDir: surface });
     for (const state of captured.states) {

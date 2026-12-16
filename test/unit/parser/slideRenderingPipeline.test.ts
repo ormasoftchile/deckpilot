@@ -30,6 +30,19 @@ function renderSlide(markdown: string): string {
 // ---------------------------------------------------------------------------
 
 describe('slideRenderingPipeline — <!-- center --> layout', () => {
+  for (const wrapped of [false, true]) {
+    it(`centers a whole heading-delimited slide with ${wrapped ? 'wrapped' : 'plain'} body content`, () => {
+      const paragraph = wrapped ? '<!-- center -->\n\nSubtitle\n\n<!-- /center -->' : 'Subtitle';
+      const slides = parseSlides(`# Title\n\n<!-- layout: center -->\n\n${paragraph}\n\n# Next slide\n\nOther content`, { slideBreak: 'heading' });
+      expect(slides).to.have.length(2);
+      expect(slides[0].html).to.match(/^<div class="slide-layout-center">/);
+      expect(slides[0].html).to.include('<h1>Title</h1>');
+      expect(slides[0].html).to.include('Subtitle');
+      expect(slides[0].html).not.to.include('<!-- layout: center -->');
+      expect(slides[1].html).not.to.include('slide-layout-center');
+    });
+  }
+
   it('should wrap content in a layout-center div', () => {
     const html = renderSlide('<!-- center -->\nBig idea\n<!-- /center -->');
     expect(html).to.contain('class="layout-center"');
