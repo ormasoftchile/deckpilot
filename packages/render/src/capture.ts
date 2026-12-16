@@ -184,7 +184,7 @@ export async function captureSegment(req: CaptureRequest): Promise<CaptureResult
       }, LIGHT_THEME_CSS);
     }
 
-    await page.goto(`${surface.origin}/?url=${encodeURIComponent(surface.deckUrl)}`, {
+    await page.goto(`${surface.origin}/?capture=1&url=${encodeURIComponent(surface.deckUrl)}`, {
       waitUntil: 'networkidle',
     });
     await page.waitForSelector('.slides section.present', { timeout: 20000 });

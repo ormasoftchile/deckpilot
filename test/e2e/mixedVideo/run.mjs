@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { chromium } from 'playwright';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const output = path.join(root, 'test-results', 'mixed-video');
@@ -21,14 +22,21 @@ const { ScenarioRunner } = await import(pathToFileURL(path.join(
   skillsWorkspace, '.github', 'skills', 'proof-video', 'templates', 'harness.mjs',
 )).href);
 const { parseSrt } = await import(pathToFileURL(path.join(root, 'packages', 'render', 'dist', 'srt.js')).href);
+const { captureSegment } = await import(pathToFileURL(path.join(root, 'packages', 'render', 'dist', 'capture.js')).href);
 const demoDeck = '# Navigate a deck\n\nThis is the real Deckpilot viewer.\n\n# A visible result\n\nNavigation changes the displayed slide.\n';
 await fs.writeFile(path.join(output, 'slides.deck.md'), '# Watch the workflow\n\nSlides introduce a real browser demo.\n\n# Ready for voiceover\n\nOne video. One subtitle narrative.\n');
+await fs.writeFile(path.join(output, 'center.deck.md'), '---\ntitle: Center test\nslideBreak: marker\n---\n\n<!-- center -->\n\n# Centered content\n\n<!-- /center -->\n\n<!-- slide -->\n\n# Next slide\n');
 const mime = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.woff': 'font/woff', '.woff2': 'font/woff2' };
 const server = createServer(async (request, response) => {
   const pathname = new URL(request.url, 'http://localhost').pathname;
   if (pathname === '/demo.deck.md') {
     response.writeHead(200, { 'Content-Type': 'text/markdown' });
     response.end(demoDeck);
+    return;
+  }
+  if (pathname === '/center.deck.md') {
+    response.writeHead(200, { 'Content-Type': 'text/markdown' });
+    response.end(await fs.readFile(path.join(output, 'center.deck.md')));
     return;
   }
   if (pathname.endsWith('.yaml') || pathname.endsWith('.env')) {
@@ -53,21 +61,117 @@ const server = createServer(async (request, response) => {
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const origin = `http://127.0.0.1:${server.address().port}`;
+if (!process.argv.includes('--harness-only')) {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    for (const viewport of [{ width: 1920, height: 1080 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(viewport);
+      await page.goto(`${origin}/?capture=1&url=${encodeURIComponent(origin + '/center.deck.md')}`);
+      await page.locator('.slides section.present .layout-center h1').waitFor();
+      if (!process.argv.includes('--center-only')) {
+        assert.equal(await page.locator('.dp-viewer-bar:visible, .dp-viewer-nav-overlay:visible, .reveal .progress:visible, .reveal .controls:visible').count(), 0);
+      }
+      const bounds = await page.locator('.slides section.present .layout-center h1').boundingBox();
+      assert.ok(Math.abs(bounds.y + bounds.height / 2 - viewport.height / 2) < viewport.height * 0.1, JSON.stringify({ viewport, bounds }));
+      await page.screenshot({ path: path.join(output, `center-${viewport.width}.png`) });
+    }
+    const captured = await captureSegment({ deckPath: path.join(output, 'center.deck.md'), slides: [0], slideDurationSec: 2, outDir: path.join(output, 'capture-check'), surfaceDir: surface });
+    for (const state of captured.states) {
+      await page.setViewportSize({ width: 1920, height: 1080 });
+      await page.goto(`${origin}/?capture=1&url=${encodeURIComponent(origin + '/center.deck.md')}`);
+      await page.locator('.slides section.present .layout-center h1').waitFor();
+      await page.addStyleTag({ content: '.dp-viewer-bar, .dp-viewer-nav-overlay, .reveal .progress { background: rgb(255, 0, 255) !important; }' });
+      const expected = path.join(output, 'capture-check', 'expected.png');
+      await page.screenshot({ path: expected, animations: 'disabled' });
+      const scan = file => execFileSync('ffmpeg', ['-v', 'error', '-i', file, '-frames:v', '1', '-pix_fmt', 'rgb24', '-f', 'rawvideo', 'pipe:1'], { maxBuffer: 16 * 1024 * 1024 });
+      const picture = scan(state.file);
+      const expectedPixels = scan(expected);
+      assert.equal(picture.length, expectedPixels.length);
+      let differences = 0;
+      for (let index = 0; index < picture.length; index++) if (Math.abs(picture[index] - expectedPixels[index]) > 25) differences++;
+      assert.ok(differences / picture.length < 0.01, `capture differs from chrome-free viewer: ${differences / picture.length}`);
+    }
+  } finally {
+    await browser.close();
+    if (process.argv.includes('--surface-only') || process.argv.includes('--center-only')) await new Promise(resolve => server.close(resolve));
+  }
+  if (process.argv.includes('--surface-only') || process.argv.includes('--center-only')) {
+    console.log('PASS: chrome-free captured frames and vertically centered desktop/mobile slides');
+    process.exit(0);
+  }
+}
+for (const verifyOnly of [true, false]) {
+  const lifecycle = new ScenarioRunner({ id: verifyOnly ? 'verify-ready' : 'trim-ready', rootDir: output });
+  lifecycle.verifyOnly = verifyOnly;
+  let requests = 0;
+  try {
+    const page = await lifecycle.launch({
+      url: 'http://fixture.test/',
+      contextOptions: { storageState: { cookies: [], origins: [{ origin: 'http://fixture.test', localStorage: [{ name: 'seed', value: 'ready' }] }] } },
+      setup: async ({ page, context }) => {
+        assert.equal(page.context(), context);
+        await page.route('**/*', route => {
+          requests++;
+          return route.fulfill({ contentType: 'text/html', body: '<body style="margin:0;background:rgb(180,12,12)"><h1>Loading</h1><script>setTimeout(() => { document.querySelector("h1").textContent=localStorage.getItem("seed");document.body.style.background="rgb(12,180,60)"; }, 800)</script>' });
+        });
+      },
+    });
+    await page.getByText('ready', { exact: true }).waitFor();
+    assert.equal(requests, 1);
+    assert.equal(page.video() === null, verifyOnly);
+    await lifecycle.startClock();
+    await lifecycle.step('The ready application is shown', async () => {
+      assert.equal(await page.getByText('ready', { exact: true }).isVisible(), true);
+    });
+    const recorded = await lifecycle.finish();
+    const files = await fs.readdir(lifecycle.segDir);
+    if (verifyOnly) {
+      assert.equal(files.some(file => /\.(webm|mp4)$/.test(file)), false);
+    } else {
+      const sample = file => execFileSync('ffmpeg', ['-v', 'error', '-i', file, '-frames:v', '1', '-vf', 'crop=16:16:100:100', '-pix_fmt', 'rgb24', '-f', 'rawvideo', 'pipe:1']);
+      const trimmed = sample(path.join(lifecycle.segDir, `${lifecycle.id}.webm`));
+      const raw = sample(path.join(output, 'recordings', 'raw', `${lifecycle.id}.webm`));
+      const isReady = pixels => pixels[1] > 140 && pixels[0] < 60 && pixels[2] < 100;
+      assert.equal(isReady(trimmed), true, `trim starts before ready: ${[...trimmed.subarray(0, 3)]}`);
+      assert.equal(isReady(raw), false, 'raw recording must preserve the loading prefix');
+      const shifted = parseSrt(await fs.readFile(path.join(lifecycle.segDir, `${lifecycle.id}.srt`), 'utf8'));
+      assert.equal(shifted[0].startMs, 0);
+      assert.equal(recorded.captionEvents[0].atMs, 0);
+      assert.ok(Math.abs(recorded.rawVideoDurationMs - recorded.trimStartMs - recorded.videoDurationMs) <= 80);
+      assert.ok(shifted[0].endMs <= recorded.videoDurationMs);
+      await fs.copyFile(path.join(output, 'recordings', 'raw', `${lifecycle.id}.webm`), path.join(output, 'loading-prefix.webm'));
+      execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', path.join(lifecycle.segDir, `${lifecycle.id}.webm`), '-frames:v', '1', path.join(output, 'ready-first-frame.png')]);
+    }
+  } finally {
+    await lifecycle.context?.close().catch(() => {});
+    await lifecycle.browser?.close().catch(() => {});
+  }
+}
+if (process.argv.includes('--harness-only')) {
+  await new Promise(resolve => server.close(resolve));
+  console.log('PASS: setup, storage state, verify-only, and video/SRT readiness trimming');
+  process.exit(0);
+}
 const recorder = new ScenarioRunner({ id: 'browser-demo', rootDir: output });
 try {
   const page = await recorder.launch({ url: `${origin}/?url=${encodeURIComponent(origin + '/demo.deck.md')}` });
   await page.locator('.slides section.present').getByText('Navigate a deck', { exact: true }).waitFor();
-  const firstBox = await recorder.highlight('.slides section.present h1', { hold: 0, label: 'Current slide' });
-  assert.equal(await page.locator(`#${firstBox.id}`).evaluate(element => getComputedStyle(element).borderTopWidth), '3px');
-  recorder.cap('Start with a deck in the browser viewer.');
-  await page.screenshot({ path: path.join(output, 'demo-highlight.png') });
-  await firstBox.clear();
-  await page.locator('button[title="Next slide"]:visible').first().click();
-  await page.locator('.slides section.present').getByText('A visible result', { exact: true }).waitFor();
-  const resultBox = await recorder.highlight('.slides section.present h1', { hold: 0, label: 'Verified result' });
-  recorder.cap('Advancing displays the next slide.');
-  recorder.checkTrue('navigation changes the visible slide', await page.locator('.slides section.present').getByText('A visible result', { exact: true }).isVisible());
-  await page.screenshot({ path: path.join(output, 'demo-result.png') });
+  await recorder.startClock();
+  let firstBox;
+  await recorder.step('Start with a deck in the browser viewer.', async () => {
+    firstBox = await recorder.highlight('.slides section.present h1', { hold: 0, label: 'Current slide' });
+    assert.equal(await page.locator(`#${firstBox.id}`).evaluate(element => getComputedStyle(element).borderTopWidth), '3px');
+    await page.screenshot({ path: path.join(output, 'demo-highlight.png') });
+  });
+  await recorder.step('Advancing displays the next slide.', async () => {
+    await firstBox.clear();
+    await page.locator('button[title="Next slide"]:visible').first().click();
+    await page.locator('.slides section.present').getByText('A visible result', { exact: true }).waitFor();
+    await recorder.highlight('.slides section.present h1', { hold: 0, label: 'Verified result' });
+    recorder.checkTrue('navigation changes the visible slide', await page.locator('.slides section.present').getByText('A visible result', { exact: true }).isVisible());
+    await page.screenshot({ path: path.join(output, 'demo-result.png') });
+  });
   const recorded = await recorder.finish();
   assert.ok(recorded.assertions.every(check => check.passed));
   assert.ok(recorded.captionEvents[1].atMs - recorded.captionEvents[0].atMs >= 8000 / 2.3);

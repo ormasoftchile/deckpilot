@@ -34,12 +34,22 @@ or from a checkout:
 node <deckpilot>/packages/cli/bin/deckpilot.js render video storyboard.yaml
 ```
 
-Install the agent workflow into the project once (Copilot CLI and VS Code chat
+Install the agent workflow into the project (Copilot CLI and VS Code chat
 both discover `.github/skills`):
 
 ```bash
 npx deckpilot skills install
 ```
+
+Run the same command after upgrading the CLI. Unchanged files installed by
+Deckpilot are updated, including recognized 0.14.4 installs. User-edited or
+unrecognized files are refused before any skill files are changed. Keep the
+generated `.github/skills/.deckpilot-installed.json` ownership record.
+
+The environment checker runs `--version` using `DECKPILOT_CLI`, the local CLI
+package, then `deckpilot` on PATH. It does not infer availability from npm or
+require registry access. For a checkout, set `DECKPILOT_CLI` to
+`node <deckpilot>/packages/cli/bin/deckpilot.js` (quote paths containing spaces).
 
 The CLI package includes the **render surface** and both agent skills with
 their recording templates. Source checkouts can build the complete CLI bundle:

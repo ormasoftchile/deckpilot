@@ -15,6 +15,7 @@ if (process.argv.includes('--cli')) {
   const skills = path.join(output, 'skills');
   await rm(skills, { recursive: true, force: true });
   await cp(resources, skills, { recursive: true });
+  await cp(path.join(root, 'packages', 'cli', 'skill-history.json'), path.join(output, 'skill-history.json'));
   execFileSync(process.execPath, [path.join(root, 'node_modules', 'vite', 'bin', 'vite.js'), 'build'], {
     cwd: path.join(root, 'apps', 'viewer'),
     stdio: 'inherit',

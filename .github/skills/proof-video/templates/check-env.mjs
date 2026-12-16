@@ -19,7 +19,6 @@ import { createRequire } from 'node:module';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const json = process.argv.includes('--json');
-const NPM = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 const require = createRequire(import.meta.url);
 
 const results = [];
@@ -43,8 +42,9 @@ const tryExec = (cmd, args) => {
   const out = execFileSync(cmd, args, {
     encoding: 'utf8',
     windowsHide: true,
-    shell: process.platform === 'win32',
+    shell: process.platform === 'win32' && cmd !== process.execPath,
     stdio: ['ignore', 'pipe', 'pipe'],
+    timeout: 5000,
   });
   return out.trim();
 };
@@ -97,12 +97,26 @@ probe('deckpilot CLI (compose)', {
   required: true,
   how: 'npm i -D @cristianormazabal/deckpilot-cli   |   use the repo: node <repo>/packages/cli/bin/deckpilot.js',
   run: () => {
+    const candidates = [];
+    if (process.env.DECKPILOT_CLI) candidates.push(() => execFileSync(`${process.env.DECKPILOT_CLI} --version`,
+      { shell: true, encoding: 'utf8', windowsHide: true, timeout: 5000, stdio: ['ignore', 'pipe', 'pipe'] }).trim());
     try {
-      const v = tryExec(NPM, ['view', '@cristianormazabal/deckpilot-cli', 'version']);
-      return { ok: !!v, detail: 'registry has ' + v };
+      const metadata = require.resolve('@cristianormazabal/deckpilot-cli/package.json');
+      candidates.push(() => tryExec(process.execPath, [join(dirname(metadata), 'bin', 'deckpilot.js'), '--version']));
     } catch {
-      return { ok: false, detail: 'not found in the registry (use the repo checkout)' };
+      try {
+        const entry = require.resolve('@cristianormazabal/deckpilot-cli');
+        candidates.push(() => tryExec(process.execPath, [join(dirname(entry), '..', 'bin', 'deckpilot.js'), '--version']));
+      } catch { /* try PATH below */ }
     }
+    candidates.push(() => tryExec('deckpilot', ['--version']));
+    for (const candidate of candidates) {
+      try {
+        const version = candidate();
+        if (/^\d+\.\d+\.\d+(?:[-+][\w.-]+)?$/.test(version)) return { ok: true, detail: version };
+      } catch { /* try the next executable */ }
+    }
+    return { ok: false, detail: 'no runnable CLI in DECKPILOT_CLI, local dependencies, or PATH' };
   },
 });
 

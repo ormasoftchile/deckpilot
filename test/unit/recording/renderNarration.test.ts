@@ -53,6 +53,123 @@ describe('storyboard caption boundaries', () => {
 });
 
 describe('recording narration pacing', () => {
+  it('places automatic labels inside the viewport and off other highlighted boxes', () => {
+    runHarness(`
+      const { placeHighlightLabel } = await import(${JSON.stringify(harnessUrl)});
+      const viewport = { width: 300, height: 200 };
+      const label = { width: 100, height: 28 };
+      for (const box of [{ x: 2, y: 2, width: 60, height: 30 }, { x: 260, y: 170, width: 30, height: 20 }]) {
+        const obstacles = [{ x: 70, y: 0, width: 200, height: 80 }, { x: 180, y: 140, width: 80, height: 50 }];
+        const point = placeHighlightLabel({ box, label, viewport, obstacles, position: 'auto' });
+        assert.ok(point);
+        assert.ok(point.x >= 0 && point.y >= 0 && point.x + label.width <= viewport.width && point.y + label.height <= viewport.height);
+        for (const other of obstacles) assert.ok(point.x + label.width <= other.x || point.x >= other.x + other.width || point.y + label.height <= other.y || point.y >= other.y + other.height);
+      }
+      const box = { x: 20, y: 20, width: 100, height: 50 };
+      assert.equal(placeHighlightLabel({ box, label, viewport, position: 'inside' }).y, 28);
+      assert.equal(placeHighlightLabel({ box, label, viewport, position: 'below' }).y, 78);
+    `);
+  });
+
+  it('starts a segment clock after readiness without losing caption alignment', () => {
+    runHarness(`
+      let now = 1000;
+      const recorder = new ScenarioRunner({ id: 'ready', rootDir: '.', clock: { now: () => now, sleep: async ms => { now += ms; } } });
+      recorder.t0 = now;
+      recorder.page = {};
+      now = 4000;
+      await recorder.startClock();
+      recorder.cap('Ready for the first demonstration');
+      await recorder._waitForNarration();
+      assert.equal(recorder.t0, 4000);
+      assert.equal(recorder.captionEvents[0].atMs, 0);
+      assert.equal(recorder.trimStartMs, 2880);
+      await assert.rejects(() => recorder.startClock(), /before.*caption|already/i);
+    `);
+  });
+
+  it('does not create video files in verify-only mode', () => {
+    runHarness(`
+      const fs = await import('node:fs/promises');
+      const { tmpdir } = await import('node:os');
+      const { join } = await import('node:path');
+      const root = await fs.mkdtemp(join(tmpdir(), 'verify-recording-'));
+      const recorder = new ScenarioRunner({ id: 'verify', rootDir: root });
+      recorder.verifyOnly = true;
+      recorder.clearNative = async () => {};
+      try {
+        const page = await recorder.launch({ url: 'data:text/html,<h1>Ready</h1>' });
+        const recorded = page.video() !== null;
+        await recorder.finish();
+        assert.equal(recorded, false);
+        assert.equal((await fs.readdir(recorder.segDir)).some(name => /\\.(webm|mp4)$/.test(name)), false);
+      } finally {
+        await recorder.context?.close().catch(() => {});
+        await recorder.browser?.close();
+        await fs.rm(root, { recursive: true, force: true });
+      }
+    `);
+  });
+
+  it('runs setup before the first request with context storage options applied', () => {
+    runHarness(`
+      const fs = await import('node:fs/promises');
+      const { tmpdir } = await import('node:os');
+      const { join } = await import('node:path');
+      const root = await fs.mkdtemp(join(tmpdir(), 'setup-recording-'));
+      const recorder = new ScenarioRunner({ id: 'setup', rootDir: root });
+      recorder.verifyOnly = true;
+      recorder.clearNative = async () => {};
+      let requests = 0;
+      try {
+        const page = await recorder.launch({
+          url: 'http://fixture.test/',
+          contextOptions: { storageState: { cookies: [], origins: [{ origin: 'http://fixture.test', localStorage: [{ name: 'seed', value: 'ready' }] }] } },
+          setup: async ({ page, context }) => {
+            assert.equal(page.context(), context);
+            await page.route('**/*', route => {
+              requests++;
+              return route.fulfill({ contentType: 'text/html', body: '<body><script>document.body.textContent=localStorage.getItem("seed")</script>' });
+            });
+          },
+        });
+        assert.equal(requests, 1);
+        assert.equal(await page.locator('body').textContent(), 'ready');
+        await recorder.finish();
+      } finally {
+        await recorder.context?.close().catch(() => {});
+        await recorder.browser?.close();
+        await fs.rm(root, { recursive: true, force: true });
+      }
+    `);
+  });
+
+  it('starts step actions with their caption and holds the following step for speech', () => {
+    runHarness(`
+      let now = 1000;
+      const recorder = new ScenarioRunner({ id: 'steps', rootDir: '.', clock: { now: () => now, sleep: async ms => { now += ms; } } });
+      recorder.t0 = now;
+      const starts = [];
+      const page = recorder._pacePage({ keyboard: { press: async () => { starts.push(now); } } });
+      recorder.cap(${JSON.stringify(text(20))});
+      await recorder.step('Open the next screen while explaining this action', async () => {
+        await page.keyboard.press('Enter');
+      });
+      await recorder.step('The next step follows speech', async () => {
+        await page.keyboard.press('Enter');
+      });
+      await recorder._waitForNarration();
+      const events = recorder.captionEvents;
+      assert.equal(events.length, 3);
+      assert.ok(events[1].atMs - events[0].atMs >= 20000 / 2.3);
+      assert.ok(events[2].atMs - events[1].atMs >= events[1].text.split(/\\s+/).length * 1000 / 2.3);
+      starts.forEach((start, index) => assert.ok(Math.abs(start - recorder.t0 - events[index + 1].atMs) < 100));
+      const cues = cuesFromEvents(events, now - recorder.t0);
+      cues.forEach(cue => assert.ok(cue.endMs - cue.startMs >= cue.text.split(/\\s+/).length / 2.3 / 1.08 * 1000));
+      assert.ok(cues[1].startMs - cues[0].endMs <= 250);
+    `);
+  });
+
   it('lets demo cues cover a twelve-second step without a five-second cap', () => {
     runHarness(`
       const cues = cuesFromEvents([{ atMs: 1000, text: 'first' }, { atMs: 13000, text: 'next' }], 20000);
