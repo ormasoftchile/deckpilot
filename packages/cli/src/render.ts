@@ -178,7 +178,7 @@ export async function runRenderVideo(args: string[]): Promise<number> {
   const readabilityOk = readabilityViolations.length === 0;
   const narrationOk = v.narration && slideNarration.every(slide => slide.pass);
   const ok = v.durationWithinTarget && v.resolutionOk && v.fpsOk && v.srtStructuralOk &&
-    v.pictureUnmodified && v.trackDefault && v.cueSync && readabilityOk && narrationOk;
+    v.frameParametersUniform && v.pictureUnmodified && v.trackDefault && v.cueSync && readabilityOk && narrationOk;
   for (const [index, cue] of result.narration.cues.entries()) log(`  ${formatNarrationCue(cue, index)}`);
   const report = {
     generatedAt: new Date().toISOString(),
@@ -197,6 +197,7 @@ export async function runRenderVideo(args: string[]): Promise<number> {
       file: 'proof.mp4',
       srtFile: 'proof.srt',
       durationSec: result.totalMs / 1000,
+      frameParameters: result.frameParameters,
       ...v,
     },
     validation: {
@@ -211,6 +212,7 @@ export async function runRenderVideo(args: string[]): Promise<number> {
   log('');
   log(`proof.mp4  ${(result.totalMs / 1000).toFixed(2)}s  ${v.resolutionOk ? '1920x1080' : 'WRONG SIZE'}  ${v.fpsOk ? '30fps' : 'WRONG FPS'}`);
   log(`proof.srt  ${v.totalCues} cues  maxSkew ${v.maxSkewMs}ms`);
+  log(`frame parameters: ${v.frameParametersUniform ? 'uniform' : 'CHANGED'} | ${result.frameParameters.frameCount} frames | ${result.frameParameters.profiles.length} profile(s)`);
   log(`validation: ${ok ? 'ALL PASS' : 'FAILED'} (duration ${v.durationWithinTarget ? 'ok' : 'OUT OF TARGET'} | picture ${v.pictureUnmodified ? 'unmodified' : 'MODIFIED'} | track ${v.trackDefault ? 'default' : 'NOT DEFAULT'} | cueSync ${v.cueSync ? 'ok' : 'MISMATCH'} | readability ${readabilityOk ? 'ok' : `${readabilityViolations.length} SLIDE(S) TOO DENSE`} | narration ${narrationOk ? 'PASS' : 'FAIL'})`);
   for (const r of readabilityViolations) {
     log(`  UNREADABLE ${r.segment} ${formatSlide(r)}`);

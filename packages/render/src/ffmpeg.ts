@@ -5,7 +5,8 @@
  * Everything here is file-in/file-out; no vscode, no browser. Requires
  * `ffmpeg` + `ffprobe` on PATH (same contract as the extension's recorder).
  */
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
+import { createInterface } from 'node:readline';
 import { promisify } from 'node:util';
 
 const ex = promisify(execFile);
@@ -24,6 +25,45 @@ export interface ProbeInfo {
   width: number;
   height: number;
   fps: number;
+}
+
+export interface FrameParameterScan {
+  uniform: boolean;
+  frameCount: number;
+  profiles: Array<{ parameters: Record<string, string>; frameCount: number; firstFrame: number }>;
+}
+
+export function scanFrameParameters(file: string): Promise<FrameParameterScan> {
+  const fields = ['width', 'height', 'pix_fmt', 'sample_aspect_ratio', 'color_range',
+    'color_space', 'color_transfer', 'color_primaries', 'chroma_location', 'alpha_mode'];
+  return new Promise((resolve, reject) => {
+    const child = spawn('ffprobe', ['-v', 'error', '-select_streams', 'v:0',
+      '-show_entries', `frame=${fields.join(',')}:frame_side_data=`,
+      '-of', 'compact=p=0:nk=0', file], { windowsHide: true });
+    const lines = createInterface({ input: child.stdout });
+    const profiles = new Map<string, FrameParameterScan['profiles'][number]>();
+    let frameCount = 0;
+    let stderr = '';
+    child.stderr.on('data', chunk => { stderr = (stderr + String(chunk)).slice(-65536); });
+    lines.on('line', line => {
+      if (!line.trim()) return;
+      const frame = Object.fromEntries(line.split('|').map(field => field.split('=')));
+      const parameters = Object.fromEntries(fields.map(field => [field, frame[field] ?? 'unknown']));
+      const signature = JSON.stringify(parameters);
+      const profile = profiles.get(signature);
+      if (profile) profile.frameCount++;
+      else profiles.set(signature, { parameters, frameCount: 1, firstFrame: frameCount });
+      frameCount++;
+    });
+    child.once('error', reject);
+    child.once('close', code => {
+      if (code !== 0 || stderr.trim()) {
+        reject(new Error(`ffprobe frame scan failed (${code}): ${stderr}`));
+        return;
+      }
+      resolve({ uniform: frameCount > 0 && profiles.size === 1, frameCount, profiles: [...profiles.values()] });
+    });
+  });
 }
 
 /** Probe the first video stream: duration, codec, size, frame rate. */
@@ -52,16 +92,21 @@ export async function probe(file: string): Promise<ProbeInfo> {
 
 /**
  * Normalize a segment to the delivery spec: 1920x1080, 30fps CFR, H.264
- * yuv420p, no audio. Letterboxes anything with a different aspect ratio.
+ * yuv420p, left chroma, BT.709 limited range, no audio. Letterboxes anything
+ * with a different aspect ratio.
  */
 export async function normalize(input: string, output: string): Promise<void> {
   await ffmpeg([
     '-i', input,
     '-vf',
-      'fps=30,scale=1920:1080:force_original_aspect_ratio=decrease,' +
+      'fps=30,scale=1920:1080:force_original_aspect_ratio=decrease:' +
+      'out_color_matrix=bt709:out_range=tv:out_h_chr_pos=0:out_v_chr_pos=128,' +
       'pad=1920:1080:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p',
     '-c:v', 'libx264', '-preset', 'medium', '-crf', '20',
     '-pix_fmt', 'yuv420p',
+    '-chroma_sample_location', 'left',
+    '-color_range', 'tv', '-colorspace', 'bt709',
+    '-color_primaries', 'bt709', '-color_trc', 'bt709',
     '-an',
     output,
   ]);
