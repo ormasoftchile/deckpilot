@@ -16,6 +16,7 @@ node proof/check-env.mjs --json   # machine-readable
 | **git** | provenance in `evidence.json` | `winget install Git.Git` |
 | **ffmpeg + ffprobe** | normalize/concat/caption embed, and every duration measurement | `winget install Gyan.FFmpeg` · `apt-get install ffmpeg` · `brew install ffmpeg` |
 | **Playwright + Chromium** | drives web/Electron/TUI surfaces and records them | `npm i -D playwright && npx playwright install chromium` |
+| **js-yaml** | the build template reads the storyboard narration rate before recording | `npm i -D js-yaml` |
 | **Deckpilot CLI** | renders slide segments + composes the video | see below |
 
 ### The Deckpilot CLI

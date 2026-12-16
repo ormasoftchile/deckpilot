@@ -22,6 +22,11 @@ import {
   parseSrt,
   formatSlide,
   MAX_WORDS_PER_SETTLED_SEC,
+  DEFAULT_NARRATION_WORDS_PER_SECOND,
+  MAX_NARRATION_SPEEDUP,
+  measureSlideNarration,
+  formatNarrationCue,
+  type SlideNarration,
   type SegmentInput,
   type SlideReadability,
   type StoryboardManifest,
@@ -108,6 +113,8 @@ export async function runRenderVideo(args: string[]): Promise<number> {
   const segmentInputs: SegmentInput[] = [];
   const captureReport: unknown[] = [];
   const readabilityViolations: Array<SlideReadability & { segment: string }> = [];
+  const narrationRate = manifest.meta.narration_words_per_second ?? DEFAULT_NARRATION_WORDS_PER_SECOND;
+  const slideNarration: Array<SlideNarration & { segment: string; slide: number }> = [];
   for (const seg of manifest.segments) {
     if (seg.type === 'demo') {
       const input = await loadDemoSegment(seg, storyboardDir);
@@ -147,6 +154,14 @@ export async function runRenderVideo(args: string[]): Promise<number> {
       log(`    ${formatSlide(s)}`);
       if (!s.readable) readabilityViolations.push({ segment: seg.id, ...s });
     }
+    for (const slide of cap.slides) {
+      const texts = (seg.captions ?? []).filter(caption => caption.slide === slide.order ||
+        (caption.slide === undefined && (caption.at ?? 0) >= slide.order * seg.slide_duration &&
+          (caption.at ?? 0) < (slide.order + 1) * seg.slide_duration)).map(caption => caption.text);
+      const entry = measureSlideNarration({ texts, durationSec: seg.slide_duration, revealSec: slide.revealMs / 1000, wordsPerSecond: narrationRate });
+      slideNarration.push({ segment: seg.id, slide: slide.slideIndex, ...entry });
+      log(`    slide ${slide.slideIndex}: narration ${entry.pass ? 'PASS' : 'FAIL'} | needs ${entry.requiredSec.toFixed(3)}s including reveal | has ${entry.durationSec.toFixed(3)}s`);
+    }
     log(`  ${seg.id}: ${cap.states.length} states, ${cap.durationSec.toFixed(2)}s`);
     captureReport.push({ id: seg.id, type: 'deckpilot', deck: seg.deck, ...cap, videoFile: path.relative(outDir, cap.videoFile) });
   }
@@ -156,18 +171,22 @@ export async function runRenderVideo(args: string[]): Promise<number> {
   const result = await composeSegments(segmentInputs, {
     outDir,
     durationTargetSec: manifest.meta.duration_target_sec,
+    narrationWordsPerSecond: narrationRate,
   });
 
   const v = result.validation;
   const readabilityOk = readabilityViolations.length === 0;
+  const narrationOk = v.narration && slideNarration.every(slide => slide.pass);
   const ok = v.durationWithinTarget && v.resolutionOk && v.fpsOk && v.srtStructuralOk &&
-    v.pictureUnmodified && v.trackDefault && v.cueSync && readabilityOk;
+    v.pictureUnmodified && v.trackDefault && v.cueSync && readabilityOk && narrationOk;
+  for (const [index, cue] of result.narration.cues.entries()) log(`  ${formatNarrationCue(cue, index)}`);
   const report = {
     generatedAt: new Date().toISOString(),
     storyboard: path.relative(process.cwd(), storyboardPath),
     meta: manifest.meta,
     segments: result.timeline,
     capture: captureReport,
+    narration: { ...result.narration, maxSpeedup: MAX_NARRATION_SPEEDUP, slides: slideNarration, ok: narrationOk },
     readability: {
       policy: 'words per second of SETTLED slide time — only fully-revealed time counts',
       maxWordsPerSettledSec: MAX_WORDS_PER_SETTLED_SEC,
@@ -183,6 +202,7 @@ export async function runRenderVideo(args: string[]): Promise<number> {
     validation: {
       ...v,
       readabilityOk,
+      narration: narrationOk,
       captionDelivery: 'embedded mov_text track (default-on) + adjacent proof.srt; picture never modified',
     },
   };
@@ -191,7 +211,7 @@ export async function runRenderVideo(args: string[]): Promise<number> {
   log('');
   log(`proof.mp4  ${(result.totalMs / 1000).toFixed(2)}s  ${v.resolutionOk ? '1920x1080' : 'WRONG SIZE'}  ${v.fpsOk ? '30fps' : 'WRONG FPS'}`);
   log(`proof.srt  ${v.totalCues} cues  maxSkew ${v.maxSkewMs}ms`);
-  log(`validation: ${ok ? 'ALL PASS' : 'FAILED'} (duration ${v.durationWithinTarget ? 'ok' : 'OUT OF TARGET'} | picture ${v.pictureUnmodified ? 'unmodified' : 'MODIFIED'} | track ${v.trackDefault ? 'default' : 'NOT DEFAULT'} | cueSync ${v.cueSync ? 'ok' : 'MISMATCH'} | readability ${readabilityOk ? 'ok' : `${readabilityViolations.length} SLIDE(S) TOO DENSE`})`);
+  log(`validation: ${ok ? 'ALL PASS' : 'FAILED'} (duration ${v.durationWithinTarget ? 'ok' : 'OUT OF TARGET'} | picture ${v.pictureUnmodified ? 'unmodified' : 'MODIFIED'} | track ${v.trackDefault ? 'default' : 'NOT DEFAULT'} | cueSync ${v.cueSync ? 'ok' : 'MISMATCH'} | readability ${readabilityOk ? 'ok' : `${readabilityViolations.length} SLIDE(S) TOO DENSE`} | narration ${narrationOk ? 'PASS' : 'FAIL'})`);
   for (const r of readabilityViolations) {
     log(`  UNREADABLE ${r.segment} ${formatSlide(r)}`);
   }

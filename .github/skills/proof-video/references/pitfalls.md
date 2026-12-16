@@ -19,16 +19,34 @@ final video stream must be bit-identical to the pre-caption concat.
 **Cause:** overlapping SRT cues. libass stacks overlapping events vertically —
 out of the styled position. The cue builder let `endMs` exceed the next cue's
 `startMs` (`Math.max` used where `Math.min` belonged).  
-**Fix:** cues never overlap: `endMs = min(nextStart - 250, start + 5000)` with a
-2s floor clamped to `nextStart - 50`. Structural check: every cue
+**Fix:** cues never overlap: `endMs = nextStart - 250`, or the recording end
+for the final cue. There is no maximum dwell or overlap-producing floor.
+Structural check: every cue
 `startMs >= previous.endMs`.
 
 ### Captions flash by unreadably quick
 **Symptom:** 40-60 char cues visible < 1.5s.  
 **Cause:** cue end was set to the next event minus a small cut; dense events
 starve earlier cues.  
-**Fix:** ≥ 2s dwell floor per cue AND ≥ 2.5s spacing between caption events in
-scenario pacing. Widen action pauses rather than shrinking text.
+**Fix:** use whole-step captions and the harness narration queue, not fixed
+caption spacing or guessed sleeps. Set `meta.narration_words_per_second`
+(default 2.3); the build template propagates it to recording. The harness waits
+full spoken time before visual actions, highlights, following captions, and
+the final recording stop. Cues last through their step, without a five-second
+cap. Lengthen slides or recapture demos rather than shrinking text.
+
+### SRT passes sync checks but dubbing freezes frames and shifts later speech
+**Symptom:** timestamps match perfectly, but srt-dubber inserts holds and later
+speech drifts from the original video.
+**Cause:** subtitle delivery was validated without checking spoken duration.
+srt-dubber starts each take at its cue start and permits at most 8% speedup;
+speech longer than the cue even at that speed needs a frozen-frame hold.
+**Fix:** the separate narration gate requires every cue to last at least
+`words / narration_words_per_second / 1.08`. Recording must wait the full
+`words / narration_words_per_second`, not the speedup allowance. Slide duration
+must also cover full speech plus measured reveal time. Inspect the CLI's
+per-cue start/end, word count, spoken time, minimum, and PASS/FAIL rows. Keep
+readability and cue-sync checks: neither substitutes for narration fitness.
 
 ### Caption describes something not on screen ("too early")
 **Symptom:** "diagrams compile to inline SVG" over an empty slide; "deep link

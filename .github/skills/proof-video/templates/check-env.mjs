@@ -15,10 +15,12 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const json = process.argv.includes('--json');
 const NPM = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+const require = createRequire(import.meta.url);
 
 const results = [];
 
@@ -82,6 +84,12 @@ probe('playwright (chromium)', {
     if (!existsSync(p)) return { ok: false, detail: 'not installed' };
     return { ok: true, detail: JSON.parse(readFileSync(join(p, 'package.json'), 'utf8')).version };
   },
+});
+
+probe('js-yaml (storyboard pacing)', {
+  required: true,
+  how: 'npm i -D js-yaml',
+  run: () => ({ ok: true, detail: require.resolve('js-yaml') }),
 });
 
 // ── optional capabilities ───────────────────────────────────────────────────

@@ -24,6 +24,7 @@ import {
   probeSubtitleStream,
 } from './ffmpeg';
 import { buildSrt, parseSrt, shiftCues, type CaptionCue } from './srt';
+import { measureNarration, DEFAULT_NARRATION_WORDS_PER_SECOND, type NarrationCue } from './narration';
 
 /** A rendered segment ready to compose: video file + its own cues. */
 export interface SegmentInput {
@@ -41,6 +42,7 @@ export interface ComposeResult {
   srtFile: string;
   timeline: Array<{ id: string; kind: string; startMs: number; durationMs: number }>;
   totalMs: number;
+  narration: { wordsPerSecond: number; cues: NarrationCue[] };
   validation: {
     durationWithinTarget: boolean;
     resolutionOk: boolean;
@@ -49,6 +51,7 @@ export interface ComposeResult {
     pictureUnmodified: boolean;
     trackDefault: boolean;
     cueSync: boolean;
+    narration: boolean;
     totalCues: number;
     maxSkewMs: number;
   };
@@ -59,6 +62,7 @@ export interface ComposeOptions {
   outDir: string;
   /** 60-90s target window for the finished video. */
   durationTargetSec?: [number, number];
+  narrationWordsPerSecond?: number;
 }
 
 export async function composeSegments(
@@ -128,6 +132,8 @@ export async function composeSegments(
     if (skew > 120 || embedded[i].text !== expected[i].text) mismatches++;
   }
   const cueSync = mismatches === 0 && embedded.length === expected.length && expected.length > 0;
+  const wordsPerSecond = options.narrationWordsPerSecond ?? DEFAULT_NARRATION_WORDS_PER_SECOND;
+  const narrationCues = measureNarration(expected, wordsPerSecond);
 
   const srtStructuralOk = allCues.every(
     (c, i) => c.startMs < c.endMs && c.endMs <= totalMs + 250 && (i === 0 || c.startMs >= allCues[i - 1].endMs - 5),
@@ -138,6 +144,7 @@ export async function composeSegments(
     srtFile,
     timeline,
     totalMs,
+    narration: { wordsPerSecond, cues: narrationCues },
     validation: {
       durationWithinTarget: finalInfo.durationSec >= minSec && finalInfo.durationSec <= maxSec,
       resolutionOk: finalInfo.width === 1920 && finalInfo.height === 1080,
@@ -146,6 +153,7 @@ export async function composeSegments(
       pictureUnmodified,
       trackDefault,
       cueSync,
+      narration: narrationCues.every(cue => cue.pass),
       totalCues: allCues.length,
       maxSkewMs,
     },

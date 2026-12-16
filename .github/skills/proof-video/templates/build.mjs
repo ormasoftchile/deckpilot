@@ -15,6 +15,7 @@ import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import yaml from 'js-yaml';
 
 const ex = promisify(execFile);
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -36,6 +37,12 @@ const VERIFY_ONLY = process.argv.includes('--verify-only');
 if (VERIFY_ONLY) process.env.PROOF_VERIFY_ONLY = '1';
 
 async function main() {
+  const storyboard = yaml.load(await fs.readFile(path.join(here, 'storyboard.yaml'), 'utf8'));
+  const narrationRate = storyboard?.meta?.narration_words_per_second ?? 2.3;
+  if (typeof narrationRate !== 'number' || !Number.isFinite(narrationRate) || narrationRate <= 0) {
+    throw new Error('meta.narration_words_per_second must be a positive finite number');
+  }
+  process.env.DECKPILOT_NARRATION_WORDS_PER_SECOND = String(narrationRate);
   console.log('[1/2] running demo scenarios');
   let failed = 0;
   for (const s of SCENARIOS) {

@@ -14,6 +14,7 @@ meta:
   fps: 30
   audio: none                        # narration/music excluded by design
   duration_target_sec: [60, 90]      # validated at compose time
+  narration_words_per_second: 2.3   # positive finite number; default 2.3
 
 segments:
   # --- Deckpilot slides: explanation (rendered headlessly) ---
@@ -82,7 +83,7 @@ slide rather than clipping out early.
 
 ## `slide_duration` and readability
 
-`slide_duration` is the hold per slide. Two constraints interact:
+`slide_duration` is the hold per slide. Three constraints interact:
 
 - **Reveal pacing** guarantees the fully-revealed state at least **65%** of it
   (`packages/render/src/capture.ts`, `SETTLE_FRACTION`). A slide with many
@@ -90,6 +91,13 @@ slide rather than clipping out early.
 - **The readability gate** fails the build above **3.5 words per settled
   second** (~210 wpm), measured against the settle times the renderer actually
   produced.
+- **The narration gate** requires full caption speech time plus measured
+  reveal time: `sum(caption words) / narration_words_per_second + reveal_sec`.
+  This applies to both slide-anchored and absolute captions on the slide.
+  A 30-word caption at 2.3 words/sec with a 0.5s reveal needs 13.544s:
+  13.0s fails, 13.6s passes. The CLI prints the required duration. Individual
+  cues must also pass the speech budget below; a late caption delay can still
+  leave insufficient time.
 
 So the real budget is words vs `slide_duration`. A slide with 40 words needs
 roughly 12s; a 9s slide should carry ~15-20 words. Slides are **signposts** —
@@ -97,6 +105,25 @@ the detail belongs in `evidence.json` and `README.md`, which the slide points at
 
 `meta.duration_target_sec` is the total-length target. `duration_target` is
 accepted as an alias.
+
+## Narration rate and dubbing
+
+`meta.narration_words_per_second` defaults to **2.3**. The build template reads
+the YAML before starting scenarios and sets
+`DECKPILOT_NARRATION_WORDS_PER_SECOND` for the harness. Install `js-yaml` with
+`npm i -D js-yaml` when using that template. Standalone scenarios can pass the
+same value as `new ScenarioRunner({ id, rootDir, narrationWordsPerSecond: 2.3 })`;
+keep it aligned with the storyboard.
+
+srt-dubber starts each take at the cue's start and allows at most **8% speedup**.
+Overflow inserts frozen-frame holds and shifts later speech. The narration
+gate therefore requires cue length >= `words / rate / 1.08`. At 20 words and
+2.3 words/sec, the minimum is 8.052s: 7.9s fails, 8.1s passes. Capture pacing
+waits the **full** 8.696s, never the sped-up minimum, before the next visual
+action, highlight, caption, or recording stop. The harness also reserves the
+250ms caption-cut gap. Normal raw locator, keyboard, mouse, and frame actions
+on the returned page are paced automatically; do not bypass it with a separate
+unpaced Playwright page. No author-chosen sleeps are required for speech.
 
 ## Timing contracts (do not re-derive)
 
@@ -108,10 +135,11 @@ accepted as an alias.
   VFR→CFR normalization (rounding is ≤33ms per segment; planned durations drift
   cumulatively). Nothing else computes timing.
 - **Caption discipline:** prompt captions just before their action; result
-  captions only after the claimed state is on screen and asserted. ≥2s dwell,
-  ≥2.5s between caption events, cues never overlap. If you add a caption to
-  point at something, the existing caption's dwell may already cover it — adding
-  one more can break the spacing rule.
+  captions only after the claimed state is on screen and asserted. Write one
+  whole-step prompt instead of several tiny imperative cues. Each demo cue
+  covers the entire step until the next caption minus 250ms; the final cue
+  covers to recording end. There is no five-second cap or overlap-producing
+  dwell floor. The narration queue enforces speech time automatically.
 
 ## Compose-time highlights
 
@@ -138,5 +166,10 @@ normalization for exactly that reason.
   text) — the SRT timestamps are the sync contract
 - SRT structure: cues ordered, non-overlapping, within bounds
 - **slide readability** — words per settled second ≤ 3.5
+- **narration** - every final composed cue lasts at least `words / rate / 1.08`,
+  and every slide covers full speech plus measured reveal time. This gate is
+  separate from readability. The CLI prints each cue's start/end, word count,
+  spoken seconds, minimum seconds, and PASS/FAIL. `validation.narration` must
+  be true; `narration.cues` and `narration.slides` retain all measurements.
 
 `render-report.json` records all measurements; nothing is summarized away.

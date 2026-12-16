@@ -54,6 +54,8 @@ export {
   MAX_WORDS_PER_SETTLED_SEC,
 } from './readability';
 export type { SlideReadability } from './readability';
+export { measureNarration, measureSlideNarration, formatNarrationCue, DEFAULT_NARRATION_WORDS_PER_SECOND, MAX_NARRATION_SPEEDUP } from './narration';
+export type { NarrationCue, SlideNarration } from './narration';
 export { buildSrt, parseSrt, shiftCues, wrapCaption, srtTime } from './srt';
 export type { CaptionCue } from './srt';
 export * as renderFfmpeg from './ffmpeg';

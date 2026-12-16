@@ -26,7 +26,9 @@ Deliver a silent MP4 and one synchronized SRT for later voiceover in srt-dubber.
   `deckpilot-authoring` skill for syntax. Reuse supplied narration cues as the
   narrative source, mapping them into storyboard captions; the renderer does
   not automatically import sidecar narration. Keep subtitle prose natural to
-  speak aloud, with enough reading and future voiceover time.
+  speak aloud, with enough reading and future voiceover time. Default to
+  `meta.narration_words_per_second: 2.3`. The harness enforces full spoken
+  time before another caption, visual action, highlight, or recording stop.
 3. Use the existing Playwright demo workflow, not a mock UI. Reuse working
   scenarios when available. Bundle each recording and its segment-relative
   SRT as described in `references/storyboard-schema.md`. Use
@@ -120,7 +122,13 @@ compose time.
 4. **Write demo scenarios** from `templates/`. Each scenario runs the real app,
    establishes deterministic initial conditions, exercises the feature,
    asserts behavior (UI AND artifacts), records video, and emits a **segment
-   package**. Caption prompts before actions, results after assertions. When a
+  package**. Caption prompts before actions, results after assertions. Write
+  one whole-step prompt, not several tiny imperative cues. The caption stays
+  through the action until the next caption (minus a 250ms gap); no five-second
+  cap applies. Use the harness-returned page for raw Playwright interactions;
+  its locators, keyboard, mouse, and frame actions share the narration queue.
+  Do not add guessed sleeps to make speech fit: the harness handles pacing.
+  When a
    caption names a specific control or value, box it with `rec.highlight()` /
    `rec.highlightTerm()` — a caption alone does not direct the eye (see
    `references/surfaces-map.md`). For a native window, drive it with
@@ -149,8 +157,15 @@ compose time.
 - **Single caption layer.** Never burn captions into the picture AND ship an
   SRT beside the video — players auto-load the SRT and stack two layers.
 - **Caption discipline.** Prompt captions before their action; result captions
-  only after the claimed state is asserted. >= 2s dwell per cue, cues never
-  overlap (overlapping SRT cues make libass stack them out of position).
+  only after the claimed state is asserted. Cues never overlap (overlapping
+  SRT cues make libass stack them out of position). Keep prompts whole-step.
+- **Narration fitness is not readability.** srt-dubber starts a take at the
+  cue start and allows at most 8% speedup; overflow inserts frozen-frame holds
+  and shifts later speech. Every cue must last at least
+  `words / narration_words_per_second / 1.08`. Capture waits full spoken time,
+  never the sped-up minimum. Slides must cover full speech plus measured reveal
+  time; lengthen the slide when the CLI prints a required duration. Check every
+  per-cue narration PASS/FAIL row and `validation.narration` in the report.
 - **Assert artifacts, not pixels.** ffprobe the produced MP4, stat the files,
   check exit codes. UI text can lie; files don't.
 - **Record provenance.** Synthesized test inputs (fixture audio, generated
