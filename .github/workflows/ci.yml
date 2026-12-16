@@ -83,6 +83,9 @@ jobs:
     - name: Install dependencies
       run: npm ci
 
+    - name: Install Chromium for recording regressions
+      run: npx playwright install --with-deps chromium
+
     - name: Fix line endings on Windows
       if: runner.os == 'Windows'
       run: |
