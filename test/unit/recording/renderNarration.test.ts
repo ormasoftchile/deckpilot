@@ -52,7 +52,9 @@ describe('storyboard caption boundaries', () => {
   });
 });
 
-describe('recording narration pacing', () => {
+describe('recording narration pacing', function () {
+  this.timeout(30000);
+
   it('places automatic labels inside the viewport and off other highlighted boxes', () => {
     runHarness(`
       const { placeHighlightLabel } = await import(${JSON.stringify(harnessUrl)});

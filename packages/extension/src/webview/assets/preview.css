@@ -301,6 +301,12 @@ body .preview-slide-body h2[data-heading-rule="on"] {
   align-items: center;
   justify-content: center;
 }
+.preview-slide-body .slide-layout-center {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
 .preview-slide-body .layout-columns {
   display: grid;
   grid-template-columns: 1fr 1fr;

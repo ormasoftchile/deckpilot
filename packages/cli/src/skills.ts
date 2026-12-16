@@ -19,7 +19,8 @@ export function installSkills(
   const installed: Record<string, string> = fs.existsSync(manifestPath) ? JSON.parse(fs.readFileSync(manifestPath, 'utf8')) : {};
   const historyPath = path.join(path.dirname(sourceRoot), 'skill-history.json');
   const history: Record<string, string[]> = fs.existsSync(historyPath) ? JSON.parse(fs.readFileSync(historyPath, 'utf8')) : {};
-  const hash = (file: string): string => createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+  const hash = (file: string): string => createHash('sha256')
+    .update(fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n')).digest('hex');
   const pending: Array<{ source: string; destination: string }> = [];
   const visit = (source: string, destination: string): void => {
     if (fs.lstatSync(destination, { throwIfNoEntry: false })?.isSymbolicLink()) {
@@ -39,7 +40,8 @@ export function installSkills(
         if (!fs.statSync(destination).isFile()) throw new Error(`Refusing existing non-file skill: ${destination}`);
         const currentHash = hash(destination);
         if (currentHash !== nextHash) {
-          if (installed[key] !== currentHash && !history[key]?.includes(currentHash)) {
+          if (installed[key] !== currentHash && !history[key]?.includes(currentHash)
+            && installed[key] !== createHash('sha256').update(fs.readFileSync(destination)).digest('hex')) {
             throw new Error(`Refusing to overwrite existing user-edited or unrecognized skill: ${destination}`);
           }
           pending.push({ source, destination });

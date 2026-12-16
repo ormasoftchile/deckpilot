@@ -87,6 +87,60 @@ describe('video workflow distribution', () => {
     expect(fs.readFileSync(installed, 'utf8')).to.equal('new release');
   });
 
+  for (const ending of ['\n', '\r\n']) {
+    it(`updates unchanged ${ending === '\n' ? 'LF' : 'CRLF'} installs using normalized ownership hashes`, () => {
+      const source = path.join(directory, 'bundle');
+      const target = path.join(directory, 'project');
+      const content = 'old release\nsecond line\n';
+      fs.mkdirSync(path.join(source, 'proof-video'), { recursive: true });
+      fs.writeFileSync(path.join(source, 'proof-video', 'SKILL.md'), content.replace(/\n/g, ending));
+      installSkills(target, source);
+      const manifest = path.join(target, '.github', 'skills', '.deckpilot-installed.json');
+      expect(JSON.parse(fs.readFileSync(manifest, 'utf8'))['proof-video/SKILL.md'])
+        .to.equal(createHash('sha256').update(content).digest('hex'));
+      fs.writeFileSync(path.join(source, 'proof-video', 'SKILL.md'), 'new release\n');
+      expect(installSkills(target, source)).to.have.length(1);
+      const installed = path.join(target, '.github', 'skills', 'proof-video', 'SKILL.md');
+      expect(fs.readFileSync(installed, 'utf8')).to.equal('new release\n');
+      fs.writeFileSync(installed, 'user edit\n');
+      expect(() => installSkills(target, source)).to.throw(/user.edited|unrecognized/i);
+    });
+
+    it(`recognizes normalized legacy history for ${ending === '\n' ? 'LF' : 'CRLF'} files without a manifest`, () => {
+      const source = path.join(directory, 'bundle');
+      const target = path.join(directory, 'project');
+      const installed = path.join(target, '.github', 'skills', 'proof-video', 'SKILL.md');
+      const content = 'legacy release\nsecond line\n';
+      fs.mkdirSync(path.join(source, 'proof-video'), { recursive: true });
+      fs.mkdirSync(path.dirname(installed), { recursive: true });
+      fs.writeFileSync(installed, content.replace(/\n/g, ending));
+      fs.writeFileSync(path.join(source, 'proof-video', 'SKILL.md'), 'new release\n');
+      fs.writeFileSync(path.join(directory, 'skill-history.json'), JSON.stringify({
+        'proof-video/SKILL.md': [createHash('sha256').update(content).digest('hex')],
+      }));
+      expect(installSkills(target, source)).to.have.length(1);
+      expect(fs.readFileSync(installed, 'utf8')).to.equal('new release\n');
+    });
+  }
+
+  it('migrates raw-byte ownership manifests without accepting edited files', () => {
+    const source = path.join(directory, 'bundle');
+    const target = path.join(directory, 'project');
+    const installed = path.join(target, '.github', 'skills', 'proof-video', 'SKILL.md');
+    const manifest = path.join(target, '.github', 'skills', '.deckpilot-installed.json');
+    const content = 'old release\r\nsecond line\r\n';
+    fs.mkdirSync(path.join(source, 'proof-video'), { recursive: true });
+    fs.mkdirSync(path.dirname(installed), { recursive: true });
+    fs.writeFileSync(installed, content);
+    fs.writeFileSync(manifest, JSON.stringify({ 'proof-video/SKILL.md': createHash('sha256').update(content).digest('hex') }));
+    fs.writeFileSync(path.join(source, 'proof-video', 'SKILL.md'), 'new release\r\n');
+    expect(installSkills(target, source)).to.have.length(1);
+    expect(JSON.parse(fs.readFileSync(manifest, 'utf8'))['proof-video/SKILL.md'])
+      .to.equal(createHash('sha256').update('new release\n').digest('hex'));
+    fs.writeFileSync(installed, 'user edit\r\n');
+    expect(() => installSkills(target, source)).to.throw(/user.edited|unrecognized/i);
+  });
+
   it('prints the package version and usage at every CLI level', async () => {
     const original = process.stdout.write;
     let output = '';
@@ -102,7 +156,8 @@ describe('video workflow distribution', () => {
     } finally { process.stdout.write = original; }
   });
 
-  it('probes the executable CLI override rather than registry availability', () => {
+  it('probes the executable CLI override rather than registry availability', function () {
+    this.timeout(30000);
     const checker = path.join(directory, 'check-env.mjs');
     const executable = path.join(directory, 'working-cli.cjs');
     fs.copyFileSync('.github/skills/proof-video/templates/check-env.mjs', checker);

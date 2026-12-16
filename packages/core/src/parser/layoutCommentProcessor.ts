@@ -47,6 +47,8 @@ function getCloseHtml(name: DirectiveName): string {
  * @returns HTML with comment markers replaced by layout div/details wrappers
  */
 export function processLayoutComments(html: string): string {
+  const centerSlide = /<!--\s*layout:\s*center\s*-->/.test(html);
+  html = html.replace(/<!--\s*layout:\s*center\s*-->/g, '');
   const LOOSE =
     /<!--\s*(\/?)(?:\s*)(center|columns|left|right|group|advanced|optional)(?:\s*)-->/g;
 
@@ -65,5 +67,5 @@ export function processLayoutComments(html: string): string {
   }
 
   result += html.slice(lastIndex);
-  return result;
+  return centerSlide ? `<div class="slide-layout-center">${result}</div>` : result;
 }

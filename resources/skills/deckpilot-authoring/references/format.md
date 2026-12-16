@@ -49,7 +49,7 @@ Layouts are HTML comments that wrap a region of the slide. They nest.
 
 | Layout | Purpose |
 |--------|---------|
-| `<!-- center -->...<!-- /center -->` | Vertically + horizontally centered. Use for title slides and section dividers. |
+| `<!-- center -->...<!-- /center -->` | Centers a region vertically + horizontally within its available space. Does not include an earlier slide heading. |
 | `<!-- columns -->` with `<!-- left -->` / `<!-- right -->` inside | Two-column layout. Pair code with explanation. |
 | `<!-- advanced -->...<!-- /advanced -->` | Collapsed by default; audience clicks to expand. Use for optional deep-dives. |
 | `<!-- optional -->...<!-- /optional -->` | Visible but visually marked as skippable. |
@@ -57,7 +57,30 @@ Layouts are HTML comments that wrap a region of the slide. They nest.
 
 > **Heading caveat:** A layout wrapper must **not** contain a slide-splitting heading (`#` or `##`). Those headings start a new slide, which splits the wrapper across two slides and orphans the opening comment. Inside a wrapper, use `###`+ (h3 and deeper) for headings. To give a slide a title, put the `#`/`##` heading first, then open the wrapper below it.
 
-Example:
+### Title slides and section dividers
+
+Put `<!-- layout: center -->` after the slide heading to center the **whole slide**,
+including the heading and subtitle. This is a slide-level directive, not a
+container: it needs no closing comment and applies only to its own slide.
+
+```markdown
+# My Talk
+
+<!-- layout: center -->
+
+A short subtitle
+
+# Next slide
+
+Normal slide content
+```
+
+The heading and subtitle center together, including when the subtitle is inside
+an optional `<!-- center -->...<!-- /center -->` region. Do not put the opening
+directive before the heading: heading-based splitting would attach it to the
+previous slide.
+
+### Columns
 
 ```markdown
 <!-- columns -->
