@@ -1,6 +1,6 @@
 {
   "name": "@cristianormazabal/deckpilot-render",
-  "version": "0.14.6",
+  "version": "0.14.7",
   "description": "Deckpilot render: headless deck capture and proof-video composition.",
   "license": "MIT",
   "main": "./dist/index.js",
