@@ -5,6 +5,7 @@ import * as fs from 'fs';
 const SKILLS_SUBDIR = path.join('resources', 'skills');
 const TARGET_SUBDIR = path.join('.github', 'skills');
 const SKILL_BUNDLE_DIRNAME = 'deckpilot-authoring';
+const SKILL_BUNDLE_DIRNAMES = [SKILL_BUNDLE_DIRNAME, 'proof-video'];
 const OFFERED_KEY = 'deckPilot.authoringSkillsOffered';
 
 const EXCLUDE_MARKER_BEGIN = '# >>> deckpilot authoring skills (managed) >>>';
@@ -76,8 +77,8 @@ async function resolveGitInfoExclude(workspaceRoot: string): Promise<string | un
 async function excludeFromGitTracking(workspaceRoot: string): Promise<void> {
     const excludeFile = await resolveGitInfoExclude(workspaceRoot);
     if (!excludeFile) return;
-    const pattern = `${TARGET_SUBDIR.split(path.sep).join('/')}/${SKILL_BUNDLE_DIRNAME}/`;
-    const block = [EXCLUDE_MARKER_BEGIN, pattern, EXCLUDE_MARKER_END].join('\n');
+    const patterns = SKILL_BUNDLE_DIRNAMES.map(name => `${TARGET_SUBDIR.split(path.sep).join('/')}/${name}/`);
+    const block = [EXCLUDE_MARKER_BEGIN, ...patterns, EXCLUDE_MARKER_END].join('\n');
     const existing = (await readIfExists(excludeFile)) ?? '';
     const blockRe = new RegExp(
         `${EXCLUDE_MARKER_BEGIN.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[\\s\\S]*?${EXCLUDE_MARKER_END.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`,
@@ -191,7 +192,7 @@ export async function installAuthoringSkills(context: vscode.ExtensionContext): 
 
     const target = path.join(TARGET_SUBDIR, SKILL_BUNDLE_DIRNAME, 'SKILL.md');
     const action = await vscode.window.showInformationMessage(
-        `Deckpilot: installed ${total} authoring skill file(s) under ${TARGET_SUBDIR}/. Ask Copilot to "create a deck" or "convert this markdown to a deck" to use them.`,
+        `Deckpilot: installed ${total} authoring and video skill file(s) under ${TARGET_SUBDIR}/. Ask Copilot to "create a deck" or "make a video mixing slides and a highlighted demo".`,
         'Open SKILL.md'
     );
     if (action === 'Open SKILL.md') {

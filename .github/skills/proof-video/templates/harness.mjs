@@ -27,7 +27,6 @@ import * as path from 'node:path';
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright';
-import { startTerm } from './term.mjs';
 import {
   actAndVerify, readElement, waitFor, exists as uiExistsProbe, runWinapp,
 } from './winapp.mjs';
@@ -174,9 +173,7 @@ export function buildSrt(cues) {
  * via raw CDP screencast (frames carry timestamps).
  */
 export const VIDEO_CLOCK_OFFSET_MS = -120;
-const MIN_DWELL_MS = 2000;
 const CUT_BEFORE_NEXT_MS = 250;
-const MAX_DWELL_MS = 5000;
 
 /** Wall-clock caption events -> video-timeline cues (never overlapping). */
 export function cuesFromEvents(events, durationMs) {
@@ -184,17 +181,22 @@ export function cuesFromEvents(events, durationMs) {
     const next = events[i + 1];
     const startMs = Math.max(0, Math.round(c.atMs + VIDEO_CLOCK_OFFSET_MS));
     const nextStartMs = next ? Math.max(0, Math.round(next.atMs + VIDEO_CLOCK_OFFSET_MS)) : durationMs;
-    const ceiling = Math.min(startMs + MAX_DWELL_MS, durationMs);
-    let endMs = Math.min(nextStartMs - CUT_BEFORE_NEXT_MS, ceiling);
-    if (endMs - startMs < MIN_DWELL_MS) {
-      endMs = Math.min(startMs + MIN_DWELL_MS, nextStartMs - 50, durationMs);
-    }
-    return { startMs, endMs: Math.max(Math.min(endMs, durationMs), startMs + 300), text: c.text };
+    const endMs = Math.min(nextStartMs - (next ? CUT_BEFORE_NEXT_MS : 0), durationMs);
+    if (endMs <= startMs) throw new Error('Caption events are too close; record with narration pacing enabled.');
+    return { startMs, endMs, text: c.text };
   });
 }
 
 export class ScenarioRunner {
-  constructor({ id, rootDir }) {
+  constructor({ id, rootDir, narrationWordsPerSecond = Number(process.env.DECKPILOT_NARRATION_WORDS_PER_SECOND ?? 2.3), clock }) {
+    if (!Number.isFinite(narrationWordsPerSecond) || narrationWordsPerSecond <= 0) {
+      throw new Error('narrationWordsPerSecond must be a positive finite number');
+    }
+    this.narrationWordsPerSecond = narrationWordsPerSecond;
+    this.clock = clock ?? { now: () => Date.now(), sleep: ms => new Promise(resolve => setTimeout(resolve, ms)) };
+    this._narrationUntil = 0;
+    this._queue = Promise.resolve();
+    this._pacedObjects = new WeakMap();
     this.id = id;
     this.rootDir = rootDir;
     this.segDir = path.join(rootDir, 'segments', id);
@@ -218,8 +220,64 @@ export class ScenarioRunner {
 
   /** Caption with recording-relative timestamp (from recording start). */
   cap(text) {
-    this.captionEvents.push({ atMs: Date.now() - this.t0, text });
+    this._enqueue(() => {
+      const now = this.clock.now();
+      const words = text.replace(/<!--[\s\S]*?-->/g, '').split(/\s+/).filter(word => /[A-Za-z0-9]/.test(word)).length;
+      this.captionEvents.push({ atMs: now - this.t0, text });
+      this._narrationUntil = now + Math.ceil(words / this.narrationWordsPerSecond * 1000) + CUT_BEFORE_NEXT_MS;
+    });
     return this;
+  }
+
+  _enqueue(action) {
+    const queued = this._queue.then(async () => {
+      while (this.clock.now() < this._narrationUntil) {
+        await this.clock.sleep(this._narrationUntil - this.clock.now());
+      }
+      return action();
+    });
+    this._queue = queued;
+    return queued;
+  }
+
+  async _waitForNarration() {
+    await this._enqueue(() => {});
+  }
+
+  _pacePage(object) {
+    if (!object) return object;
+    if (Array.isArray(object)) return object.map(item => this._pacePage(item));
+    if (this._pacedObjects.has(object)) return this._pacedObjects.get(object);
+    const actions = new Set([
+      'goto', 'reload', 'goBack', 'goForward', 'setContent', 'click', 'dblclick', 'tap', 'fill',
+      'type', 'press', 'pressSequentially', 'check', 'uncheck', 'setChecked', 'selectOption',
+      'setInputFiles', 'clear', 'focus', 'blur', 'hover', 'dragTo', 'dragAndDrop', 'dispatchEvent',
+      'evaluate', 'evaluateHandle', 'addScriptTag', 'addStyleTag', 'emulateMedia', 'setViewportSize',
+      'bringToFront', 'close', 'down', 'up', 'move', 'wheel', 'insertText', 'touchStart', 'touchMove', 'touchEnd',
+    ]);
+    const builders = new Set([
+      'locator', 'getByAltText', 'getByLabel', 'getByPlaceholder', 'getByRole', 'getByTestId',
+      'getByText', 'getByTitle', 'first', 'last', 'nth', 'filter', 'and', 'or', 'frameLocator',
+      'frame', 'mainFrame', 'frames', 'contentFrame', 'ownerFrame', '$', '$$', 'waitForSelector',
+      'elementHandle', 'elementHandles', 'all', 'childFrames', 'page', 'asElement',
+    ]);
+    const proxy = new Proxy(object, {
+      get: (target, property) => {
+        const value = Reflect.get(target, property, target);
+        if (['keyboard', 'mouse', 'touchscreen'].includes(property)) return this._pacePage(value);
+        if (typeof value !== 'function') return value;
+        if (actions.has(property)) return (...args) => this._enqueue(() => value.apply(target, args));
+        return (...args) => {
+          const result = value.apply(target, args);
+          if (builders.has(property)) {
+            return result?.then ? result.then(item => this._pacePage(item)) : this._pacePage(result);
+          }
+          return result === target ? proxy : result;
+        };
+      },
+    });
+    this._pacedObjects.set(object, proxy);
+    return proxy;
   }
 
   /** Soft assertion: records expected/actual, never throws on mismatch. */
@@ -288,7 +346,7 @@ export class ScenarioRunner {
       : target;
     if (!rect) throw new Error(`highlight: no element matches ${JSON.stringify(target)}`);
     const id = 'pfh-' + Math.random().toString(36).slice(2, 9);
-    await this.page.evaluate(({ id, rect, color, label, pulse }) => {
+    await this.page.evaluate(({ id, rect, color, label, pulse, selector }) => {
       const box = document.createElement('div');
       box.id = id;
       box.className = 'pf-region' + (pulse ? ' pf-region-pulse' : '');
@@ -305,7 +363,23 @@ export class ScenarioRunner {
         box.appendChild(chip);
       }
       document.documentElement.appendChild(box);
-    }, { id, rect, color, label, pulse });
+      if (selector) {
+        const follow = () => {
+          if (!box.isConnected) return;
+          const element = document.querySelector(selector);
+          const bounds = element?.getBoundingClientRect();
+          box.style.display = bounds?.width && bounds?.height ? '' : 'none';
+          if (bounds) {
+            box.style.left = `${bounds.left - 6}px`;
+            box.style.top = `${bounds.top - 6}px`;
+            box.style.width = `${bounds.width + 12}px`;
+            box.style.height = `${bounds.height + 12}px`;
+          }
+          requestAnimationFrame(follow);
+        };
+        requestAnimationFrame(follow);
+      }
+    }, { id, rect, color, label, pulse, selector: typeof target === 'string' ? target : undefined });
     const clear = () => this.page.evaluate((i) => { document.getElementById(i)?.remove(); }, id);
     if (hold > 0) {
       await this.pause(hold);
@@ -389,6 +463,7 @@ export class ScenarioRunner {
 
   /** Run the native highlight tool, failing loud and informatively. */
   async _runNative(args) {
+    await this._waitForNarration();
     try {
       const { stdout, stderr } = await execFileAsync(WINHIGHLIGHT, args, {
         windowsHide: true,
@@ -481,6 +556,7 @@ export class ScenarioRunner {
    * tool that is missing or already gone is not an error here.
    */
   async clearNative() {
+    await this._waitForNarration();
     this._nativeOverlay = null;
     try {
       await this._runNative(nativeHighlightArgs({ clear: true }));
@@ -520,6 +596,7 @@ export class ScenarioRunner {
    *        expect: { element: <sel>, toBe, contains?, property? } | { element } | { element, gone }
    */
   async uiAct(name, opts) {
+    await this._waitForNarration();
     const result = await actAndVerify({ name, ...opts });
     this.assertions.push({
       name: result.name,
@@ -592,7 +669,7 @@ export class ScenarioRunner {
     // makes the demos usable in CI, where there is no interactive desktop to
     // capture and no GPU for Windows Graphics Capture.
     if (this.verifyOnly) {
-      if (!this.t0) this.t0 = Date.now();
+      if (!this.t0) this.t0 = this.clock.now();
       this.captureSource = 'none (--verify-only)';
       return null;
     }
@@ -631,7 +708,7 @@ export class ScenarioRunner {
     this.screenCapture = { proc, out, exited, getStderr: () => stderr, title };
     // Start the caption clock: a native scenario never calls launch(), so without
     // this every caption would be timestamped against epoch 0.
-    if (!this.t0) this.t0 = Date.now();
+    if (!this.t0) this.t0 = this.clock.now();
     // Let ffmpeg open the capture device before the scenario moves anything.
     await this.pause(400);
     // Fail loud on a capture that died immediately (bad device, bad region,
@@ -683,6 +760,7 @@ export class ScenarioRunner {
    * genuine ANSI output rendered by xterm.js in the recorded page.
    */
   async launchTerm({ cmd, args = [], cwd, env = {}, fontSize = 22, url }) {
+    const { startTerm } = await import('./term.mjs');
     await fs.mkdir(this.segDir, { recursive: true });
     this.term = await startTerm({ cmd, args, cwd, env, fontSize });
     await this._openPage(url ?? this.term.pageUrl);
@@ -698,8 +776,8 @@ export class ScenarioRunner {
     // Caption clock starts an instant BEFORE the page exists: Playwright's
     // recording begins at page creation, so recording-relative caption times
     // line up with the video timeline within ~1 frame of page startup.
-    this.t0 = Date.now();
-    this.page = await this.context.newPage();
+    this.t0 = this.clock.now();
+    this.page = this._pacePage(await this.context.newPage());
     await this.page.addInitScript(CURSOR_JS);
     this.consoleErrors = [];
     this.page.on('console', (msg) => { if (msg.type() === 'error') this.consoleErrors.push(msg.text()); });
@@ -746,6 +824,7 @@ export class ScenarioRunner {
 
   /** Run a CLI command outside the UI; capture exit code + output. */
   async execFile(cmd, args, opts = {}) {
+    await this._waitForNarration();
     try {
       const { stdout, stderr } = await execFileAsync(cmd, args, { windowsHide: true, maxBuffer: 32 * 1024 * 1024, ...opts });
       return { code: 0, stdout, stderr };
@@ -756,10 +835,7 @@ export class ScenarioRunner {
 
   /** Pause for human comprehension; the video is for a reviewer. */
   async pause(ms) {
-    // Native-window scenarios have no Playwright page — fall back to a timer so
-    // the same scenario code works for both capture paths.
-    if (this.page) await this.page.waitForTimeout(ms);
-    else await new Promise((r) => setTimeout(r, ms));
+    await this.clock.sleep(ms);
     return this;
   }
 
@@ -769,7 +845,8 @@ export class ScenarioRunner {
    *   <segDir>/report.json (assertions + facts + provenance).
    */
   async finish({ note, takeSource } = {}) {
-    this.tEnd = Date.now();
+    await this._waitForNarration();
+    this.tEnd = this.clock.now();
     // Never leave a native overlay behind, whatever the scenario did.
     await this.clearNative();
 
@@ -824,6 +901,7 @@ export class ScenarioRunner {
       recordedSpanMs: this.tEnd - this.t0,
       videoDurationMs: videoMs,
       captionEvents: this.captionEvents,
+      narrationWordsPerSecond: this.narrationWordsPerSecond,
       assertions: this.assertions,
       facts: this.facts,
       consoleErrors: this.consoleErrors,

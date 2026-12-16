@@ -1,9 +1,15 @@
 ---
-description: Produce an evidence-based proof video (Deckpilot slides + recorded app demo + captions) for a feature or bug fix
+description: Make a demo or proof video mixing Deckpilot slides, highlighted Playwright recordings, and unified SRT subtitles for later voiceover
 mode: agent
 ---
 
-Make a proof video for the change on this branch.
+Make the requested demo video: Deckpilot slides mixed with highlighted app
+recordings and one common narrative in synchronized SRT, ready for later
+voiceover with srt-dubber. Use the supplied deck, app, and conversation context.
+Ask only for essential missing details, then execute the workflow through final
+MP4 and SRT delivery. Do not require narration recording or a code change.
+For an ordinary demo, derive checks from the requested workflow; use the branch
+diff only when the user asks for proof of a change.
 
 Read `.github/skills/proof-video/SKILL.md` first — Quickstart is at the top and
 the full workflow follows. Do not improvise a new pipeline; the one in that
@@ -14,7 +20,7 @@ Work in `proof/`. Then:
 1. **Check what is installed.** `node proof/check-env.mjs` prints every
    dependency and the exact install command for what is missing. Most failures
    are a missing ffmpeg, Playwright Chromium, or the Deckpilot render surface.
-2. **Derive acceptance criteria from the diff.** Each one objectively checkable:
+2. **Derive checks from the requested demo (or the diff for a proof video).** Each one objectively checkable:
    a file on disk, a UI/terminal state, an exit code, an ffprobe measurement.
    Write them into the storyboard `meta`.
 3. **Pick the capture surface from what the app *is*.** If it has a browser core

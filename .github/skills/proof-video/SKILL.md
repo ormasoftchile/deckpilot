@@ -1,9 +1,56 @@
 ---
-name: Proof Video
-description: Produce an evidence-based proof video for a feature or bug fix under agent development - storyboard, executable Playwright demo scenarios with real assertions, headless Deckpilot slide segments, composed and validated into a proof video with captions. Use when the user asks for a proof video, evidence video, verification demo, or visual proof of a change.
+name: proof-video
+description: 'Create a demo video mixing slide decks and Playwright recordings with highlighting rectangles and synchronized SRT subtitles for later voiceover with srt-dubber. Use for "make a video", "record a demo video", "turn this deck into a video", "mix slides and demos", "video and subtitles", proof videos, evidence videos, and verification demos. Works in Copilot CLI and VS Code agent chat.'
 ---
 
 # Proof Video
+
+## Ordinary demo requests: deliver the video
+
+This workflow works in Copilot CLI and VS Code agent chat using terminal tools;
+it does not require VS Code presentation commands. An ordinary demo does not
+require a code change, branch diff, or bug fix. Do not send the user to the
+interactive Auto-Record or Record Narration commands. No voice or narration recording is required.
+Deliver a silent MP4 and one synchronized SRT for later voiceover in srt-dubber.
+
+1. Use the supplied deck, app URL or launch command, prior conversation, and
+  requested demonstration. Ask only for essential missing details: which app
+  or deck if ambiguous, which workflow to demonstrate if not inferable, or
+  access that genuinely blocks execution. Never request passwords or tokens
+  in chat. Default to English, 1920x1080 at 30 fps, roughly 60-90 seconds,
+  and concise explanatory slides. State assumptions and proceed; do not make
+  the user design the pipeline or repeat information already supplied.
+2. Plan one common narrative across explanation and demonstration. Preserve a
+  supplied deck; choose its relevant slides without rewriting it unless asked.
+  If no deck was supplied, author concise `.deck.md` slides. Use the adjacent
+  `deckpilot-authoring` skill for syntax. Reuse supplied narration cues as the
+  narrative source, mapping them into storyboard captions; the renderer does
+  not automatically import sidecar narration. Keep subtitle prose natural to
+  speak aloud, with enough reading and future voiceover time. Default to
+  `meta.narration_words_per_second: 2.3`. The harness enforces full spoken
+  time before another caption, visual action, highlight, or recording stop.
+3. Use the existing Playwright demo workflow, not a mock UI. Reuse working
+  scenarios when available. Bundle each recording and its segment-relative
+  SRT as described in `references/storyboard-schema.md`. Use
+  `templates/harness.mjs` when a recorder is needed: `rec.highlight()` paints
+  rectangles inside the recorded page. Highlight the control or result being
+  discussed, verify the expected visible result, then describe it. Never
+  synthesize demo results or use slide screenshots as the app demonstration.
+4. Interleave those packages and slide segments in `storyboard.yaml`, with
+  slide captions anchored using `slide:`. Follow the workflow below to render
+  and compose. Derive checks from the requested demo, not a branch diff; the
+  diff-based step below applies only to proof-of-change requests. Run the
+  actual commands, repair failures, and continue until outputs exist. Do not
+  stop at a plan, sample prompt, or instructions for the user to run.
+5. Inspect frames at slide, demo, highlight, and caption boundaries. Check the
+  report, subtitle order and bounds, actual video duration, and visible
+  caption/action agreement. Embedded-track/SRT equality alone does not prove
+  agreement with UI actions. Deliver links to `proof.mp4`, `proof.srt`, the
+  report, and the regeneration command. Leave captions removable, not burned
+  in. The MP4 and SRT are the handoff to srt-dubber; dubbing is a later task
+  unless explicitly requested. Report concrete blockers and failed checks.
+
+## Proof-of-change requests
 
 Turn a change into **claims + evidence + presentation**. The diff becomes
 acceptance criteria (claims); executable scenarios exercise the REAL system and
@@ -75,7 +122,13 @@ compose time.
 4. **Write demo scenarios** from `templates/`. Each scenario runs the real app,
    establishes deterministic initial conditions, exercises the feature,
    asserts behavior (UI AND artifacts), records video, and emits a **segment
-   package**. Caption prompts before actions, results after assertions. When a
+  package**. Caption prompts before actions, results after assertions. Write
+  one whole-step prompt, not several tiny imperative cues. The caption stays
+  through the action until the next caption (minus a 250ms gap); no five-second
+  cap applies. Use the harness-returned page for raw Playwright interactions;
+  its locators, keyboard, mouse, and frame actions share the narration queue.
+  Do not add guessed sleeps to make speech fit: the harness handles pacing.
+  When a
    caption names a specific control or value, box it with `rec.highlight()` /
    `rec.highlightTerm()` — a caption alone does not direct the eye (see
    `references/surfaces-map.md`). For a native window, drive it with
@@ -104,8 +157,15 @@ compose time.
 - **Single caption layer.** Never burn captions into the picture AND ship an
   SRT beside the video — players auto-load the SRT and stack two layers.
 - **Caption discipline.** Prompt captions before their action; result captions
-  only after the claimed state is asserted. >= 2s dwell per cue, cues never
-  overlap (overlapping SRT cues make libass stack them out of position).
+  only after the claimed state is asserted. Cues never overlap (overlapping
+  SRT cues make libass stack them out of position). Keep prompts whole-step.
+- **Narration fitness is not readability.** srt-dubber starts a take at the
+  cue start and allows at most 8% speedup; overflow inserts frozen-frame holds
+  and shifts later speech. Every cue must last at least
+  `words / narration_words_per_second / 1.08`. Capture waits full spoken time,
+  never the sped-up minimum. Slides must cover full speech plus measured reveal
+  time; lengthen the slide when the CLI prints a required duration. Check every
+  per-cue narration PASS/FAIL row and `validation.narration` in the report.
 - **Assert artifacts, not pixels.** ffprobe the produced MP4, stat the files,
   check exit codes. UI text can lie; files don't.
 - **Record provenance.** Synthesized test inputs (fixture audio, generated

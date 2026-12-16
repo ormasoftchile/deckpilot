@@ -27,6 +27,7 @@ import {
   type DeckDiagnostic,
 } from './validate';
 import { runRenderVideo } from './render';
+import { runSkillsInstall } from './skills';
 import { validateSidecarSchema, SlideDiagnosticSeverity } from '@cristianormazabal/deckpilot-core/parser/deckValidator';
 import { getDiagnostics, DiagnosticSeverity } from '@cristianormazabal/deckpilot-language';
 
@@ -39,6 +40,10 @@ function printUsage(): void {
       'Deckpilot headless tooling',
       '',
       'Usage:',
+      '  deckpilot skills install [workspace-directory]',
+      '      Install authoring and video skills for Copilot CLI and VS Code agent',
+      '      chat. Includes recording templates; never overwrites customized files.',
+      '',
       '  deckpilot validate [--no-preflight] [--strict] [--json] <paths...>',
       '      Validate .deck.md / .deck.yaml decks and markdown docs (action blocks',
       '      and action: links). Prints file:line:col diagnostics. Exits 1 on errors',
@@ -46,7 +51,7 @@ function printUsage(): void {
       '      (files on disk, PATH commands, launch configs) — use for docs/examples.',
       '',
       '  deckpilot render video <storyboard.yaml> [--out <dir>]',
-      '      Render a proof video headlessly: Deckpilot deck segments are rendered',
+      '      Render a demo video headlessly: Deckpilot deck segments are rendered',
       '      through the real preview surface in Chromium, demo segment packages are',
       '      ingested, and everything is composed with a unified caption timeline',
       '      (embedded mov_text track + proof.srt; the picture is never modified).',
@@ -259,6 +264,14 @@ export async function run(argv: string[]): Promise<number> {
   }
 
   switch (command) {
+    case 'skills': {
+      const [subcommand, ...args] = rest;
+      if (subcommand !== 'install') {
+        process.stderr.write("deckpilot skills: expected 'install'\n");
+        return 2;
+      }
+      return runSkillsInstall(args);
+    }
     case 'validate':
       return runValidate(rest);
     case 'render': {

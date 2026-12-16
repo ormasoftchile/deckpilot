@@ -19,7 +19,8 @@
     }
   },
   "scripts": {
-    "build": "tsc -b",
+    "build": "tsc -b && node ../../scripts/prepare-video-assets.mjs --cli",
+    "prepack": "npm run build",
     "clean": "rimraf dist"
   },
   "dependencies": {

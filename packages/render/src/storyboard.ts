@@ -73,6 +73,7 @@ export interface StoryboardManifest {
     resolution?: string;
     fps?: number;
     audio?: string;
+    narration_words_per_second?: number;
     duration_target_sec?: [number, number];
   };
   segments: StoryboardSegment[];
@@ -116,8 +117,9 @@ export function captionsToCues(
     // Hold the cue until the next one takes over; the last one runs to the end
     // of the segment so there is no trailing gap while the slide is still up.
     const rawEndMs = next ? startMsFor(next) - 250 : segmentMs;
-    const endMs = Math.max(rawEndMs, startMs + 2000); // readable dwell floor
-    return { startMs, endMs: Math.min(endMs, segmentMs), text: c.text };
+    const endMs = Math.min(rawEndMs, segmentMs);
+    if (endMs <= startMs) throw new Error(`caption "${c.text}" has no time before the next caption or segment end`);
+    return { startMs, endMs, text: c.text };
   });
 }
 
@@ -127,6 +129,10 @@ export function validateManifest(m: unknown): string[] {
   const man = m as StoryboardManifest;
   if (!man || typeof man !== 'object') return ['storyboard must be a YAML object'];
   if (!man.meta?.title) errors.push('meta.title is required');
+  const narrationRate = man.meta?.narration_words_per_second;
+  if (narrationRate !== undefined && !(typeof narrationRate === 'number' && Number.isFinite(narrationRate) && narrationRate > 0)) {
+    errors.push('meta.narration_words_per_second must be a positive finite number');
+  }
   if (!Array.isArray(man.segments) || man.segments.length === 0) {
     errors.push('segments must be a non-empty array');
     return errors;
