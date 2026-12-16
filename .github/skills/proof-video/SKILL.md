@@ -28,7 +28,8 @@ Deliver a silent MP4 and one synchronized SRT for later voiceover in srt-dubber.
   not automatically import sidecar narration. Keep subtitle prose natural to
   speak aloud, with enough reading and future voiceover time. Default to
   `meta.narration_words_per_second: 2.3`. The harness enforces full spoken
-  time before another caption, visual action, highlight, or recording stop.
+  time before the next step or recording stop. Actions inside `rec.step()`
+  run during their caption; standalone `cap()` retains its paced behavior.
 3. Use the existing Playwright demo workflow, not a mock UI. Reuse working
   scenarios when available. Bundle each recording and its segment-relative
   SRT as described in `references/storyboard-schema.md`. Use
@@ -122,16 +123,28 @@ compose time.
 4. **Write demo scenarios** from `templates/`. Each scenario runs the real app,
    establishes deterministic initial conditions, exercises the feature,
    asserts behavior (UI AND artifacts), records video, and emits a **segment
-  package**. Caption prompts before actions, results after assertions. Write
+  package**. Use `await rec.step(text, async () => { ... })` for demo steps:
+  it waits for previous speech, starts this caption, and runs its action at
+  once. Assert the visible result inside the action. Use standalone `cap()`
+  for result captions after assertions; it keeps its narration barrier. Write
   one whole-step prompt, not several tiny imperative cues. The caption stays
   through the action until the next caption (minus a 250ms gap); no five-second
   cap applies. Use the harness-returned page for raw Playwright interactions;
   its locators, keyboard, mouse, and frame actions share the narration queue.
   Do not add guessed sleeps to make speech fit: the harness handles pacing.
-  When a
-   caption names a specific control or value, box it with `rec.highlight()` /
+  After launch and an explicit ready-state assertion, call `await rec.startClock()`
+  before the first caption or highlight. It removes the loading prefix from
+  the video and shifts the SRT by the same amount, preserving the raw capture.
+  `rec.launch({ url, setup, contextOptions })` runs
+  `setup({ page, context })` before the first navigation; install routes there.
+  Pass context options such as `storageState` for deterministic initial state.
+  When a caption names a specific control or value, box it with `rec.highlight()` /
    `rec.highlightTerm()` — a caption alone does not direct the eye (see
-   `references/surfaces-map.md`). For a native window, drive it with
+   `references/surfaces-map.md`). For page highlights, use
+   `labelPosition: 'inside' | 'below' | 'auto'` (default `auto`). Auto keeps
+   the label within the viewport and away from other highlight boxes and
+   labels; if no position fits, it hides the label rather than overlapping.
+   For a native window, drive it with
    `rec.uiAct(name, { action, expect, notAlready: true })` - it sends the input
    **and** blocks until the app's own state matches, then reads it back. Bare
    input is deliberately not exposed: an action and its expected effect are one
@@ -156,7 +169,7 @@ compose time.
 
 - **Single caption layer.** Never burn captions into the picture AND ship an
   SRT beside the video — players auto-load the SRT and stack two layers.
-- **Caption discipline.** Prompt captions before their action; result captions
+- **Caption discipline.** Start prompts with their action using `rec.step()`; result captions
   only after the claimed state is asserted. Cues never overlap (overlapping
   SRT cues make libass stack them out of position). Keep prompts whole-step.
 - **Narration fitness is not readability.** srt-dubber starts a take at the

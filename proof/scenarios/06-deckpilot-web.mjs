@@ -35,7 +35,7 @@ export async function run({ id = '06-deckpilot-web' } = {}) {
 
   // --- 2. Open a deck: the presentation renders. ---
   rec.cap('Opening a deck renders the presentation.');
-  const target = items.find(async () => true) ?? items[0];
+  const target = items.find(item => item !== null);
   await target.click();
   await rec.pause(2200);
   const slideText = (await page.textContent('#slide-content'))?.trim() ?? '';
@@ -73,8 +73,7 @@ export async function run({ id = '06-deckpilot-web' } = {}) {
 if (process.argv[1]?.endsWith('06-deckpilot-web.mjs')) {
   run()
     .then((r) => {
-      console.log(`\nvideo:     ${r.videoFile}`);
-      console.log(`captions:  ${r.subtitleFile}`);
+      console.log(`\nsegment:   ${r.id}`);
       console.log(`capture:   ${r.captureSource}`);
       console.log(`duration:  ${(r.videoDurationMs / 1000).toFixed(2)}s`);
       for (const a of r.assertions) console.log(`  ${a.passed ? 'PASS' : 'FAIL'}  ${a.name}  ${a.detail ?? ''}`);

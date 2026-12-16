@@ -26,6 +26,7 @@ import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { chromium } from 'playwright';
 import {
   actAndVerify, readElement, waitFor, exists as uiExistsProbe, runWinapp,
@@ -72,6 +73,26 @@ export function nativeHighlightArgs(opts = {}) {
   return args;
 }
 
+export function placeHighlightLabel({ box, label, viewport, obstacles = [], position = 'auto' }) {
+  if (!['inside', 'below', 'auto'].includes(position)) throw new Error('labelPosition must be inside, below, or auto');
+  const inside = { x: box.x + 8, y: box.y + 8 };
+  const below = { x: box.x, y: box.y + box.height + 8 };
+  const clamp = point => ({
+    x: Math.max(0, Math.min(point.x, viewport.width - label.width)),
+    y: Math.max(0, Math.min(point.y, viewport.height - label.height)),
+  });
+  if (position !== 'auto') return clamp(position === 'inside' ? inside : below);
+  if (label.width > viewport.width || label.height > viewport.height) return null;
+  const candidates = [inside, below, { x: box.x, y: box.y - label.height - 8 }];
+  const horizontal = [0, viewport.width - label.width, ...obstacles.flatMap(rect => [rect.x - label.width - 8, rect.x + rect.width + 8])];
+  const vertical = [0, viewport.height - label.height, ...obstacles.flatMap(rect => [rect.y - label.height - 8, rect.y + rect.height + 8])];
+  for (const y of vertical) for (const x of horizontal) candidates.push({ x, y });
+  return candidates.map(clamp).find(point => obstacles.every(rect =>
+    point.x + label.width <= rect.x || point.x >= rect.x + rect.width ||
+    point.y + label.height <= rect.y || point.y >= rect.y + rect.height,
+  )) ?? null;
+}
+
 const CURSOR_CSS = `
   .pf-cursor { position: fixed; left: 0; top: 0; width: 22px; height: 22px;
     border: 2.5px solid #38bdf8; border-radius: 50%; background: rgba(56,189,248,.18);
@@ -96,7 +117,8 @@ const CURSOR_CSS = `
   .pf-region-label { position: absolute; left: 0; top: -30px; padding: 3px 10px;
     border-radius: 6px; background: rgba(56,189,248,.92); color: #06202e;
     font: 600 15px/1.35 ui-sans-serif, system-ui, sans-serif;
-    letter-spacing: .2px; white-space: nowrap; }
+    letter-spacing: .2px; width: max-content; max-width: calc(100vw - 16px);
+    box-sizing: border-box; white-space: normal; overflow-wrap: anywhere; }
 `;
 
 const CURSOR_JS = `
@@ -176,11 +198,11 @@ export const VIDEO_CLOCK_OFFSET_MS = -120;
 const CUT_BEFORE_NEXT_MS = 250;
 
 /** Wall-clock caption events -> video-timeline cues (never overlapping). */
-export function cuesFromEvents(events, durationMs) {
+export function cuesFromEvents(events, durationMs, clockOffsetMs = VIDEO_CLOCK_OFFSET_MS) {
   return events.map((c, i) => {
     const next = events[i + 1];
-    const startMs = Math.max(0, Math.round(c.atMs + VIDEO_CLOCK_OFFSET_MS));
-    const nextStartMs = next ? Math.max(0, Math.round(next.atMs + VIDEO_CLOCK_OFFSET_MS)) : durationMs;
+    const startMs = Math.max(0, Math.round(c.atMs + clockOffsetMs));
+    const nextStartMs = next ? Math.max(0, Math.round(next.atMs + clockOffsetMs)) : durationMs;
     const endMs = Math.min(nextStartMs - (next ? CUT_BEFORE_NEXT_MS : 0), durationMs);
     if (endMs <= startMs) throw new Error('Caption events are too close; record with narration pacing enabled.');
     return { startMs, endMs, text: c.text };
@@ -196,6 +218,7 @@ export class ScenarioRunner {
     this.clock = clock ?? { now: () => Date.now(), sleep: ms => new Promise(resolve => setTimeout(resolve, ms)) };
     this._narrationUntil = 0;
     this._queue = Promise.resolve();
+    this._stepScope = new AsyncLocalStorage();
     this._pacedObjects = new WeakMap();
     this.id = id;
     this.rootDir = rootDir;
@@ -210,6 +233,8 @@ export class ScenarioRunner {
     this.term = null;
     this.t0 = 0;
     this.tEnd = 0;
+    this.trimStartMs = 0;
+    this._captionOffsetMs = VIDEO_CLOCK_OFFSET_MS;
   }
 
   /** Free-form observed facts preserved in the segment report. */
@@ -220,16 +245,33 @@ export class ScenarioRunner {
 
   /** Caption with recording-relative timestamp (from recording start). */
   cap(text) {
-    this._enqueue(() => {
-      const now = this.clock.now();
-      const words = text.replace(/<!--[\s\S]*?-->/g, '').split(/\s+/).filter(word => /[A-Za-z0-9]/.test(word)).length;
-      this.captionEvents.push({ atMs: now - this.t0, text });
-      this._narrationUntil = now + Math.ceil(words / this.narrationWordsPerSecond * 1000) + CUT_BEFORE_NEXT_MS;
-    });
+    if (this._stepScope.getStore()?.active) throw new Error('Use a separate step for another caption.');
+    this._enqueue(() => this._beginCaption(text));
     return this;
   }
 
+  _beginCaption(text) {
+    const now = this.clock.now();
+    const words = text.replace(/<!--[\s\S]*?-->/g, '').split(/\s+/).filter(word => /[A-Za-z0-9]/.test(word)).length;
+    this.captionEvents.push({ atMs: now - this.t0, text });
+    this._narrationUntil = now + Math.ceil(words / this.narrationWordsPerSecond * 1000) + CUT_BEFORE_NEXT_MS;
+  }
+
+  step(text, action) {
+    if (this._stepScope.getStore()?.active) throw new Error('Steps cannot be nested.');
+    return this._enqueue(async () => {
+      this._beginCaption(text);
+      const scope = { active: true };
+      try {
+        return await this._stepScope.run(scope, () => action(this.page));
+      } finally {
+        scope.active = false;
+      }
+    });
+  }
+
   _enqueue(action) {
+    if (this._stepScope.getStore()?.active) return Promise.resolve().then(action);
     const queued = this._queue.then(async () => {
       while (this.clock.now() < this._narrationUntil) {
         await this.clock.sleep(this._narrationUntil - this.clock.now());
@@ -242,6 +284,21 @@ export class ScenarioRunner {
 
   async _waitForNarration() {
     await this._enqueue(() => {});
+  }
+
+  async startClock() {
+    return this._enqueue(() => {
+      if (this.captionEvents.length || this.highlights.length || this._clockStarted) {
+        throw new Error('Call startClock before any captions or highlights; the clock may already have started.');
+      }
+      if (!this.page && !this.screenCapture && !this.verifyOnly) throw new Error('Launch a recording before startClock.');
+      const now = this.clock.now();
+      const boundary = now - this.t0 + VIDEO_CLOCK_OFFSET_MS;
+      this.trimStartMs = Math.max(0, boundary);
+      this._captionOffsetMs = boundary - this.trimStartMs;
+      this.t0 = now;
+      this._clockStarted = true;
+    });
   }
 
   _pacePage(object) {
@@ -310,7 +367,8 @@ export class ScenarioRunner {
    * @param {object}  [opts]
    * @param {number}  [opts.hold=2500]  ms to keep it visible (0 = return at once).
    * @param {string}  [opts.color]      border/accent colour (default theme blue).
-   * @param {string}  [opts.label]      short chip drawn just above the box.
+  * @param {string}  [opts.label]      short chip associated with the box.
+  * @param {'inside'|'below'|'auto'} [opts.labelPosition='auto'] viewport-safe placement.
    * @param {boolean} [opts.pulse=true] gently animate so the eye is drawn to it.
    * @returns {Promise<{ id: string, clear: () => Promise<void> }>}
    */
@@ -325,6 +383,7 @@ export class ScenarioRunner {
    * not.
    */
   async _ensureOverlayStyles() {
+    await this.page.evaluate(`window.__pfPlaceHighlightLabel = ${placeHighlightLabel.toString()}; void 0;`);
     await this.page.evaluate((css) => {
       if (document.getElementById('pf-overlay-style')) return;
       const style = document.createElement('style');
@@ -334,7 +393,8 @@ export class ScenarioRunner {
     }, CURSOR_CSS);
   }
 
-  async highlight(target, { hold = 2500, color = '#38bdf8', label, pulse = true } = {}) {
+  async highlight(target, { hold = 2500, color = '#38bdf8', label, labelPosition = 'auto', pulse = true } = {}) {
+    if (!['inside', 'below', 'auto'].includes(labelPosition)) throw new Error('labelPosition must be inside, below, or auto');
     await this._ensureOverlayStyles();
     const rect = typeof target === 'string'
       ? await this.page.evaluate((sel) => {
@@ -346,7 +406,7 @@ export class ScenarioRunner {
       : target;
     if (!rect) throw new Error(`highlight: no element matches ${JSON.stringify(target)}`);
     const id = 'pfh-' + Math.random().toString(36).slice(2, 9);
-    await this.page.evaluate(({ id, rect, color, label, pulse, selector }) => {
+    await this.page.evaluate(({ id, rect, color, label, labelPosition, pulse, selector }) => {
       const box = document.createElement('div');
       box.id = id;
       box.className = 'pf-region' + (pulse ? ' pf-region-pulse' : '');
@@ -355,17 +415,18 @@ export class ScenarioRunner {
       box.style.top = `${rect.y - 6}px`;
       box.style.width = `${rect.width + 12}px`;
       box.style.height = `${rect.height + 12}px`;
+      let chip;
       if (label) {
-        const chip = document.createElement('div');
+        chip = document.createElement('div');
         chip.className = 'pf-region-label';
         chip.style.background = color;
         chip.textContent = label;
         box.appendChild(chip);
       }
       document.documentElement.appendChild(box);
-      if (selector) {
-        const follow = () => {
-          if (!box.isConnected) return;
+      const follow = () => {
+        if (!box.isConnected) return;
+        if (selector) {
           const element = document.querySelector(selector);
           const bounds = element?.getBoundingClientRect();
           box.style.display = bounds?.width && bounds?.height ? '' : 'none';
@@ -375,11 +436,30 @@ export class ScenarioRunner {
             box.style.width = `${bounds.width + 12}px`;
             box.style.height = `${bounds.height + 12}px`;
           }
-          requestAnimationFrame(follow);
-        };
+        }
+        if (chip) {
+          const bounds = box.getBoundingClientRect();
+          const size = chip.getBoundingClientRect();
+          const obstacles = [...document.querySelectorAll('.pf-region, .pf-region-label')]
+            .filter(element => element !== box && element !== chip && !box.contains(element))
+            .map(element => element.getBoundingClientRect())
+            .filter(bounds => bounds.width && bounds.height)
+            .map(bounds => ({ x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height }));
+          const point = window.__pfPlaceHighlightLabel({
+            box: { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height },
+            label: { width: size.width, height: size.height },
+            viewport: { width: innerWidth, height: innerHeight }, obstacles, position: labelPosition,
+          });
+          chip.style.visibility = point ? 'visible' : 'hidden';
+          if (point) {
+            chip.style.left = `${point.x - bounds.x - box.clientLeft}px`;
+            chip.style.top = `${point.y - bounds.y - box.clientTop}px`;
+          }
+        }
         requestAnimationFrame(follow);
-      }
-    }, { id, rect, color, label, pulse, selector: typeof target === 'string' ? target : undefined });
+      };
+      follow();
+    }, { id, rect, color, label, labelPosition, pulse, selector: typeof target === 'string' ? target : undefined });
     const clear = () => this.page.evaluate((i) => { document.getElementById(i)?.remove(); }, id);
     if (hold > 0) {
       await this.pause(hold);
@@ -748,10 +828,10 @@ export class ScenarioRunner {
    * Launch a WEB app scenario: static server + recorded Chromium page.
    * The server module is app-specific (see the Deckpilot skill's server.mjs).
    */
-  async launch({ server, url }) {
+  async launch({ server, url, setup, contextOptions }) {
     await fs.mkdir(this.segDir, { recursive: true });
     this.server = server;
-    await this._openPage(url ?? server.pageUrl ?? server.origin);
+    await this._openPage(url ?? server.pageUrl ?? server.origin, { setup, contextOptions });
     return this.page;
   }
 
@@ -767,11 +847,12 @@ export class ScenarioRunner {
     return this.page;
   }
 
-  async _openPage(url) {
+  async _openPage(url, { setup, contextOptions = {} } = {}) {
     this.browser = await chromium.launch();
     this.context = await this.browser.newContext({
+      ...contextOptions,
       viewport: { width: 1920, height: 1080 },
-      recordVideo: { dir: this.segDir, size: { width: 1920, height: 1080 } },
+      recordVideo: this.verifyOnly ? undefined : { dir: this.segDir, size: { width: 1920, height: 1080 } },
     });
     // Caption clock starts an instant BEFORE the page exists: Playwright's
     // recording begins at page creation, so recording-relative caption times
@@ -782,6 +863,8 @@ export class ScenarioRunner {
     this.consoleErrors = [];
     this.page.on('console', (msg) => { if (msg.type() === 'error') this.consoleErrors.push(msg.text()); });
     this.page.on('pageerror', (err) => this.consoleErrors.push(`pageerror: ${err.message}`));
+    if (setup) await setup({ page: this.page, context: this.context });
+    if (!this.verifyOnly) await this.page.screenshot();
     await this.page.goto(url, { waitUntil: 'networkidle' });
     if (this.term) {
       // xterm.js captures keys in its hidden textarea — focus it or
@@ -884,7 +967,21 @@ export class ScenarioRunner {
       ], { windowsHide: true });
       videoMs = Math.round(Number(JSON.parse(probeOut).format?.duration ?? 0) * 1000);
     }
-    const cues = cuesFromEvents(this.captionEvents, videoMs);
+    const rawVideoDurationMs = videoMs;
+    if (finalPath && this.trimStartMs > 0) {
+      const rawDir = path.join(this.rootDir, 'recordings', 'raw');
+      await fs.mkdir(rawDir, { recursive: true });
+      const rawPath = path.join(rawDir, path.basename(finalPath));
+      await fs.rename(finalPath, rawPath);
+      const codec = path.extname(finalPath) === '.webm'
+        ? ['-c:v', 'libvpx-vp9', '-deadline', 'realtime', '-cpu-used', '8', '-crf', '20', '-b:v', '0']
+        : ['-c:v', 'libx264', '-preset', 'fast', '-crf', '18', '-pix_fmt', 'yuv420p'];
+      await execFileAsync(FFMPEG, ['-v', 'error', '-y', '-ss', (this.trimStartMs / 1000).toFixed(3),
+        '-i', rawPath, '-map', '0:v:0', '-an', ...codec, finalPath], { windowsHide: true });
+      const { stdout } = await execFileAsync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'json', finalPath], { windowsHide: true });
+      videoMs = Math.round(Number(JSON.parse(stdout).format.duration) * 1000);
+    }
+    const cues = cuesFromEvents(this.captionEvents, videoMs, this._captionOffsetMs);
     await fs.writeFile(path.join(this.segDir, `${this.id}.srt`), buildSrt(cues), 'utf8');
 
     const report = {
@@ -900,6 +997,8 @@ export class ScenarioRunner {
       recordingEndEpochMs: this.tEnd,
       recordedSpanMs: this.tEnd - this.t0,
       videoDurationMs: videoMs,
+      rawVideoDurationMs,
+      trimStartMs: this.trimStartMs,
       captionEvents: this.captionEvents,
       narrationWordsPerSecond: this.narrationWordsPerSecond,
       assertions: this.assertions,

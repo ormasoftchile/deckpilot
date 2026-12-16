@@ -284,6 +284,9 @@ button { font-family: inherit; }
   border-bottom: 1px solid var(--dp-border);
   flex: 0 0 auto;
 }
+.dp-capture-stage .reveal .progress {
+  display: none !important;
+}
 .dp-viewer-title {
   font-size: 0.9rem;
   white-space: nowrap;

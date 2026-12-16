@@ -63,6 +63,17 @@ the SRT in the package is already on the video's timeline.
 
 ## Caption anchoring — use `slide:`, not `at:`
 
+`captions[].slide` is the zero-based **position within this segment's `slides`
+list**, not the slide index in the source deck. For example, render deck slide
+2 alone but anchor its caption at segment position 0:
+
+```yaml
+slides: [2]
+captions:
+  - slide: 0
+    text: "This caption belongs to deck slide two."
+```
+
 ```yaml
 captions:
   - slide: 1        # <- the slide this caption belongs to
@@ -119,8 +130,10 @@ srt-dubber starts each take at the cue's start and allows at most **8% speedup**
 Overflow inserts frozen-frame holds and shifts later speech. The narration
 gate therefore requires cue length >= `words / rate / 1.08`. At 20 words and
 2.3 words/sec, the minimum is 8.052s: 7.9s fails, 8.1s passes. Capture pacing
-waits the **full** 8.696s, never the sped-up minimum, before the next visual
-action, highlight, caption, or recording stop. The harness also reserves the
+waits the **full** 8.696s, never the sped-up minimum, before the next step,
+caption, or recording stop. `rec.step(text, action)` runs its action during
+its own caption, after the previous caption has finished. Standalone `cap()`
+still paces subsequent visual actions and highlights. The harness reserves the
 250ms caption-cut gap. Normal raw locator, keyboard, mouse, and frame actions
 on the returned page are paced automatically; do not bypass it with a separate
 unpaced Playwright page. No author-chosen sleeps are required for speech.

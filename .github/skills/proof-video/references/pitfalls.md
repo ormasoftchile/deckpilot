@@ -31,8 +31,10 @@ starve earlier cues.
 **Fix:** use whole-step captions and the harness narration queue, not fixed
 caption spacing or guessed sleeps. Set `meta.narration_words_per_second`
 (default 2.3); the build template propagates it to recording. The harness waits
-full spoken time before visual actions, highlights, following captions, and
-the final recording stop. Cues last through their step, without a five-second
+full spoken time before following steps, captions, and the final recording
+stop. Use `await rec.step(text, action)` to start an action with its caption;
+standalone `cap()` still holds subsequent visual actions and highlights.
+Cues last through their step, without a five-second
 cap. Lengthen slides or recapture demos rather than shrinking text.
 
 ### SRT passes sync checks but dubbing freezes frames and shifts later speech
@@ -53,7 +55,8 @@ readability and cue-sync checks: neither substitutes for narration fitness.
 held" before the reload finishes.  
 **Cause:** result captions fired before the action completed; deckpilot slide
 captions were placed at fixed offsets that landed mid-reveal.  
-**Fix:** prompt captions fire just before their action; result captions fire
+**Fix:** use `rec.step(prompt, action)` to start prompt and action together;
+result captions fire
 ONLY after the claimed state is on screen and asserted. Slide captions go after
 the reveal states settle.
 

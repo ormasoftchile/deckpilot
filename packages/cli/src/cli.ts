@@ -258,7 +258,13 @@ function runDocsActions(args: string[]): number {
 export async function run(argv: string[]): Promise<number> {
   const [command, ...rest] = argv;
 
-  if (!command || command === 'help' || command === '--help' || command === '-h') {
+  if (command === '--version' || command === '-v') {
+    const metadata = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../package.json'), 'utf8')) as { version: string };
+    process.stdout.write(metadata.version + '\n');
+    return 0;
+  }
+
+  if (!command || argv.some(argument => ['help', '--help', '-h'].includes(argument))) {
     printUsage();
     return command ? 0 : 2;
   }

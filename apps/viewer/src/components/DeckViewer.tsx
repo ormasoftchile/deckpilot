@@ -43,6 +43,14 @@ export function DeckViewer({ loaded, onClose }: DeckViewerProps): JSX.Element {
     previewRef.current?.goToSlide(index);
   };
 
+  if (new URLSearchParams(window.location.search).get('capture') === '1') {
+    return (
+      <div className="dp-viewer">
+        <DeckPreview ref={previewRef} deck={loaded.deck} enableHashRouting className="dp-capture-stage" />
+      </div>
+    );
+  }
+
   return (
     <div className="dp-viewer">
       <header className="dp-viewer-bar">
