@@ -5,6 +5,7 @@
 // - Webview assets (CSS/JS in packages/extension/src/webview/assets/) are
 //   loaded by the host via vscode.Uri.joinPath and are NOT bundled.
 import { build, context } from 'esbuild';
+import './scripts/prepare-video-assets.mjs';
 
 const watch = process.argv.includes('--watch');
 const production = process.argv.includes('--production');

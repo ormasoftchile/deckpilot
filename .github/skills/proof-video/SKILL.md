@@ -1,9 +1,54 @@
 ---
-name: Proof Video
-description: Produce an evidence-based proof video for a feature or bug fix under agent development - storyboard, executable Playwright demo scenarios with real assertions, headless Deckpilot slide segments, composed and validated into a proof video with captions. Use when the user asks for a proof video, evidence video, verification demo, or visual proof of a change.
+name: proof-video
+description: 'Create a demo video mixing slide decks and Playwright recordings with highlighting rectangles and synchronized SRT subtitles for later voiceover with srt-dubber. Use for "make a video", "record a demo video", "turn this deck into a video", "mix slides and demos", "video and subtitles", proof videos, evidence videos, and verification demos. Works in Copilot CLI and VS Code agent chat.'
 ---
 
 # Proof Video
+
+## Ordinary demo requests: deliver the video
+
+This workflow works in Copilot CLI and VS Code agent chat using terminal tools;
+it does not require VS Code presentation commands. An ordinary demo does not
+require a code change, branch diff, or bug fix. Do not send the user to the
+interactive Auto-Record or Record Narration commands. No voice or narration recording is required.
+Deliver a silent MP4 and one synchronized SRT for later voiceover in srt-dubber.
+
+1. Use the supplied deck, app URL or launch command, prior conversation, and
+  requested demonstration. Ask only for essential missing details: which app
+  or deck if ambiguous, which workflow to demonstrate if not inferable, or
+  access that genuinely blocks execution. Never request passwords or tokens
+  in chat. Default to English, 1920x1080 at 30 fps, roughly 60-90 seconds,
+  and concise explanatory slides. State assumptions and proceed; do not make
+  the user design the pipeline or repeat information already supplied.
+2. Plan one common narrative across explanation and demonstration. Preserve a
+  supplied deck; choose its relevant slides without rewriting it unless asked.
+  If no deck was supplied, author concise `.deck.md` slides. Use the adjacent
+  `deckpilot-authoring` skill for syntax. Reuse supplied narration cues as the
+  narrative source, mapping them into storyboard captions; the renderer does
+  not automatically import sidecar narration. Keep subtitle prose natural to
+  speak aloud, with enough reading and future voiceover time.
+3. Use the existing Playwright demo workflow, not a mock UI. Reuse working
+  scenarios when available. Bundle each recording and its segment-relative
+  SRT as described in `references/storyboard-schema.md`. Use
+  `templates/harness.mjs` when a recorder is needed: `rec.highlight()` paints
+  rectangles inside the recorded page. Highlight the control or result being
+  discussed, verify the expected visible result, then describe it. Never
+  synthesize demo results or use slide screenshots as the app demonstration.
+4. Interleave those packages and slide segments in `storyboard.yaml`, with
+  slide captions anchored using `slide:`. Follow the workflow below to render
+  and compose. Derive checks from the requested demo, not a branch diff; the
+  diff-based step below applies only to proof-of-change requests. Run the
+  actual commands, repair failures, and continue until outputs exist. Do not
+  stop at a plan, sample prompt, or instructions for the user to run.
+5. Inspect frames at slide, demo, highlight, and caption boundaries. Check the
+  report, subtitle order and bounds, actual video duration, and visible
+  caption/action agreement. Embedded-track/SRT equality alone does not prove
+  agreement with UI actions. Deliver links to `proof.mp4`, `proof.srt`, the
+  report, and the regeneration command. Leave captions removable, not burned
+  in. The MP4 and SRT are the handoff to srt-dubber; dubbing is a later task
+  unless explicitly requested. Report concrete blockers and failed checks.
+
+## Proof-of-change requests
 
 Turn a change into **claims + evidence + presentation**. The diff becomes
 acceptance criteria (claims); executable scenarios exercise the REAL system and

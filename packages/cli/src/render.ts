@@ -36,6 +36,8 @@ function log(msg: string): void {
 function resolveSurfaceDir(storyboardDir: string): string {
   const env = process.env.DECKPILOT_RENDER_SURFACE;
   if (env) return env;
+  const bundled = path.join(__dirname, 'viewer');
+  if (fs.existsSync(path.join(bundled, 'index.html'))) return bundled;
   // Monorepo layout: <repo>/packages/cli -> <repo>/apps/viewer/dist
   const fromPkg = path.resolve(__dirname, '..', '..', '..', 'apps', 'viewer', 'dist');
   if (fs.existsSync(path.join(fromPkg, 'index.html'))) return fromPkg;
@@ -47,7 +49,7 @@ function resolveSurfaceDir(storyboardDir: string): string {
     dir = path.dirname(dir);
   }
   throw new Error(
-    'deckpilot render video needs the Deckpilot render surface (apps/viewer build).\n' +
+    'deckpilot render video needs the bundled render surface. Reinstall the CLI or build from source.\n' +
     'Build it:  npm run --workspace @cristianormazabal/deckpilot-viewer build\n' +
     'Or point DECKPILOT_RENDER_SURFACE at a built viewer directory.',
   );

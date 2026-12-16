@@ -12,6 +12,10 @@
  * assumed from the storyboard.
  */
 
+import { matter } from '@cristianormazabal/deckpilot-core/parser/frontmatter';
+import { parseSlides } from '@cristianormazabal/deckpilot-core/parser/slideParser';
+import { resolveSlideBreakConfig } from '@cristianormazabal/deckpilot-core/parser/slideBreakResolver';
+
 /** Max words per second of settled slide time. 3.5 w/s == 210 wpm (brisk but readable). */
 export const MAX_WORDS_PER_SETTLED_SEC = 3.5;
 
@@ -23,8 +27,11 @@ const HONESTY_MARKER = 'Failures (verbatim)';
 
 /** Split deck markdown into per-slide bodies, frontmatter removed. */
 export function splitSlides(deckMarkdown: string): string[] {
-  const body = deckMarkdown.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '');
-  return body.split(/<!--\s*slide\s*-->/).map((s) => s.trim());
+  const { data, content } = matter(deckMarkdown);
+  const config = resolveSlideBreakConfig(data.slideBreak ?? data.split);
+  return parseSlides(content, { slideBreak: config.mode, headingLevels: config.headingLevels })
+    .map(slide => slide.content.trim())
+    .filter(slide => slide.replace(/<!--[\s\S]*?-->/g, '').trim().length > 0);
 }
 
 /**

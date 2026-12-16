@@ -47,11 +47,12 @@ export function buildSrt(cues: CaptionCue[]): string {
 /** Parse SRT content into cues (tolerant of CRLF and blank-line variance). */
 export function parseSrt(text: string): CaptionCue[] {
   return text
+    .replace(/\r\n?/g, '\n')
     .trim()
-    .split(/\n\n+/)
+    .split(/\n[\t ]*\n(?:[\t ]*\n)*/)
     .map((block) => {
       const lines = block.split('\n').map((l) => l.replace(/\r$/, ''));
-      const m = lines[1].match(/(\d+):(\d+):(\d+),(\d+)\s*-->\s*(\d+):(\d+):(\d+),(\d+)/);
+      const m = lines[1]?.match(/(\d+):(\d+):(\d+),(\d+)\s*-->\s*(\d+):(\d+):(\d+),(\d+)/);
       if (!m) return null;
       const t = (h: string, mi: string, s: string, ms: string): number =>
         ((+h * 3600 + +mi * 60 + +s) * 1000 + +ms);

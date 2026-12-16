@@ -344,6 +344,7 @@
     "test:unit": "mocha --require test/unit/helpers/vscode-mock.cjs --require ts-node/register 'test/unit/**/*.test.ts'",
     "test:e2e:auto-record": "tsc -b && npm run bundle && node out/test/e2e/videoWorkflow/run.js",
     "test:e2e:video-workflow": "tsc -b && npm run bundle && node out/test/e2e/videoWorkflow/run.js",
+    "test:e2e:mixed-video": "npm run build --workspace @cristianormazabal/deckpilot-cli && node test/e2e/mixedVideo/run.mjs",
     "clean": "rimraf out dist packages/core/dist",
     "package": "vsce package --no-dependencies",
     "deploy": "vsce publish --no-dependencies",

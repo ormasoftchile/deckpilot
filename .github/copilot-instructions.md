@@ -63,7 +63,14 @@ import type { Deck } from '@cristianormazabal/deckpilot-core/models/deck';
 
 Core MUST NOT import from extension code. If a piece of logic needs `vscode`, `child_process`, or other VS Code-only APIs, it belongs in `packages/extension`.
 
-## Proof videos
+## Demo and proof videos
+
+For requests to make a video, record a Playwright demo with highlights, turn a
+deck into a video, or mix slides and demos with subtitles, read
+`.github/skills/proof-video/SKILL.md` and execute it. This applies in Copilot CLI
+and VS Code agent chat. Ask only for essential missing details. Deliver MP4 plus
+one synchronized SRT for later srt-dubber voiceover; do not require narration
+recording, a branch diff, or interactive VS Code recording commands.
 
 This repo can produce an evidence-based demo video — Deckpilot slides + recorded
 demo segments + captions — and an agent can do it end to end. It is not covered
@@ -80,6 +87,12 @@ node proof/build.mjs --verify-only   # run every assertion, record nothing (CI-s
 The pipeline lives in `proof/`: `storyboard.yaml` (segment order, slides,
 captions) + `slides/*.deck.md` (explanation) + `scenarios/*.mjs` (executable
 demos that ASSERT and record) -> `proof.mp4`, `proof.srt`, `evidence.json`.
+
+Outside this repository, `deckpilot skills install` installs the authoring and
+video skills, references, and recording templates into `.github/skills`.
+The CLI package includes the headless viewer; no sibling checkout is required.
+Older generated reports in `proof/` describe historical limitations and are not
+the current product capability reference.
 
 Capture surface depends on what the app *is* — web/Electron/TUI are driven and
 recorded by Playwright with in-page highlights; a native GUI needs `winapp ui`

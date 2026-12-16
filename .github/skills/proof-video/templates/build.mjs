@@ -62,8 +62,12 @@ async function main() {
 
   console.log('[2/2] composing (deckpilot render video)');
   try {
-    const { stdout } = await ex(DECKPILOT, ['render', 'video', 'storyboard.yaml'], {
+    const isScript = /\.[cm]?js$/i.test(DECKPILOT);
+    const command = isScript ? process.execPath : DECKPILOT;
+    const args = [...(isScript ? [DECKPILOT] : []), 'render', 'video', 'storyboard.yaml'];
+    const { stdout } = await ex(command, args, {
       cwd: here, windowsHide: true, maxBuffer: 32 * 1024 * 1024,
+      shell: process.platform === 'win32' && !isScript,
     });
     console.log(stdout);
   } catch (err) {

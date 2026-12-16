@@ -27,7 +27,6 @@ import * as path from 'node:path';
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright';
-import { startTerm } from './term.mjs';
 import {
   actAndVerify, readElement, waitFor, exists as uiExistsProbe, runWinapp,
 } from './winapp.mjs';
@@ -288,7 +287,7 @@ export class ScenarioRunner {
       : target;
     if (!rect) throw new Error(`highlight: no element matches ${JSON.stringify(target)}`);
     const id = 'pfh-' + Math.random().toString(36).slice(2, 9);
-    await this.page.evaluate(({ id, rect, color, label, pulse }) => {
+    await this.page.evaluate(({ id, rect, color, label, pulse, selector }) => {
       const box = document.createElement('div');
       box.id = id;
       box.className = 'pf-region' + (pulse ? ' pf-region-pulse' : '');
@@ -305,7 +304,23 @@ export class ScenarioRunner {
         box.appendChild(chip);
       }
       document.documentElement.appendChild(box);
-    }, { id, rect, color, label, pulse });
+      if (selector) {
+        const follow = () => {
+          if (!box.isConnected) return;
+          const element = document.querySelector(selector);
+          const bounds = element?.getBoundingClientRect();
+          box.style.display = bounds?.width && bounds?.height ? '' : 'none';
+          if (bounds) {
+            box.style.left = `${bounds.left - 6}px`;
+            box.style.top = `${bounds.top - 6}px`;
+            box.style.width = `${bounds.width + 12}px`;
+            box.style.height = `${bounds.height + 12}px`;
+          }
+          requestAnimationFrame(follow);
+        };
+        requestAnimationFrame(follow);
+      }
+    }, { id, rect, color, label, pulse, selector: typeof target === 'string' ? target : undefined });
     const clear = () => this.page.evaluate((i) => { document.getElementById(i)?.remove(); }, id);
     if (hold > 0) {
       await this.pause(hold);
@@ -683,6 +698,7 @@ export class ScenarioRunner {
    * genuine ANSI output rendered by xterm.js in the recorded page.
    */
   async launchTerm({ cmd, args = [], cwd, env = {}, fontSize = 22, url }) {
+    const { startTerm } = await import('./term.mjs');
     await fs.mkdir(this.segDir, { recursive: true });
     this.term = await startTerm({ cmd, args, cwd, env, fontSize });
     await this._openPage(url ?? this.term.pageUrl);

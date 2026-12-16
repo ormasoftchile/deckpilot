@@ -12,6 +12,23 @@ Write decks in Markdown, attach actions, and use them to:
 
 From one deck, you can present, execute, onboard, and produce content.
 
+## Videos from agent chat
+
+In Copilot CLI or VS Code agent chat, ask:
+
+> Make a video mixing this deck with a Playwright demo. Highlight the relevant
+> areas and generate one common SRT narrative for later voiceover with srt-dubber.
+
+The video skill records and checks the demo, renders slides, and composes a
+silent MP4 with removable subtitles plus an adjacent SRT. Narration recording
+and a code change are not prerequisites.
+
+In another project, install `@cristianormazabal/deckpilot-cli`, then run
+`npx deckpilot skills install` to install both authoring and video workflows.
+The extension's **Deckpilot: Install Authoring Skills** command also installs
+both. Playwright/Chromium and ffmpeg/ffprobe are required for video generation.
+See [the CLI guide](packages/cli/README.md) for setup and direct rendering.
+
 ---
 
 ## Developer quick start

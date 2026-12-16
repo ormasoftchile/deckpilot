@@ -33,15 +33,24 @@ or from a checkout:
 node <deckpilot>/packages/cli/bin/deckpilot.js render video storyboard.yaml
 ```
 
-`render video` also needs the **render surface** — the built web viewer it
-drives headlessly. It fails with guidance if absent:
+Install the agent workflow into the project once (Copilot CLI and VS Code chat
+both discover `.github/skills`):
 
 ```bash
-npm run --workspace @deckpilot/viewer build     # produces apps/viewer/dist
+npx deckpilot skills install
 ```
 
-Resolution order: `DECKPILOT_RENDER_SURFACE` env var → `<repo>/apps/viewer/dist`
-→ walking up from the storyboard.
+The CLI package includes the **render surface** and both agent skills with
+their recording templates. Source checkouts can build the complete CLI bundle:
+
+```bash
+npm run build --workspace @cristianormazabal/deckpilot-cli
+```
+
+Resolution order: `DECKPILOT_RENDER_SURFACE` env var, packaged viewer,
+`<repo>/apps/viewer/dist`, then walking up from the storyboard. Chromium and
+ffmpeg/ffprobe are still external prerequisites. No srt-dubber installation or
+voice recording is needed to produce the silent video and SRT.
 
 ## Per-surface extras
 

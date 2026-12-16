@@ -26,7 +26,14 @@ Published as `@cristianormazabal/deckpilot-{core,language,render,cli}`.
 | `.github/skills/proof-video/SKILL.md` | **how to make a proof video** — the full workflow |
 | `proof/README.md` | the current generated report for this repo's own videos |
 
-## Making a proof video
+## Making a demo or proof video
+
+Ordinary requests such as "make a video mixing slides and a highlighted
+Playwright demo with SRT subtitles" use the same video skill below. In Copilot
+CLI and VS Code agent chat, ask only for essential missing details and produce
+the video and unified subtitles, not instructions for the user to do it.
+Voiceover recording with srt-dubber is a later task, not a prerequisite.
+Use the supplied deck and app context; a code change is not required.
 
 This repo can produce an evidence-based demo video: Deckpilot slides + recorded
 demo segments + captions. An agent can do this end to end.

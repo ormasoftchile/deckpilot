@@ -1,6 +1,7 @@
 # Build output
 out/
 dist/
+resources/skills/proof-video/
 
 # Dependencies
 node_modules/
