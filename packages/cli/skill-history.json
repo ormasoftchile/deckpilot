@@ -2,7 +2,8 @@
   "proof-video/SKILL.md": [
     "482b727b8101bcbf3bb9f89c94f3a27ece0665c73574b52ec87131bf38871ed8",
     "5446665d804d785e741e7be5466acca1a60323e346a635ea4913961eb0a51b9e",
-    "676eb8b2b68796c0e1ac22cac0453ab76b00d1c4aeb71eb913cb874d74f89a50"
+    "676eb8b2b68796c0e1ac22cac0453ab76b00d1c4aeb71eb913cb874d74f89a50",
+    "9aed2893ac252d25c5f0668427862615c75b7aebc801d63ece004b6ec0c0a2e1"
   ],
   "proof-video/references/ci.md": [
     "d155bf796b9144674f76f3e43a944a5ce1c059b2139121153bd2de476ee40972"
@@ -10,12 +11,14 @@
   "proof-video/references/pitfalls.md": [
     "2d59c502ed5fdb2fed160dacb6a323a8277b6f2e2565d585c50150fba98ce4dc",
     "4343ae0e1977b6abbe8aa2051229a29adb62ab384363bbab0d23229065d7625f",
-    "92582d5a9b1f7a72741fe55e6afb06782b0de4d7a90c4fc50af7eb94779fb4c3"
+    "92582d5a9b1f7a72741fe55e6afb06782b0de4d7a90c4fc50af7eb94779fb4c3",
+    "3fee00e59b171ad3d1053412a5d8160e6459f6b58c3a402882e863dcded5cbf8"
   ],
   "proof-video/references/setup.md": [
     "01a4a90273a173c630c2747f9ae37b8e0d9cc29850c0e84680752fb8f0a7cd28",
     "1f30661eb5c6e63107fbdef9d3cf259bcad6b1a95b5e26052ba32627c1f42252",
-    "2e702e3a8d61945268c57fd62e42b5a818cb620d1e0734553bff13221442fac1"
+    "2e702e3a8d61945268c57fd62e42b5a818cb620d1e0734553bff13221442fac1",
+    "65d44c95e3305019013541ea23867fc15197fdbbef6692a0ab10a8e5801be6a7"
   ],
   "proof-video/references/storyboard-schema.md": [
     "eef42d65d25897eceea4eadfd7c2f99f4f9294f1dff9cf5e3087c415537ec6d1",
@@ -23,22 +26,27 @@
     "3a4424951e263b156b66d104311b60c2066ac05a0482c3754b07f00357f06086"
   ],
   "proof-video/references/surfaces-map.md": [
-    "6a938d6a93f17f19ccf95f4dd804782afb0a5920def7a590b62bc761ff91d969"
+    "6a938d6a93f17f19ccf95f4dd804782afb0a5920def7a590b62bc761ff91d969",
+    "e8ca726dfc89adfbb1481b6aad200f54b46c074cf6d0cf84a98eb36c14af3d48"
   ],
   "proof-video/templates/build.mjs": [
     "21bf9fc391891e5b6eee405a068739610387cd10fa07e7ae5eb6e79aec778d62",
-    "2d696b1a82b0ef4ed396d84958a8d140f362981979d6f831b7eb4bd2679e30d4"
+    "2d696b1a82b0ef4ed396d84958a8d140f362981979d6f831b7eb4bd2679e30d4",
+    "21a37c03b7816da250c8df19dc6543c16076b511480375c8a59e51512a76cfb2"
   ],
   "proof-video/templates/check-env.mjs": [
     "f722f036ec43ae96d686467e0ab2a3eb8ea2038b8cf109a09031d071b2520e1d",
     "70bbc4b9d5350f5476f1e4b94aeb697dfe1fda151f75f0ad3d25127f5c751d66",
-    "70c308e20337f40f95db1ee5c662a2e4d96425a1d2df8502387b9c8387f1f755"
+    "70c308e20337f40f95db1ee5c662a2e4d96425a1d2df8502387b9c8387f1f755",
+    "067f46e8ec1b88b3f56557f41c700fcbe768ca42fed1850df4c3aeafc2bb15fd"
   ],
   "proof-video/templates/ci-azure-pipelines.yml": [
-    "7beb7ccca37d27430a21022967637297f36380a112ce554c6c70ec66f558bb98"
+    "7beb7ccca37d27430a21022967637297f36380a112ce554c6c70ec66f558bb98",
+    "a89af67643ba2bcca190d9906048dc9b30fabd133fe3ace67ecffdeb9101ae20"
   ],
   "proof-video/templates/ci-github.yml": [
-    "df63e9ceb6936623a9106b87a1f96b4a711d5d87dc757410a352c7f6c070fa02"
+    "df63e9ceb6936623a9106b87a1f96b4a711d5d87dc757410a352c7f6c070fa02",
+    "cf1b8fbd873eadf351dc455aa653214c7cd7858926aed06b889c4678aa8e5e26"
   ],
   "proof-video/templates/harness.mjs": [
     "3a2c30b6429b5fa0e36f7fbb91b2d2987e67773433fb572a7a307d9b046fc4e5",
@@ -113,5 +121,20 @@
     "a073e055bbdae5bcc147d7f7fe4c9074a0fcee473e4665f5aa8d164e9bb12bcd",
     "09acab78e4d5fa3d7cce4bf10b05dc53e3e7e3a0387167126dc5a136cdd33b0d",
     "c52c624d5c3ebf29474099127982d8f97c9aa63c7aaec5574dbbff8e714162e7"
+  ],
+  "proof-video/templates/check-dub.mjs": [
+    "40cdf833d6b75c8f4a3988aa3df2781cc1bc8693f1f7757c81686b4f867ba499"
+  ],
+  "proof-video/templates/check-frames.mjs": [
+    "70420ae1252f0742abfa838365a075eeb4213d62b6f18b285e268f5072f56e30"
+  ],
+  "proof-video/templates/check-timing.mjs": [
+    "89aba175755fa665a387d7dc3ff5eaf3bad7c85fd57aa14d2009b267bc976abb"
+  ],
+  "proof-video/templates/contact-sheets.mjs": [
+    "c772cb6ec481a42667e596f86bba8cad0dbba9bb37d172bce2909ce641de58bc"
+  ],
+  "proof-video/templates/vscode.mjs": [
+    "36c9431867e10749067b1cb8f6d3d4b819bed94fb615f475623bbdd9b958b70d"
   ]
 }

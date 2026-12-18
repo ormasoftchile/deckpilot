@@ -19,7 +19,10 @@ Deliver a silent MP4 and one synchronized SRT for later voiceover in srt-dubber.
   access that genuinely blocks execution. Never request passwords or tokens
   in chat. Default to English, 1920x1080 at 30 fps, roughly 60-90 seconds,
   and concise explanatory slides. State assumptions and proceed; do not make
-  the user design the pipeline or repeat information already supplied.
+  the user design the pipeline or repeat information already supplied. For a
+  long demo (several features, minutes rather than seconds), list the topics
+  in order and agree on them before recording: a list is cheaper to change
+  than a recording.
 2. Plan one common narrative across explanation and demonstration. Preserve a
   supplied deck; choose its relevant slides without rewriting it unless asked.
   If no deck was supplied, author concise `.deck.md` slides. Use the adjacent
@@ -72,8 +75,10 @@ node proof/check-env.mjs                    # templates/check-env.mjs
 
 # 3. verify without recording anything (CI-safe, needs no desktop)
 node build.mjs --verify-only
+node build.mjs --verify-only --only <name>  # one scenario, while you write it
 
-# 4. make the video
+# 4. make the video: record, compose, then run build.mjs's CHECKS
+#    (check-timing.mjs, contact-sheets.mjs; check-frames.mjs, check-dub.mjs)
 node build.mjs
 #    or, if you already have segment packages:
 npx @cristianormazabal/deckpilot-cli render video storyboard.yaml --out out/
@@ -86,7 +91,8 @@ Playwright Chromium, or the render surface.
 **Which path you take depends entirely on what the app is** — see
 `references/surfaces-map.md`. The short version: if it has a browser core
 (web, Electron, a webview), Playwright drives and records it and `rec.highlight()`
-paints into the video. If it does not (Win32/Qt/Java), use `winapp ui` to drive
+paints into the video (a VS Code extension: in a real VS Code window, with
+`templates/vscode.mjs`). If it does not (Win32/Qt/Java), use `winapp ui` to drive
 and verify it, record with Windows Graphics Capture, and draw highlights at
 compose time.
 
@@ -106,7 +112,11 @@ compose time.
    native GUI app use `winapp ui` to drive, verify and record: it captures with
    Windows Graphics Capture, which is occlusion-proof (a BitBlt screen scrape
    records whatever is on top instead of the app). The segment package contract
-   is identical either way.
+   is identical either way. For a VS Code extension use `templates/vscode.mjs`:
+   a real VS Code on a throwaway profile, the extension loaded from source or a
+   VSIX, recorded through Playwright's Electron support (see
+   `references/surfaces-map.md` → "VS Code extensions";
+   `examples/vscode-extension-video` in the Deckpilot repository runs it end to end).
 3. **Write `storyboard.yaml`** (see `references/storyboard-schema.md`).
    Alternate explanation segments (Deckpilot slides) and demo segments (the app
    under test). The two MUST be visually unmistakable - Deckpilot slides look
@@ -144,6 +154,9 @@ compose time.
    `labelPosition: 'inside' | 'below' | 'auto'` (default `auto`). Auto keeps
    the label within the viewport and away from other highlight boxes and
    labels; if no position fits, it hides the label rather than overlapping.
+   Auto tries inside the box first, which covers a small target (a button, a
+   status bar item): pass `'below'`, or no label. Keep results and labels
+   above the bottom ~15% of the frame, where players draw subtitles.
    For a native window, drive it with
    `rec.uiAct(name, { action, expect, notAlready: true })` - it sends the input
    **and** blocks until the app's own state matches, then reads it back. Bare
@@ -154,16 +167,28 @@ compose time.
    occlusion-proof capture.
 5. **Run scenarios. Watch one raw recording** before composing. Fix brittleness
    against real output — never adjust expectations to match a wrong run.
+   Explore before scripting: `node build.mjs --verify-only --only <name>` runs
+   one scenario without recording, and a screenshot (`rec.windowShot()` in
+   VS Code) shows what the app really drew. When the product itself misbehaves
+   on camera, route the demo around it and list the defect in the report;
+   never hide it.
 6. **Compose**: `deckpilot render video storyboard.yaml` (from the Deckpilot
    repo: `node packages/cli/bin/deckpilot.js render video <storyboard>`, or the
    installed `deckpilot` on PATH). It renders Deckpilot segments headlessly,
-   ingests demo packages, composes, embeds captions, validates.
+   ingests demo packages, composes, embeds captions, validates. `build.mjs`
+   then runs its `CHECKS` on the composed video: `check-timing.mjs` re-derives
+   every segment and caption start from the outputs; `check-frames.mjs` fails
+   frames that show a state that must not be on screen; `check-dub.mjs` proves
+   dubbing keeps every frame.
 7. **Watchability check — mandatory.** Extract frames at caption midpoints and
    action beats and LOOK at them (you can read images). Every automated
    invariant can pass while the video reads badly; the frame check is what
-   catches caption/scene mismatches and stacking.
+   catches caption/scene mismatches and stacking. `contact-sheets.mjs` stamps
+   each caption on its midpoint frame, four to a sheet; add action beats with
+   `--at <seconds,...>`, since menus and popups close before the midpoint.
 8. **Report**: what worked, what failed (never concealed), workarounds used,
-   and missing product capabilities surfaced.
+   product defects the demo routed around, and missing product capabilities
+   surfaced.
 
 ## Hard rules (learned the hard way — see references/pitfalls.md)
 
@@ -197,10 +222,15 @@ compose time.
 ```text
 proof/
 ├── check-env.mjs        # reports missing deps + exact install commands
+├── build.mjs            # the regeneration command: scenarios, compose, CHECKS
+├── check-timing.mjs     # checks of the composed video (templates/): timing,
+├── check-frames.mjs     #   a state that must not be on screen,
+├── check-dub.mjs        #   dubbing keeps every frame (needs srt-dubber)
+├── contact-sheets.mjs   # frames to look at: caption midpoints + action beats
 ├── storyboard.yaml      # segment order, slides, authored captions
 ├── slides/              # Deckpilot .deck.md sources (explanation)
 ├── scenarios/           # executable demo scenarios + harness (templates/)
-│   └── lib/             # harness.mjs, term.mjs, winapp.mjs
+│   └── lib/             # harness.mjs, term.mjs, winapp.mjs, vscode.mjs
 ├── segments/<id>/       # segment packages: <id>.webm|mp4 + <id>.srt + report.json
 ├── recordings/raw/      # untouched Playwright/winapp captures
 ├── subtitles/           # per-segment SRTs
@@ -210,9 +240,11 @@ proof/
 └── README.md            # results, failures, limitations, regen command
 ```
 
-The single regeneration command: `node build.mjs` (runs every scenario, then
-composes). `node build.mjs --verify-only` runs every assertion and records
-nothing - that is the CI-safe mode and the fastest way to prove the stack works.
+The single regeneration command: `node build.mjs` (runs every scenario,
+composes, then runs the checks). `node build.mjs --verify-only` runs every assertion and records
+nothing - that is the CI-safe mode and the fastest way to prove the stack works;
+add `--only <name>` for one scenario. `build.mjs` writes `evidence.json` on
+passing and failing runs alike.
 `--storyboard <file>` renders a second video from the same directory; outputs
 are named after the storyboard so several can coexist.
 

@@ -54,6 +54,7 @@ jobs:
             proof/proof/proof.mp4
             proof/proof/proof.srt
             proof/proof/render-report.json
+            proof/evidence.json
             proof/segments/
           if-no-files-found: warn
 
