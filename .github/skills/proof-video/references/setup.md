@@ -61,7 +61,9 @@ npm run build --workspace @cristianormazabal/deckpilot-cli
 Resolution order: `DECKPILOT_RENDER_SURFACE` env var, packaged viewer,
 `<repo>/apps/viewer/dist`, then walking up from the storyboard. Chromium and
 ffmpeg/ffprobe are still external prerequisites. No srt-dubber installation or
-voice recording is needed to produce the silent video and SRT.
+voice recording is needed to produce the silent video and SRT. Only the
+optional `check-dub.mjs` runs srt-dubber (`SRT_DUBBER_PATH`, or `srt-dubber` on
+`PATH`); without it, that check is skipped.
 
 ## Per-surface extras
 
@@ -69,6 +71,7 @@ voice recording is needed to produce the silent video and SRT.
 |---|---|
 | web app | nothing |
 | Electron / webview "desktop" app | nothing (Playwright drives it) |
+| **VS Code extension** | VS Code: installed, or `VSCODE_EXE`, or `npm i -D @vscode/test-electron` (downloads it); `xvfb-run` on a Linux runner |
 | TUI / terminal app | `npm i node-pty ws @xterm/xterm @xterm/addon-fit` |
 | **native GUI** (no browser core) | `winget install Microsoft.winappcli` |
 | anything needing a live overlay | `highlight-cli` — optional, see below |

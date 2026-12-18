@@ -190,6 +190,79 @@ Adding an explicit `duration 0.040` to the trailing entry does NOT help.
 Corollary: measure each assembled segment with ffprobe and compare against the
 planned sum — do not trust the list arithmetic.
 
+## VS Code (real VS Code window, `templates/vscode.mjs`)
+
+### Captions drift from the actions by up to seconds
+**Symptom:** a caption lands well before or after its action, by a different
+amount each run.  
+**Cause:** Electron's `recordVideo` starts at the first painted frame, which
+came 130 ms to 2.75 s after launch in measured runs; no constant offset fits.  
+**Fix:** `rec.calibrate()` before `rec.startClock()`. The red marker's first
+frame in the recording fixes where the video starts; `finish()` trims from
+that measurement and records it (`facts.videoClockCalibration`).
+
+### An empty strip on the right of every frame
+**Symptom:** about 300 CSS pixels of blank side bar squeeze the editor.  
+**Cause:** the secondary side bar (where AI chat docks) opens empty, even with
+AI features off.  
+**Fix:** `workbench.secondarySideBar.defaultVisibility: hidden` (in
+`RECORDING_SETTINGS`), then `rec.hideSecondarySideBar()` and assert width 0.
+
+### A toast asks to open a git repository
+**Symptom:** "A git repository was found in the parent folders…" sits in a
+corner for many seconds.  
+**Cause:** the throwaway profile lives inside the target repo (`.state/`), and
+the git extension finds that repo.  
+**Fix:** `git.openRepositoryInParentFolders: never` (in `RECORDING_SETTINGS`).
+Assert `page.locator('.notification-toast').count()` is 0 in steps, so any
+other notification fails the run instead of decorating it.
+
+### A dialog or dropdown the scenario used is missing from the video
+**Symptom:** a save dialog, a `<select>` list or a `<datalist>` was used, but
+the recording never shows it.  
+**Cause:** native dialogs and popups are drawn by the OS outside the page;
+`recordVideo` records the page.  
+**Fix:** `files.simpleDialog.enable: true` (in `RECORDING_SETTINGS`) for file
+dialogs. Choose dropdown values by typing, or say in the report that the list
+is not visible.
+
+### Debug screenshots show only the top-left of the window
+**Symptom:** `page.screenshot()` returns 1333x750 of a 1600x900 window, even
+with `scale: 'css'`.  
+**Cause:** at a zoom level above 0 (1.2 device pixels per CSS pixel), the
+Electron screenshot crops.  
+**Fix:** `rec.windowShot(file)`, which asks Electron for the whole window
+(`webContents.capturePage()`).
+
+### Locators find nothing inside a webview
+**Cause:** a webview's content sits in a nested iframe, not in the page.  
+**Fix:** `frameWith(page, selector)` returns the frame that has the selector.
+Box its elements with `highlightIn(rec, locator)`: Playwright's bounding boxes
+are in main-frame coordinates, which is what the overlay needs.
+
+### A section the demo is not about fills the screen
+**Symptom:** an expanded list (a problems box, say) covers what the caption
+talks about; the app redraws it expanded on every tab switch.  
+**Cause:** the app opens it by default. Clicking it closed after it appears is
+too late: frames with it open are already recorded.  
+**Fix:** `keepClosed(frame, selector)` closes it from a MutationObserver
+callback, which runs before the next paint; call it again after the frame
+reloads. Assert `openCount()` per step, and run `check-frames.mjs` on the
+composed video with the section's colour. Match the tint, not only the
+brightness: the editor's grey background is as dark as many accent colours.
+
+### A highlight label covers the thing it points at
+**Cause:** `labelPosition: 'auto'` tries inside the box first, which covers a
+small target such as a button or a status bar item.  
+**Fix:** `labelPosition: 'below'`; where there is no room below (the status
+bar), no label, and let the caption name the target. Keep results and labels
+above the bottom ~15% of the frame, where players draw subtitles.
+
+### The frame review missed a menu that was on screen
+**Cause:** frames were taken at caption midpoints only; menus, quick picks and
+popups often close before the midpoint of their caption.  
+**Fix:** `contact-sheets.mjs --at <seconds,...>` adds frames at action beats.
+
 ## Process / environment
 
 ### Windows: spawn npm fails (ENOENT / EINVAL)

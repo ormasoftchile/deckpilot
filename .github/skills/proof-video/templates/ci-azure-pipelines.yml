@@ -47,6 +47,12 @@ steps:
       targetPath: proof/segments
       artifactName: proof-segments
 
+  - task: PublishPipelineArtifact@1
+    condition: always()
+    inputs:
+      targetPath: proof/evidence.json
+      artifactName: proof-evidence
+
   - script: node proof/pr-comment.mjs
     condition: always()
     displayName: PR summary

@@ -1,0 +1,7 @@
+# Everything a run produces: the composed video and checks (proof/), segment packages, raw recordings, the throwaway
+# VS Code profile, and evidence.json (the README states the results of the run it describes).
+proof/
+segments/
+recordings/
+.state/
+evidence.json

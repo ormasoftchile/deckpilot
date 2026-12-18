@@ -9,7 +9,8 @@ location decides the demo's capture surface.
 | `packages/preview`, `apps/viewer` | web viewer capture — Playwright drives the built `apps/viewer` (the real `@deckpilot/preview` → Reveal.js + Triton surface) | proven in the WP0 spike; `packages/render/src/capture.ts` is the production loop |
 | `packages/extension/src/webview/*` (VS Code presentation webview) | `packages/web` — a browser replica of the VS Code webview reusing `presentation.js` | the viewer is a DIFFERENT codepath; don't demo webview changes on the viewer |
 | `packages/core` parser/renderer | either surface (both consume core) | pick the one users see for the affected feature |
-| extension host / commands / recorder (`recording/*`, gdigrab pipeline) | not capturable by Playwright today | needs VS Code Electron driving or a CLI entry; state this as a limitation in the report rather than faking it |
+| extension host / commands / webviews (the VS Code extension) | a real VS Code window — `templates/vscode.mjs` drives and records it through Playwright's Electron support, with the extension loaded from source or a VSIX | see "VS Code extensions" below; verified on `examples/vscode-extension-video`, not yet on Deckpilot's own extension |
+| recorder (`recording/*`, gdigrab pipeline) | not capturable by Playwright today | it captures the screen itself; drive it through the extension above or a CLI entry, and state what was not shown |
 | `packages/cli` / `packages/render` | terminal bridge (templates/term.mjs) — drive the CLI in a real ConPTY shell | same path as native TUI apps |
 
 ## The render surface for `deckpilot render video`
@@ -36,6 +37,57 @@ comes from the real process.
 
 Dependencies: `npm i ws node-pty @xterm/xterm @xterm/addon-fit` in the target
 repo. node-pty builds natively (VS Build Tools on Windows, gcc on Linux).
+
+## VS Code extensions (a real VS Code window)
+
+An extension's UI (commands, webviews, tree views, the status bar) exists only
+inside VS Code, so record it there. VS Code is an Electron app: Playwright's
+`_electron` drives and records the real window, and `rec.highlight()` paints
+into it like any page. `templates/vscode.mjs` (copy it into `scenarios/lib/`,
+next to `harness.mjs`) adds what VS Code needs:
+
+```js
+import { VsCodeRunner, frameWith, highlightIn } from './lib/vscode.mjs';
+
+const rec = new VsCodeRunner({ id, rootDir: PROOF });
+const page = await rec.launchVsCode({
+  profileDir: path.join(PROOF, '.state', 'vscode-profile'), // deleted and recreated
+  extensionDevelopmentPath: EXTENSION,                      // or vsix: 'my-extension.vsix'
+});
+rec.check('No empty side bar on the right', 0, await rec.hideSecondarySideBar());
+await rec.calibrate();     // before startClock(): fixes where the recording starts
+await rec.startClock();
+await rec.step('Open the counter view.', async () => {
+  // ... run the command ...
+  const view = await frameWith(page, '#count');      // webviews are nested iframes
+  await highlightIn(rec, view.locator('#count'));    // boxed in main-frame pixels
+});
+```
+
+- **Which VS Code:** `VSCODE_EXE`, else an installed VS Code, else
+  `@vscode/test-electron` downloads `VSCODE_VERSION` (default `stable`). On a
+  Linux runner, run the build under `xvfb-run`.
+- **Window:** 1920x1080 at `window.zoomLevel: 1` gives 1600x900 CSS pixels,
+  1.2 device pixels each: text stays readable at 1080p. The example asserts the
+  CSS viewport before recording.
+- **`RECORDING_SETTINGS`** (your `settings` are merged over them): no welcome
+  page, tips, telemetry, update or git-repository prompts, no AI chat side bar,
+  and VS Code's own file dialogs, because a native dialog is a separate window
+  the recording does not see.
+- **Clock:** Electron's recording starts at the first painted frame, which
+  varied from 130 ms to 2.75 s after launch. `calibrate()` shows a red marker at
+  a known time; `finish()` finds it in the recording and trims from that
+  measurement.
+- **Sections that open by default** (a problems list, say): `keepClosed(frame,
+  selector)` closes them before they are painted; `allowOpen(frame, true)` for
+  a deliberate look, declared with `rec.fact('frameCheckAllowSec', [[start,
+  end]])` so `check-frames.mjs` accepts those frames.
+- **Debugging:** `rec.windowShot(file)` saves the whole window;
+  `page.screenshot()` keeps only its top-left part at zoom levels above 0.
+
+Verified on VS Code 1.144 on Windows: `examples/vscode-extension-video` (an
+extension loaded from source) and a webview-based designer installed from a
+VSIX. Pitfalls: `references/pitfalls.md` → "VS Code".
 
 ## Pointing the viewer at the right thing (highlights)
 
@@ -92,7 +144,7 @@ capture, and draw emphasis at COMPOSE time.
 |---|---|---|---|
 | web page | Playwright | `recordVideo` | `rec.highlight()` in-page |
 | xterm terminal | `type`/`key`/`expectTerm` | `recordVideo` | `rec.highlightTerm()` in-page |
-| Electron (VS Code) | Playwright `_electron` / CDP | `recordVideo` | `rec.highlight()` in-page |
+| Electron (VS Code) | Playwright `_electron` / CDP (`templates/vscode.mjs`) | `recordVideo` | `rec.highlight()` in-page |
 | **native GUI** | **`rec.uiAct()` (winapp)** | **`winapp ui record` (WGC)** | **`rec.addHighlight()` at compose** |
 
 ### Control and verification: `winapp ui`

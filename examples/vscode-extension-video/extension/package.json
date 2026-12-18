@@ -1,0 +1,22 @@
+{
+  "name": "counter-sample",
+  "displayName": "Counter Sample",
+  "description": "The extension recorded by the proof-video skill's VS Code example: a counter view and a status bar item.",
+  "version": "0.0.1",
+  "publisher": "deckpilot-examples",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "counterSample.open",
+        "title": "Open Counter",
+        "category": "Counter Sample"
+      }
+    ]
+  }
+}

@@ -13,7 +13,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, delimiter } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 
@@ -147,6 +147,45 @@ probe('highlight-cli (live overlays)', {
     } catch {
       return { ok: false, detail: 'not on PATH' };
     }
+  },
+});
+
+// An executable on PATH (with PATHEXT on Windows), found without running anything.
+const onPath = (name) => {
+  const extensions = process.platform === 'win32' ? (process.env.PATHEXT ?? '.EXE;.CMD;.BAT').split(';').filter(Boolean) : [''];
+  for (const dir of (process.env.PATH ?? '').split(delimiter).filter(Boolean)) {
+    for (const extension of extensions) if (existsSync(join(dir, name + extension))) return join(dir, name + extension);
+  }
+  return null;
+};
+
+probe('VS Code (extension demos)', {
+  required: false,
+  how: 'install VS Code, or set VSCODE_EXE, or npm i -D @vscode/test-electron (downloads it; use xvfb-run on Linux CI)',
+  run: () => {
+    if (process.env.VSCODE_EXE) return { ok: existsSync(process.env.VSCODE_EXE), detail: `VSCODE_EXE=${process.env.VSCODE_EXE}` };
+    // The same locations templates/vscode.mjs looks in.
+    const installed = (process.platform === 'win32'
+      ? [join(process.env.LOCALAPPDATA ?? '', 'Programs', 'Microsoft VS Code', 'Code.exe'),
+        join(process.env.ProgramFiles ?? 'C:\\Program Files', 'Microsoft VS Code', 'Code.exe')]
+      : process.platform === 'darwin'
+        ? ['/Applications/Visual Studio Code.app/Contents/MacOS/Electron']
+        : ['/usr/share/code/code', '/snap/code/current/usr/share/code/code']).find((file) => existsSync(file));
+    if (installed) return { ok: true, detail: installed };
+    try {
+      return { ok: true, detail: `downloaded on first use by ${require.resolve('@vscode/test-electron')}` };
+    } catch {
+      return { ok: false, detail: 'not installed' };
+    }
+  },
+});
+
+probe('srt-dubber (check-dub)', {
+  required: false,
+  how: 'build https://github.com/ormasoftchile/srt-dubber and set SRT_DUBBER_PATH, or put srt-dubber on PATH',
+  run: () => {
+    const file = process.env.SRT_DUBBER_PATH || onPath('srt-dubber');
+    return { ok: !!file && existsSync(file), detail: file ?? 'not on PATH' };
   },
 });
 

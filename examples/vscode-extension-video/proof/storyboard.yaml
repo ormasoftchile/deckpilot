@@ -1,0 +1,37 @@
+# Storyboard — the proof-video skill's VS Code example: the Counter Sample extension (../extension), recorded in a
+# real VS Code window between two slides.
+meta:
+  title: "Counter Sample, recorded in VS Code"
+  feature: "Counter Sample extension: the Open Counter command, its counter view and its status bar item"
+  app_under_test: "VS Code (VSCODE_EXE, an installed VS Code, or a @vscode/test-electron download) with ../extension loaded from source"
+  resolution: 1920x1080
+  fps: 30
+  audio: none
+  narration_words_per_second: 2.3
+  duration_target_sec: [30, 90]
+
+segments:
+  - id: seg-01-intro
+    type: deckpilot
+    title: "Record a VS Code extension"
+    deck: slides/counter.deck.md
+    slides: [0]
+    slide_duration: 9
+    captions:
+      - slide: 0
+        text: "A VS Code extension, recorded in a real VS Code window and checked step by step."
+
+  - id: seg-02-counter
+    type: demo
+    title: "Open Counter, +1 three times, the status bar, Reset"
+    package: segments/seg-02-counter
+
+  - id: seg-03-end
+    type: deckpilot
+    title: "How it was checked"
+    deck: slides/counter.deck.md
+    slides: [1]
+    slide_duration: 8
+    captions:
+      - slide: 0
+        text: "Every count was read back from the view and the status bar while recording."
